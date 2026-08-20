@@ -4,4 +4,4 @@ alwaysApply: true
 ---
 
 # Locales
-Never hardcode user-facing strings; use `useTranslation` from `@/i18n`. Add keys to `src/i18n/locales/en/common.json` first (typed keys follow English). UI translations: `src/i18n/locales/{code}/common.json`. Native iOS metadata: `locales/{code}.json`. Supported (19, non-RTL): en, ja, de, fr, ko, zh-Hans, zh-Hant, pt-BR, es, it, ru, nl, tr, hi, id, vi, pl, th, sv. Registry: `src/i18n/config.ts`.
+Never hardcode user-facing strings; use `useTranslation` from `@/i18n`. Add keys to `src/i18n/locales/en/common.json` first (typed keys follow English). UI translations: `src/i18n/locales/{code}/common.json`. Native iOS metadata: `locales/{code}.json`. Supported: en.
