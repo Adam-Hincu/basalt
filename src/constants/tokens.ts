@@ -47,7 +47,7 @@ export const color = {
   separator: Color.ios.separator,
   opaqueSeparator: Color.ios.opaqueSeparator,
 
-  tint: Color.ios.systemBlue,
+  tint: Color.ios.systemIndigo,
   destructive: Color.ios.systemRed,
   success: Color.ios.systemGreen,
   warning: Color.ios.systemOrange,
@@ -130,7 +130,7 @@ export const fg = {
   secondary: foregroundStyle({ type: "hierarchical", style: "secondary" }),
   tertiary: foregroundStyle({ type: "hierarchical", style: "tertiary" }),
   quaternary: foregroundStyle({ type: "hierarchical", style: "quaternary" }),
-  tint: foregroundStyle({ type: "color", color: Color.ios.systemBlue }),
+  tint: foregroundStyle({ type: "color", color: color.tint }),
   destructive: foregroundStyle({ type: "color", color: Color.ios.systemRed }),
   success: foregroundStyle({ type: "color", color: Color.ios.systemGreen }),
 } as const;
