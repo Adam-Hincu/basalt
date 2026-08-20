@@ -4,14 +4,14 @@
     "slug": "basalt",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/app-icon/icon.png",
     "scheme": "basalt",
     "userInterfaceStyle": "automatic",
     "platforms": [
       "ios"
     ],
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/app-icon/AppIcon.icon",
       "appleTeamId": "4K35B27QTH",
       "bundleIdentifier": "com.adamhincu.basalt"
     },
@@ -20,9 +20,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/app-icon/splash-light.png",
+          "imageWidth": 60,
+          "dark": {
+            "image": "./assets/app-icon/splash-dark.png",
+            "backgroundColor": "#000000"
+          }
         }
       ]
     ],

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" id="basalt-logo-flat-sharp-exit-overcut" width="1024" height="1024" viewBox="74.625 72.5 365.25 355.375" preserveAspectRatio="none" shape-rendering="geometricPrecision">
+  <title>BASALT flat logo — outer-exit overcuts</title>
+  <desc>Flat BASALT brand mark with sharp cuts extended only at outer exits; internal boolean intersections preserved</desc>
+  <defs>
+    <mask id="basalt-ribbon-cuts" maskUnits="userSpaceOnUse" x="74.625" y="72.5" width="365.25" height="355.375">
+      <rect x="74.625" y="72.5" width="365.25" height="355.375" fill="white"/>
+      <g fill="none" stroke="black" stroke-width="10.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="20">
+        <path d="M 296.809 66.02 C 296.495 72.223 294.659 94.281 292.732 100.055 C 289.276 110.639 282.824 120.237 276.027 130.373 C 273.723 133.782 271.419 137.279 269.231 140.867 C 258.397 156.978 252.189 174.731 251.031 192.895 C 249.879 214.602 255.523 241.781 274.05 278.06"/>
+        <path d="M 95 208.295 L 118 213 C 140 217.5 174.424 237.727 189.281 265.82 C 192.276 271.561 194.811 277.571 196.654 284.119 C 208 320 185.453 372.839 156.453 411.839"/>
+        <path d="M 196.654 284.119 C 221.814 278.687 247.977 276.623 274.05 278.06 C 284.669 278.917 294.919 280.71 305.057 283.58 C 337.072 292.906 371.658 328.93 389.449 378.043"/>
+      </g>
+    </mask>
+  </defs>
+  <path id="basalt-mark" d="M 139 149 C 126 161 123 185 118 213 C 106.31335 273.77059 50.22726 276.4212 87 323 C 105 345 143 382 166 399 C 181 408 204 407 251 408 C 276 408 303 421 325 427 C 341 431 353 419 361 408 C 370 395 375 378 384 363 C 399 341 422 318 434 303 C 444 291 440 277 430 260 C 417 237 407 207 398 181 C 389 158 368 145 348 128 C 329 111 312 95 296 82 C 255.2495 48.041253 175.47617 114.55028 139 149 Z" fill="#FFFFFF" mask="url(#basalt-ribbon-cuts)"/>
+</svg>

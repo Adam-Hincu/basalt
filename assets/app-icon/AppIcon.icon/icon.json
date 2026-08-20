@@ -1,0 +1,47 @@
+{
+  "fill-specializations": [
+    {
+      "value": "automatic"
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name-specializations": [
+            {
+              "value": "basalt-dark-shaded.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "basalt-light-shaded.svg"
+            },
+            {
+              "appearance": "tinted",
+              "value": "basalt-tinted.svg"
+            }
+          ],
+          "name": "Mark",
+          "position": {
+            "scale": 0.75,
+            "translation-in-points": [0, 0]
+          }
+        }
+      ],
+      "name": "Basalt",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": ["iOS"]
+  }
+}
