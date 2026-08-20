@@ -1,29 +1,16 @@
 {
-  "fill-specializations": [
-    {
-      "value": {
-        "solid": "extended-srgb:0.00000,0.00000,0.00000,1.00000"
-      }
-    },
-    {
-      "appearance": "dark",
-      "value": {
-        "solid": "extended-srgb:0.00000,0.00000,0.00000,1.00000"
-      }
-    }
-  ],
   "groups": [
     {
       "name": "Basalt",
       "layers": [
         {
           "name": "Mark",
-          "image-name": "basalt-light-shaded.svg",
+          "image-name": "basalt-dark-shaded.svg",
           "glass": true,
           "image-name-specializations": [
             {
               "appearance": "tinted",
-              "value": "basalt-light-shaded-tinted.png"
+              "value": "basalt-dark-shaded-tinted.png"
             }
           ]
         }

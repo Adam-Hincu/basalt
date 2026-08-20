@@ -11,17 +11,22 @@ const iconAssetsDir = path.join(iconPackageDir, "Assets");
 const logosDir = path.join(root, "assets", "icons", "logos", "basalt");
 
 const ICON_SIZE = 1024;
-const ICON_PADDING = 0.14;
+const ICON_PADDING = 0.04;
 const SPLASH_LOGO_SIZE = 512;
+const SPLASH_PADDING = 0.28;
 
 const logos = {
-  lightShaded: path.join(logosDir, "basalt-light-shaded.svg"),
+  darkShaded: path.join(logosDir, "basalt-dark-shaded.svg"),
   darkFlat: path.join(logosDir, "basalt-dark-flat.svg"),
   lightFlat: path.join(logosDir, "basalt-light-flat.svg"),
 };
 
-async function renderLogoOnCanvas(svgPath, canvasSize, { grayscale = false } = {}) {
-  const logoSize = Math.round(canvasSize * (1 - ICON_PADDING * 2));
+async function renderLogoOnCanvas(
+  svgPath,
+  canvasSize,
+  { grayscale = false, padding = ICON_PADDING } = {},
+) {
+  const logoSize = Math.round(canvasSize * (1 - padding * 2));
 
   let logo = sharp(svgPath).resize(logoSize, logoSize, {
     fit: "contain",
@@ -60,35 +65,26 @@ async function writeIconPackageAsset(filename, buffer) {
 }
 
 function copySvgToIconPackage() {
-  const source = logos.lightShaded;
-  const target = path.join(iconAssetsDir, "basalt-light-shaded.svg");
+  const source = logos.darkShaded;
+  const target = path.join(iconAssetsDir, "basalt-dark-shaded.svg");
   fs.copyFileSync(source, target);
   console.log(`Wrote ${path.relative(root, target)}`);
 }
 
 function writeIconJson() {
   const iconJson = {
-    "fill-specializations": [
-      {
-        value: { solid: "extended-srgb:0.00000,0.00000,0.00000,1.00000" },
-      },
-      {
-        appearance: "dark",
-        value: { solid: "extended-srgb:0.00000,0.00000,0.00000,1.00000" },
-      },
-    ],
     groups: [
       {
         name: "Basalt",
         layers: [
           {
             name: "Mark",
-            "image-name": "basalt-light-shaded.svg",
+            "image-name": "basalt-dark-shaded.svg",
             glass: true,
             "image-name-specializations": [
               {
                 appearance: "tinted",
-                value: "basalt-light-shaded-tinted.png",
+                value: "basalt-dark-shaded-tinted.png",
               },
             ],
           },
@@ -110,12 +106,16 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   fs.mkdirSync(iconAssetsDir, { recursive: true });
 
-  const icon = await renderLogoOnCanvas(logos.lightShaded, ICON_SIZE);
-  const iconTinted = await renderLogoOnCanvas(logos.lightShaded, ICON_SIZE, {
+  const icon = await renderLogoOnCanvas(logos.darkShaded, ICON_SIZE);
+  const iconTinted = await renderLogoOnCanvas(logos.darkShaded, ICON_SIZE, {
     grayscale: true,
   });
-  const splashLight = await renderLogoOnCanvas(logos.darkFlat, SPLASH_LOGO_SIZE);
-  const splashDark = await renderLogoOnCanvas(logos.lightFlat, SPLASH_LOGO_SIZE);
+  const splashLight = await renderLogoOnCanvas(logos.darkFlat, SPLASH_LOGO_SIZE, {
+    padding: SPLASH_PADDING,
+  });
+  const splashDark = await renderLogoOnCanvas(logos.lightFlat, SPLASH_LOGO_SIZE, {
+    padding: SPLASH_PADDING,
+  });
 
   await writeAsset("icon.png", icon);
   await writeAsset("icon-tinted.png", iconTinted);
@@ -124,8 +124,8 @@ async function main() {
 
   copySvgToIconPackage();
   await writeIconPackageAsset(
-    "basalt-light-shaded-tinted.png",
-    await renderLogoOnCanvas(logos.lightShaded, ICON_SIZE, { grayscale: true }),
+    "basalt-dark-shaded-tinted.png",
+    await renderLogoOnCanvas(logos.darkShaded, ICON_SIZE, { grayscale: true }),
   );
   writeIconJson();
 }

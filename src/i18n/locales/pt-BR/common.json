@@ -1,5 +1,6 @@
 {
   "home": {
-    "placeholder": "Edite src/app/index.tsx para modificar esta tela."
+    "placeholder": "Edite src/app/index.tsx para modificar esta tela.",
+    "title": "Basalt"
   }
 }

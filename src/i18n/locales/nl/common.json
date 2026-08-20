@@ -1,5 +1,6 @@
 {
   "home": {
-    "placeholder": "Bewerk src/app/index.tsx om dit scherm te wijzigen."
+    "placeholder": "Bewerk src/app/index.tsx om dit scherm te wijzigen.",
+    "title": "Basalt"
   }
 }

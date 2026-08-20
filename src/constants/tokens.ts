@@ -7,17 +7,17 @@
  * Radii: SwiftUI container-relative shapes (no fixed point radii).
  */
 
-import {
-  clipShape,
-  containerShape,
-  font,
-  foregroundStyle,
-  listSectionSpacing,
-  padding,
-  shapes,
-  tint,
-} from "@expo/ui/swift-ui/modifiers";
 import type { ModifierConfig } from "@expo/ui/swift-ui/modifiers";
+import {
+    clipShape,
+    containerShape,
+    font,
+    foregroundStyle,
+    listSectionSpacing,
+    padding,
+    shapes,
+    tint
+} from "@expo/ui/swift-ui/modifiers";
 import { Color } from "expo-router";
 
 export { shapes };
