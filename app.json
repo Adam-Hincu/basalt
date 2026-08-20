@@ -12,11 +12,35 @@
     ],
     "ios": {
       "icon": "./assets/app-icon/basalt.icon",
+      "appleTeamId": "4K35B27QTH",
+      "bundleIdentifier": "com.adamhincu.basalt",
+      "buildNumber": "1",
       "userInterfaceStyle": "automatic",
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleDevelopmentRegion": "en"
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": [
+          "en",
+          "ja",
+          "de",
+          "fr",
+          "ko",
+          "zh-Hans",
+          "zh-Hant",
+          "pt-BR",
+          "es",
+          "it",
+          "ru",
+          "nl",
+          "tr",
+          "hi",
+          "id",
+          "vi",
+          "pl",
+          "th",
+          "sv"
+        ]
       }
     },
     "locales": {
@@ -90,6 +114,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d"
+      }
+    },
+    "owner": "adamproman1"
   }
 }
