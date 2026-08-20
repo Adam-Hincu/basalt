@@ -3,4 +3,6 @@ description: Native iOS tokens — colors, typography, spacing, radii, theming
 alwaysApply: true
 ---
 
-Always read and use `src/constants/tokens.ts` for all colors, typography, spacing, and radii, call `useNativeTheme()` for light/dark, use Expo UI SwiftUI only, and never hardcode colors, point values, or custom UI.
+Always read and use `src/constants/tokens.ts` for all colors, typography, spacing, and radii, use Expo UI SwiftUI only, and never hardcode colors, point values, or custom UI.
+
+Appearance follows the system via `userInterfaceStyle: "automatic"`. Paint with `Color.ios.*` tokens (they adapt natively). Use `useColorScheme()` only at the root for Expo Router `ThemeProvider` / `StatusBar` — do not branch on it to pick colors.

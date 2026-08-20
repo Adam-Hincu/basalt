@@ -4,145 +4,39 @@
     "slug": "basalt",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/app-icon/icon.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "basalt",
     "userInterfaceStyle": "automatic",
-    "platforms": [
-      "ios"
-    ],
     "ios": {
-      "icon": "./assets/app-icon/basalt.icon",
-      "appleTeamId": "4K35B27QTH",
-      "bundleIdentifier": "com.adamhincu.basalt",
-      "buildNumber": "1",
-      "userInterfaceStyle": "automatic",
-      "supportsTablet": true,
-      "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true,
-        "CFBundleDevelopmentRegion": "en",
-        "CFBundleLocalizations": [
-          "en",
-          "ja",
-          "de",
-          "fr",
-          "ko",
-          "zh-Hans",
-          "zh-Hant",
-          "pt-BR",
-          "es",
-          "it",
-          "ru",
-          "nl",
-          "tr",
-          "hi",
-          "id",
-          "vi",
-          "pl",
-          "th",
-          "sv",
-          "en",
-          "ja",
-          "de",
-          "fr",
-          "ko",
-          "zh-Hans",
-          "zh-Hant",
-          "pt-BR",
-          "es",
-          "it",
-          "ru",
-          "nl",
-          "tr",
-          "hi",
-          "id",
-          "vi",
-          "pl",
-          "th",
-          "sv"
-        ],
-        "ITSAppUsesNonExemptEncryption": false
-      }
+      "icon": "./assets/expo.icon"
     },
-    "locales": {
-      "en": "./locales/en.json",
-      "ja": "./locales/ja.json",
-      "de": "./locales/de.json",
-      "fr": "./locales/fr.json",
-      "ko": "./locales/ko.json",
-      "zh-Hans": "./locales/zh-Hans.json",
-      "zh-Hant": "./locales/zh-Hant.json",
-      "pt-BR": "./locales/pt-BR.json",
-      "es": "./locales/es.json",
-      "it": "./locales/it.json",
-      "ru": "./locales/ru.json",
-      "nl": "./locales/nl.json",
-      "tr": "./locales/tr.json",
-      "hi": "./locales/hi.json",
-      "id": "./locales/id.json",
-      "vi": "./locales/vi.json",
-      "pl": "./locales/pl.json",
-      "th": "./locales/th.json",
-      "sv": "./locales/sv.json"
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-system-ui",
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "ios": {
-            "backgroundColor": "#FFFFFF",
-            "image": "./assets/app-icon/splash-logo-light.png",
-            "dark": {
-              "backgroundColor": "#000000",
-              "image": "./assets/app-icon/splash-logo-dark.png"
-            },
-            "imageWidth": 88,
-            "resizeMode": "contain"
-          }
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
         }
-      ],
-      [
-        "expo-localization",
-        {
-          "supportedLocales": {
-            "ios": [
-              "en",
-              "ja",
-              "de",
-              "fr",
-              "ko",
-              "zh-Hans",
-              "zh-Hant",
-              "pt-BR",
-              "es",
-              "it",
-              "ru",
-              "nl",
-              "tr",
-              "hi",
-              "id",
-              "vi",
-              "pl",
-              "th",
-              "sv"
-            ]
-          }
-        }
-      ],
-      "expo-audio",
-      "expo-sqlite"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    },
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d"
-      }
-    },
-    "owner": "adamproman1"
+    }
   }
 }
