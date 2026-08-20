@@ -28,12 +28,14 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "sharp": "^0.35.3",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start --ios",
     "ios": "expo start --ios",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "generate:app-icon": "node scripts/generate-ios-assets.mjs"
   },
   "private": true
 }

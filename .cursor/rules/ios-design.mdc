@@ -1,0 +1,149 @@
+---
+description: Native iOS-only UI via Expo UI SwiftUI; PlatformColor; no hardcoded colors
+alwaysApply: true
+---
+
+You are a professional iOS designer and we are building a native iOS-only app, not cross-platform, with no Android support. The goal is to deliver the most native iOS UI/UX possible. Through Expo UI, we have access to selected SwiftUI components, and only Expo UI may be used, no other UI libraries, custom implementations, or workarounds. Always prefer native SwiftUI components through Expo UI whenever they can replace a custom-built alternative. Icons, typography, spacing, separators, buttons, and all other UI elements should come from SwiftUI via Expo UI whenever available. Use native components consistently, thoughtfully, and with restraint to create a clean, balanced, and unmistakably iOS experience.
+
+--
+
+Available components are:
+
+AccessoryWidgetBackground
+A SwiftUI adaptive background view that provides a standard appearance based on the the widget's environment.
+
+Alert
+A SwiftUI Alert component for presenting native iOS alert dialogs.
+
+BottomSheet
+A SwiftUI BottomSheet component that presents content from the bottom of the screen.
+
+Button
+A SwiftUI Button component for displaying native buttons.
+
+ColorPicker
+A SwiftUI ColorPicker component for selecting colors.
+
+ConfirmationDialog
+A SwiftUI ConfirmationDialog component for presenting confirmation prompts.
+
+ContextMenu
+A SwiftUI ContextMenu component for displaying context menus.
+
+ControlGroup
+A SwiftUI ControlGroup component for grouping interactive controls.
+
+DatePicker
+A SwiftUI DatePicker component for selecting dates and times.
+
+DisclosureGroup
+A SwiftUI DisclosureGroup component for displaying expandable content.
+
+Divider
+A SwiftUI Divider component for creating visual separators.
+
+Form
+A SwiftUI Form component for collecting user input in a structured layout.
+
+Gauge
+A SwiftUI Gauge component for displaying progress with visual indicators.
+
+Group
+A SwiftUI Group component for grouping views without affecting layout.
+
+Host
+A SwiftUI Host component that enables SwiftUI components in React Native.
+
+HStack
+A SwiftUI HStack component for horizontal layouts.
+
+Image
+A SwiftUI Image component for displaying SF Symbols.
+
+Label
+A SwiftUI Label component for displaying text with an icon.
+
+LazyHStack
+A SwiftUI LazyHStack component for lazy horizontal layouts.
+
+LazyVStack
+A SwiftUI LazyVStack component for lazy vertical layouts.
+
+Link
+A SwiftUI Link component for displaying clickable links.
+
+List
+A SwiftUI List component for displaying scrollable lists of items.
+
+Menu
+A SwiftUI Menu component for displaying dropdown menus.
+
+Modifiers
+SwiftUI view modifiers for customizing component appearance and behavior.
+
+Namespace
+A Namespace component that allows you create Namespaces in SwiftUI
+
+Overlay
+A SwiftUI Overlay component for layering content on top of another view.
+
+Picker
+A SwiftUI Picker component for selecting options from a list.
+
+Popover
+A SwiftUI Popover component for displaying content in a floating overlay.
+
+ProgressView
+A SwiftUI ProgressView component for displaying progress indicators.
+
+RNHostView
+A component that enables React Native views inside SwiftUI.
+
+ScrollView
+A SwiftUI ScrollView component for scrollable content.
+
+Section
+A SwiftUI Section component for grouping content within lists and forms.
+
+Slider
+A SwiftUI Slider component for selecting values from a range.
+
+SecureField
+A SwiftUI SecureField component for password input.
+
+Spacer
+A SwiftUI Spacer component for flexible spacing.
+
+SwipeActions
+A SwiftUI SwipeActions component for adding leading and trailing swipe actions to row content.
+
+TabView
+A SwiftUI TabView component for paged or tabbed content.
+
+Text
+A SwiftUI Text component for displaying styled text with support for nested texts.
+
+TextField
+A SwiftUI TextField component for text input.
+
+Toggle
+A SwiftUI Toggle component for displaying native toggles.
+
+useNativeState
+A React hook that creates observable state shared between JavaScript and native SwiftUI views.
+
+VStack
+A SwiftUI VStack component for vertical layouts.
+
+ZStack
+A SwiftUI ZStack component for overlapping layouts.
+
+If you need documentation at any point, always refer to the official Expo UI SwiftUI documentation: https://docs.expo.dev/versions/latest/sdk/ui/swift-ui/
+
+--
+
+Native colors are mandatory throughout the app. Never hardcode any color. Always use React Native's built-in PlatformColor via Expo Router's Color API to access platform-specific native colors.
+
+System / Light / Dark Mode support is mandatory everywhere using the native expo approach.
+
+If you need documentation at any point, always refer to the official Expo Router Color documentation: https://docs.expo.dev/versions/v57.0.0/sdk/router/color/

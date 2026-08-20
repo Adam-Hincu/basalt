@@ -1,0 +1,8 @@
+---
+description: Always read design tokens before any work
+alwaysApply: true
+---
+
+# Read tokens first
+
+ALWAYS read `src/constants/tokens.ts` and use its tokens. Do not invent or hard code spacing, radii, type sizes, colors, or touch targets.
