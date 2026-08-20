@@ -7,10 +7,37 @@
     "icon": "./assets/app-icon/icon.png",
     "scheme": "basalt",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "icon": "./assets/app-icon/basalt.icon",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDevelopmentRegion": "en"
+      }
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "ja": "./locales/ja.json",
+      "de": "./locales/de.json",
+      "fr": "./locales/fr.json",
+      "ko": "./locales/ko.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "zh-Hant": "./locales/zh-Hant.json",
+      "pt-BR": "./locales/pt-BR.json",
+      "es": "./locales/es.json",
+      "it": "./locales/it.json",
+      "ru": "./locales/ru.json",
+      "nl": "./locales/nl.json",
+      "tr": "./locales/tr.json",
+      "hi": "./locales/hi.json",
+      "id": "./locales/id.json",
+      "vi": "./locales/vi.json",
+      "pl": "./locales/pl.json",
+      "th": "./locales/th.json",
+      "sv": "./locales/sv.json"
     },
     "plugins": [
       "expo-router",
@@ -26,6 +53,34 @@
             },
             "imageWidth": 200,
             "resizeMode": "contain"
+          }
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "ja",
+              "de",
+              "fr",
+              "ko",
+              "zh-Hans",
+              "zh-Hant",
+              "pt-BR",
+              "es",
+              "it",
+              "ru",
+              "nl",
+              "tr",
+              "hi",
+              "id",
+              "vi",
+              "pl",
+              "th",
+              "sv"
+            ]
           }
         }
       ]
