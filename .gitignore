@@ -6,13 +6,10 @@ node_modules/
 # Expo
 .expo/
 dist/
-web-build/
 expo-env.d.ts
 
-# Native
-.kotlin/
+# Native / signing
 *.orig.*
-*.jks
 *.p8
 *.p12
 *.key
@@ -38,6 +35,5 @@ yarn-error.*
 
 example
 
-# generated native folders
+# generated native folder
 /ios
-/android
