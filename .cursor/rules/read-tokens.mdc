@@ -1,8 +1,6 @@
 ---
-description: Always read design tokens before any work
+description: Native iOS tokens — colors, typography, spacing, radii, theming
 alwaysApply: true
 ---
 
-# Read tokens first
-
-ALWAYS read `src/constants/tokens.ts` and use its tokens. Do not invent or hard code spacing, radii, type sizes, colors, or touch targets.
+Always read and use `src/constants/tokens.ts` for all colors, typography, spacing, and radii, call `useNativeTheme()` for light/dark, use Expo UI SwiftUI only, and never hardcode colors, point values, or custom UI.

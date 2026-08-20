@@ -12,6 +12,7 @@
     ],
     "ios": {
       "icon": "./assets/app-icon/basalt.icon",
+      "userInterfaceStyle": "automatic",
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
@@ -40,6 +41,7 @@
       "sv": "./locales/sv.json"
     },
     "plugins": [
+      "expo-system-ui",
       "expo-router",
       [
         "expo-splash-screen",
