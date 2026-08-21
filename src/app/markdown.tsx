@@ -1,19 +1,22 @@
 import { color, hostStyle } from "@/constants/tokens";
 import { useTranslation, type TxKey } from "@/i18n";
 import {
+  MdBulletItem,
+  MdBulletList,
   MdCodeBlock,
   MdDocument,
-  MdFigure,
   MdFootnote,
   MdHeading,
-  MdList,
-  MdListItem,
+  MdImage,
+  MdNumberedItem,
+  MdNumberedList,
   MdParagraph,
   MdQuote,
   MdRule,
   MdTable,
   MdTask,
-} from "@/markdown";
+  MdTaskList,
+} from "@/components/markdown";
 import { Host } from "@expo/ui/swift-ui";
 import { Stack } from "expo-router";
 import { useState } from "react";
@@ -66,79 +69,83 @@ export default function MarkdownPreview() {
           </MdQuote>
 
           <MdHeading depth={3}>{t("markdown.wrapList")}</MdHeading>
-          <MdList>
-            <MdListItem>
+          <MdBulletList>
+            <MdBulletItem>
               <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
-            </MdListItem>
-            <MdListItem>
+            </MdBulletItem>
+            <MdBulletItem>
               <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
-              <MdList>
-                <MdListItem>
+              <MdBulletList>
+                <MdBulletItem>
                   <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
-                </MdListItem>
-              </MdList>
-            </MdListItem>
-          </MdList>
+                </MdBulletItem>
+              </MdBulletList>
+            </MdBulletItem>
+          </MdBulletList>
 
           <MdHeading depth={3}>{t("markdown.wrapTask")}</MdHeading>
-          <MdTask
-            label={t("markdown.wrapLong")}
-            isOn={taskOpen}
-            onIsOnChange={setTaskOpen}
-          />
+          <MdTaskList>
+            <MdTask
+              label={t("markdown.wrapLong")}
+              isOn={taskOpen}
+              onIsOnChange={setTaskOpen}
+            />
+          </MdTaskList>
 
           <MdHeading depth={3}>{t("markdown.wrapFootnote")}</MdHeading>
           <MdFootnote marker="*">{t("markdown.wrapLong")}</MdFootnote>
 
           <MdHeading depth={2}>{t("markdown.h2Lists")}</MdHeading>
           <MdParagraph>{t("markdown.listIntro")}</MdParagraph>
-          <MdList>
-            <MdListItem>
+          <MdBulletList>
+            <MdBulletItem>
               <MdParagraph>{t("markdown.ul1")}</MdParagraph>
-            </MdListItem>
-            <MdListItem>
+            </MdBulletItem>
+            <MdBulletItem>
               <MdParagraph>{t("markdown.ul2")}</MdParagraph>
-              <MdList>
-                <MdListItem>
+              <MdBulletList>
+                <MdBulletItem>
                   <MdParagraph>{t("markdown.ul2a")}</MdParagraph>
-                </MdListItem>
-                <MdListItem>
+                </MdBulletItem>
+                <MdBulletItem>
                   <MdParagraph>{t("markdown.ul2b")}</MdParagraph>
-                </MdListItem>
-              </MdList>
-            </MdListItem>
-            <MdListItem>
+                </MdBulletItem>
+              </MdBulletList>
+            </MdBulletItem>
+            <MdBulletItem>
               <MdParagraph>{t("markdown.ul3")}</MdParagraph>
-            </MdListItem>
-          </MdList>
-          <MdList>
-            <MdListItem ordered index={1}>
+            </MdBulletItem>
+          </MdBulletList>
+          <MdNumberedList>
+            <MdNumberedItem>
               <MdParagraph>{t("markdown.ol1")}</MdParagraph>
-            </MdListItem>
-            <MdListItem ordered index={2}>
+            </MdNumberedItem>
+            <MdNumberedItem>
               <MdParagraph>{t("markdown.ol2")}</MdParagraph>
-            </MdListItem>
-            <MdListItem ordered index={3}>
+            </MdNumberedItem>
+            <MdNumberedItem>
               <MdParagraph>{t("markdown.ol3")}</MdParagraph>
-            </MdListItem>
-          </MdList>
+            </MdNumberedItem>
+          </MdNumberedList>
 
           <MdHeading depth={2}>{t("markdown.h2Tasks")}</MdHeading>
-          <MdTask
-            label={t("markdown.taskDone")}
-            isOn={taskDone}
-            onIsOnChange={setTaskDone}
-          />
-          <MdTask
-            label={t("markdown.taskOpen")}
-            isOn={taskOpen}
-            onIsOnChange={setTaskOpen}
-          />
-          <MdTask
-            label={t("markdown.taskPartial")}
-            isOn={taskPartial}
-            onIsOnChange={setTaskPartial}
-          />
+          <MdTaskList>
+            <MdTask
+              label={t("markdown.taskDone")}
+              isOn={taskDone}
+              onIsOnChange={setTaskDone}
+            />
+            <MdTask
+              label={t("markdown.taskOpen")}
+              isOn={taskOpen}
+              onIsOnChange={setTaskOpen}
+            />
+            <MdTask
+              label={t("markdown.taskPartial")}
+              isOn={taskPartial}
+              onIsOnChange={setTaskPartial}
+            />
+          </MdTaskList>
 
           <MdHeading depth={2}>{t("markdown.h2Code")}</MdHeading>
           <MdCodeBlock
@@ -147,7 +154,7 @@ export default function MarkdownPreview() {
           />
 
           <MdHeading depth={2}>{t("markdown.h2Image")}</MdHeading>
-          <MdFigure
+          <MdImage
             alt={t("markdown.imageAlt")}
             caption={t("markdown.imageCaption")}
           />

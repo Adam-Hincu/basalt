@@ -1,15 +1,4 @@
-/**
- * Markdown token vocabulary (CommonMark + GitHub Flavored Markdown).
- *
- * Expo’s recommended inline path is SwiftUI `Text` with `markdownEnabled`
- * (LocalizedStringKey / cmark-gfm). That covers emphasis, strong, strikethrough,
- * inline code, and links. It does not render block constructs — headings as a
- * type ramp, lists, task items, quotes, fences, images, rules, footnotes, or
- * tables. Those map 1:1 onto the components in this module.
- *
- * Parsing a markdown string into these tokens is a later step. This file is the
- * contract the parser will emit and the components already implement.
- */
+/** Parser contract (CommonMark + GFM). UI is bound in `mdComponents`. */
 
 export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -44,18 +33,20 @@ export type MdListItem = {
   children: MdBlock[];
 };
 
+export type MdList = {
+  type: "list";
+  ordered: boolean;
+  start?: number | null;
+  spread?: boolean;
+  children: MdListItem[];
+};
+
 export type MdBlock =
   | { type: "paragraph"; children: MdInline[] }
   | { type: "heading"; depth: HeadingDepth; children: MdInline[] }
   | { type: "thematicBreak" }
   | { type: "blockquote"; children: MdBlock[] }
-  | {
-      type: "list";
-      ordered: boolean;
-      start?: number | null;
-      spread?: boolean;
-      children: MdListItem[];
-    }
+  | MdList
   | { type: "code"; lang?: string | null; meta?: string | null; value: string }
   | {
       type: "footnoteDefinition";
@@ -74,22 +65,4 @@ export type MdRoot = {
   children: MdBlock[];
 };
 
-/** Block token `type` → component that paints it. */
-export const mdComponents = {
-  root: "MdDocument",
-  heading: "MdHeading",
-  paragraph: "MdParagraph",
-  thematicBreak: "MdRule",
-  blockquote: "MdQuote",
-  list: "MdList",
-  listItem: "MdListItem",
-  code: "MdCodeBlock",
-  image: "MdFigure",
-  footnoteDefinition: "MdFootnote",
-  table: "MdTable",
-  strong: "MdStrong",
-  emphasis: "MdEmphasis",
-  delete: "MdDelete",
-  inlineCode: "MdCodeSpan",
-  link: "MdLink",
-} as const;
+export type MdListKind = "bullet" | "numbered" | "task";

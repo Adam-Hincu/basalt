@@ -13,7 +13,10 @@
     "ios": {
       "icon": "./assets/app-icon/AppIcon.icon",
       "appleTeamId": "4K35B27QTH",
-      "bundleIdentifier": "com.adamhincu.basalt"
+      "bundleIdentifier": "com.adamhincu.basalt",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-router",
@@ -62,7 +65,8 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone for audio recording.",
           "enableBackgroundRecording": true
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
