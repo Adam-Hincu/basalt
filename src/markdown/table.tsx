@@ -286,6 +286,12 @@ export function MdTable({
               </VStack>
             ))}
             <Divider />
+            <Rectangle
+              modifiers={[
+                frame({ height: space.md, maxWidth: Infinity }),
+                opacity(0),
+              ]}
+            />
           </VStack>
         </ScrollView>
       </VStack>
