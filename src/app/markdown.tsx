@@ -148,10 +148,49 @@ export default function MarkdownPreview() {
           </MdTaskList>
 
           <MdHeading depth={2}>{t("markdown.h2Code")}</MdHeading>
+          <MdParagraph>{t("markdown.codeIntro")}</MdParagraph>
+
+          <MdHeading depth={3}>
+            {t("markdown.codeExamples.shortHeading")}
+          </MdHeading>
+          <MdParagraph>{t("markdown.codeExamples.shortCaption")}</MdParagraph>
           <MdCodeBlock
-            language={t("markdown.codeLanguage")}
-            value={t("markdown.codeBody")}
+            language={t("markdown.codeExamples.shortLanguage")}
+            value={t("markdown.codeExamples.shortBody")}
           />
+
+          <MdHeading depth={3}>
+            {t("markdown.codeExamples.mediumHeading")}
+          </MdHeading>
+          <MdParagraph>{t("markdown.codeExamples.mediumCaption")}</MdParagraph>
+          <MdCodeBlock
+            language={t("markdown.codeExamples.mediumLanguage")}
+            value={t("markdown.codeExamples.mediumBody")}
+          />
+
+          <MdHeading depth={3}>
+            {t("markdown.codeExamples.longHeading")}
+          </MdHeading>
+          <MdParagraph>{t("markdown.codeExamples.longCaption")}</MdParagraph>
+          <MdCodeBlock
+            language={t("markdown.codeExamples.longLanguage")}
+            value={t("markdown.codeExamples.longBody")}
+          />
+
+          <MdHeading depth={3}>
+            {t("markdown.codeExamples.nestedHeading")}
+          </MdHeading>
+          <MdParagraph>{t("markdown.codeExamples.nestedCaption")}</MdParagraph>
+          <MdCodeBlock
+            language={t("markdown.codeExamples.nestedLanguage")}
+            value={t("markdown.codeExamples.nestedBody")}
+          />
+
+          <MdHeading depth={3}>
+            {t("markdown.codeExamples.plainHeading")}
+          </MdHeading>
+          <MdParagraph>{t("markdown.codeExamples.plainCaption")}</MdParagraph>
+          <MdCodeBlock value={t("markdown.codeExamples.plainBody")} />
 
           <MdHeading depth={2}>{t("markdown.h2Image")}</MdHeading>
           <MdImage
