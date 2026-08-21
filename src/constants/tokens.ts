@@ -57,6 +57,13 @@ export const color = {
   success: Color.ios.systemGreen,
   warning: Color.ios.systemOrange,
 
+  /**
+   * JSON-safe indigo for Live Activity props. Widget functions cannot import
+   * `PlatformColor` tokens — pass this through `start()` / `update()`.
+   */
+  liveActivityAccent: "#5E5CE6",
+  liveActivityOnIsland: "#FFFFFF",
+
   /** Full `PlatformColor` palette. Semantic `color.*` roles should be preferred. */
   ios: Color.ios,
 } as const;

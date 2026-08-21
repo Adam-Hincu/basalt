@@ -1,47 +1,28 @@
 {
-  "fill-specializations": [
-    {
-      "value": "automatic"
-    }
-  ],
+  "features": ["refractivity", "specular-location"],
   "groups": [
     {
+      "name": "Basalt",
       "layers": [
         {
-          "glass": false,
-          "image-name-specializations": [
-            {
-              "value": "basalt-dark-shaded.svg"
-            },
-            {
-              "appearance": "dark",
-              "value": "basalt-light-shaded.svg"
-            },
-            {
-              "appearance": "tinted",
-              "value": "basalt-tinted.svg"
-            }
-          ],
-          "name": "Mark",
+          "name": "Logo",
+          "image-name": "basalt-dark.svg",
+          "glass": true,
           "position": {
             "scale": 0.75,
             "translation-in-points": [0, 0]
-          }
+          },
+          "image-name-specializations": [
+            { "appearance": "dark", "value": "basalt-light.svg" },
+            { "appearance": "tinted", "value": "basalt-dark.svg" }
+          ]
         }
       ],
-      "name": "Basalt",
-      "shadow": {
-        "kind": "none",
-        "opacity": 0
-      },
-      "specular": false,
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
+      "specular": true,
+      "translucency": { "enabled": true, "value": 0.5 },
+      "shadow": { "kind": "neutral", "opacity": 0.25 },
+      "refractivity": { "enabled": true, "depth": 1, "strength": 1 }
     }
   ],
-  "supported-platforms": {
-    "squares": ["iOS"]
-  }
+  "supported-platforms": { "squares": ["iOS"] }
 }

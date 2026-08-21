@@ -1,5 +1,5 @@
 import {
-  useMicrophoneRecording,
+  useRecording,
   useRecordingPlayback,
 } from "@/audio";
 import { color, fg, fontStyle, hostStyle } from "@/constants/tokens";
@@ -15,7 +15,7 @@ function formatSeconds(durationMillis: number): string {
 
 export default function RecordScreen() {
   const { t } = useTranslation();
-  const recording = useMicrophoneRecording();
+  const recording = useRecording();
   const playback = useRecordingPlayback(recording.status.uri);
 
   const statusText = useMemo(() => {
