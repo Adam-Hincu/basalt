@@ -1,7 +1,12 @@
-import { fg, fontStyle, type TextStyleName } from "@/constants/tokens";
+import { fg, fontStyle, wrapText, type TextStyleName } from "@/constants/tokens";
 import type { HeadingDepth } from "@/markdown/syntax";
 import { Link, Text } from "@expo/ui/swift-ui";
-import { bold, italic, strikethrough, textSelection } from "@expo/ui/swift-ui/modifiers";
+import {
+  bold,
+  italic,
+  strikethrough,
+  textSelection,
+} from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 const headingStyle: Record<
@@ -41,7 +46,7 @@ export function MdParagraph({ children }: { children: string }) {
   return (
     <Text
       markdownEnabled
-      modifiers={[fontStyle("body"), textSelection(true)]}
+      modifiers={[fontStyle("body"), ...wrapText, textSelection(true)]}
     >
       {children}
     </Text>
@@ -103,7 +108,12 @@ export function MdFootnote({
   return (
     <Text
       markdownEnabled
-      modifiers={[fontStyle("footnote"), fg.secondary, textSelection(true)]}
+      modifiers={[
+        fontStyle("footnote"),
+        fg.secondary,
+        ...wrapText,
+        textSelection(true),
+      ]}
     >
       {`${marker} ${children}`}
     </Text>

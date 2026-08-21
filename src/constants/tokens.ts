@@ -3,8 +3,11 @@ import {
   buttonBorderShape,
   containerShape,
   createModifier,
+  fixedSize,
   font,
   foregroundStyle,
+  frame,
+  lineLimit,
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -166,6 +169,20 @@ export const pad = {
   y: (key: Space) => padding({ vertical: space[key] }),
 } as const;
 
+/** Flexible leading column — required for text to wrap inside `HStack`. */
+export const flexLeading = frame({
+  minWidth: 0,
+  maxWidth: Infinity,
+  alignment: "leading",
+});
+
+/** Proposed width, unlimited lines, height follows wrapped text. */
+export const wrapText = [
+  flexLeading,
+  lineLimit(),
+  fixedSize({ horizontal: false, vertical: true }),
+] as const;
+
 export function squircle(role: Radius) {
   return shapes.roundedRectangle({
     cornerRadius: radius[role],
@@ -187,6 +204,13 @@ export function clipSquircle(role: Radius) {
   return createModifier("clipShape", {
     shape: "roundedRectangle",
     cornerRadius: radius[role],
+    roundedCornerStyle: cornerStyle,
+  });
+}
+
+export function clipCapsule() {
+  return createModifier("clipShape", {
+    shape: "capsule",
     roundedCornerStyle: cornerStyle,
   });
 }

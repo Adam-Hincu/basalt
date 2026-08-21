@@ -4,7 +4,7 @@
  * Expo’s recommended inline path is SwiftUI `Text` with `markdownEnabled`
  * (LocalizedStringKey / cmark-gfm). That covers emphasis, strong, strikethrough,
  * inline code, and links. It does not render block constructs — headings as a
- * type ramp, lists, task items, quotes, fences, tables, images, rules, or
+ * type ramp, lists, task items, quotes, fences, images, rules, or
  * footnotes. Those map 1:1 onto the components in this module.
  *
  * Parsing a markdown string into these tokens is a later step. This file is the
@@ -12,8 +12,6 @@
  */
 
 export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
-
-export type TableAlign = "left" | "center" | "right" | null;
 
 export type MdInline =
   | { type: "text"; value: string }
@@ -34,16 +32,6 @@ export type MdListItem = {
   children: MdBlock[];
 };
 
-export type MdTableCell = {
-  type: "tableCell";
-  children: MdInline[];
-};
-
-export type MdTableRow = {
-  type: "tableRow";
-  children: MdTableCell[];
-};
-
 export type MdBlock =
   | { type: "paragraph"; children: MdInline[] }
   | { type: "heading"; depth: HeadingDepth; children: MdInline[] }
@@ -57,7 +45,6 @@ export type MdBlock =
       children: MdListItem[];
     }
   | { type: "code"; lang?: string | null; meta?: string | null; value: string }
-  | { type: "table"; align: TableAlign[]; children: MdTableRow[] }
   | {
       type: "footnoteDefinition";
       identifier: string;
@@ -80,7 +67,6 @@ export const mdComponents = {
   list: "MdList",
   listItem: "MdListItem",
   code: "MdCodeBlock",
-  table: "MdTable",
   image: "MdFigure",
   footnoteDefinition: "MdFootnote",
   strong: "MdStrong",

@@ -1,6 +1,10 @@
-import { fg, pad, space } from "@/constants/tokens";
+import { clipCapsule, fg, flexLeading, pad, space } from "@/constants/tokens";
 import { HStack, Rectangle, VStack } from "@expo/ui/swift-ui";
-import { frame } from "@expo/ui/swift-ui/modifiers";
+import {
+  fixedSize,
+  frame,
+  layoutPriority,
+} from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 export function MdQuote({ children }: { children: ReactNode }) {
@@ -8,12 +12,16 @@ export function MdQuote({ children }: { children: ReactNode }) {
     <HStack
       alignment="top"
       spacing={space.md}
-      modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+      modifiers={[
+        flexLeading,
+        fixedSize({ horizontal: false, vertical: true }),
+      ]}
     >
       <Rectangle
         modifiers={[
-          frame({ width: space.xs, maxHeight: Infinity }),
+          frame({ width: space.xs }),
           fg.tint,
+          clipCapsule(),
         ]}
       />
       <VStack
@@ -21,7 +29,9 @@ export function MdQuote({ children }: { children: ReactNode }) {
         spacing={space.sm}
         modifiers={[
           pad.y("sm"),
-          frame({ maxWidth: Infinity, alignment: "leading" }),
+          flexLeading,
+          layoutPriority(1),
+          fixedSize({ horizontal: false, vertical: true }),
         ]}
       >
         {children}

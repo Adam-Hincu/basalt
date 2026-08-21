@@ -1,15 +1,16 @@
-import { color, fg, fontStyle, space } from "@/constants/tokens";
+import { color, fg, flexLeading, fontStyle, space } from "@/constants/tokens";
 import { Button, HStack, Image, Label, Text, VStack } from "@expo/ui/swift-ui";
-import { buttonStyle, frame, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
+import {
+  buttonStyle,
+  fixedSize,
+  layoutPriority,
+  monospacedDigit,
+} from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 export function MdList({ children }: { children: ReactNode }) {
   return (
-    <VStack
-      alignment="leading"
-      spacing={space.sm}
-      modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-    >
+    <VStack alignment="leading" spacing={space.sm} modifiers={[flexLeading]}>
       {children}
     </VStack>
   );
@@ -28,7 +29,10 @@ export function MdListItem({
     <HStack
       alignment="firstTextBaseline"
       spacing={space.sm}
-      modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+      modifiers={[
+        flexLeading,
+        fixedSize({ horizontal: false, vertical: true }),
+      ]}
     >
       {ordered ? (
         <Text modifiers={[fontStyle("body"), fg.secondary, monospacedDigit()]}>
@@ -44,7 +48,11 @@ export function MdListItem({
       <VStack
         alignment="leading"
         spacing={space.sm}
-        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+        modifiers={[
+          flexLeading,
+          layoutPriority(1),
+          fixedSize({ horizontal: false, vertical: true }),
+        ]}
       >
         {children}
       </VStack>
@@ -69,10 +77,7 @@ export function MdTask({
       <Label
         title={label}
         systemImage={isOn ? "checkmark.circle.fill" : "circle"}
-        modifiers={[
-          isOn ? fg.tint : fg.secondary,
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-        ]}
+        modifiers={[isOn ? fg.tint : fg.secondary, flexLeading]}
       />
     </Button>
   );

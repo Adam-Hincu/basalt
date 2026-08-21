@@ -11,9 +11,6 @@ import {
   MdParagraph,
   MdQuote,
   MdRule,
-  MdTable,
-  MdTableCell,
-  MdTableRow,
   MdTask,
 } from "@/markdown";
 import { Host } from "@expo/ui/swift-ui";
@@ -52,6 +49,45 @@ export default function MarkdownPreview() {
               <MdParagraph>{t("markdown.quoteNested")}</MdParagraph>
             </MdQuote>
           </MdQuote>
+
+          <MdHeading depth={2}>{t("markdown.h2Wrap")}</MdHeading>
+          <MdParagraph>{t("markdown.wrapIntro")}</MdParagraph>
+
+          <MdHeading depth={3}>{t("markdown.wrapParagraph")}</MdHeading>
+          <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+
+          <MdHeading depth={3}>{t("markdown.wrapQuote")}</MdHeading>
+          <MdQuote>
+            <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+            <MdQuote>
+              <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+            </MdQuote>
+          </MdQuote>
+
+          <MdHeading depth={3}>{t("markdown.wrapList")}</MdHeading>
+          <MdList>
+            <MdListItem>
+              <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+            </MdListItem>
+            <MdListItem>
+              <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+              <MdList>
+                <MdListItem>
+                  <MdParagraph>{t("markdown.wrapLong")}</MdParagraph>
+                </MdListItem>
+              </MdList>
+            </MdListItem>
+          </MdList>
+
+          <MdHeading depth={3}>{t("markdown.wrapTask")}</MdHeading>
+          <MdTask
+            label={t("markdown.wrapLong")}
+            isOn={taskOpen}
+            onIsOnChange={setTaskOpen}
+          />
+
+          <MdHeading depth={3}>{t("markdown.wrapFootnote")}</MdHeading>
+          <MdFootnote marker="*">{t("markdown.wrapLong")}</MdFootnote>
 
           <MdHeading depth={2}>{t("markdown.h2Lists")}</MdHeading>
           <MdParagraph>{t("markdown.listIntro")}</MdParagraph>
@@ -108,60 +144,6 @@ export default function MarkdownPreview() {
             language={t("markdown.codeLanguage")}
             value={t("markdown.codeBody")}
           />
-
-          <MdHeading depth={2}>{t("markdown.h2Table")}</MdHeading>
-          <MdTable>
-            <MdTableRow header>
-              <MdTableCell header>{t("markdown.tableFeature")}</MdTableCell>
-              <MdTableCell header>{t("markdown.tableSupport")}</MdTableCell>
-              <MdTableCell header>{t("markdown.tableSyntax")}</MdTableCell>
-              <MdTableCell header>{t("markdown.tableExample")}</MdTableCell>
-              <MdTableCell header>{t("markdown.tableSource")}</MdTableCell>
-              <MdTableCell header wrap>
-                {t("markdown.tableNotes")}
-              </MdTableCell>
-            </MdTableRow>
-            <MdTableRow>
-              <MdTableCell>{t("markdown.tableInline")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableInlineSupport")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableInlineSyntax")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableInlineExample")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableInlineSource")}</MdTableCell>
-              <MdTableCell wrap>{t("markdown.tableInlineNotes")}</MdTableCell>
-            </MdTableRow>
-            <MdTableRow>
-              <MdTableCell>{t("markdown.tableBlocks")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableBlocksSupport")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableBlocksSyntax")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableBlocksExample")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableBlocksSource")}</MdTableCell>
-              <MdTableCell wrap>{t("markdown.tableBlocksNotes")}</MdTableCell>
-            </MdTableRow>
-            <MdTableRow>
-              <MdTableCell>{t("markdown.tableTables")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTablesSupport")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTablesSyntax")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTablesExample")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTablesSource")}</MdTableCell>
-              <MdTableCell wrap>{t("markdown.tableTablesNotes")}</MdTableCell>
-            </MdTableRow>
-            <MdTableRow>
-              <MdTableCell>{t("markdown.tableImages")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableImagesSupport")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableImagesSyntax")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableImagesExample")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableImagesSource")}</MdTableCell>
-              <MdTableCell wrap>{t("markdown.tableImagesNotes")}</MdTableCell>
-            </MdTableRow>
-            <MdTableRow>
-              <MdTableCell>{t("markdown.tableTasks")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTasksSupport")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTasksSyntax")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTasksExample")}</MdTableCell>
-              <MdTableCell>{t("markdown.tableTasksSource")}</MdTableCell>
-              <MdTableCell wrap>{t("markdown.tableTasksNotes")}</MdTableCell>
-            </MdTableRow>
-          </MdTable>
 
           <MdHeading depth={2}>{t("markdown.h2Image")}</MdHeading>
           <MdFigure
