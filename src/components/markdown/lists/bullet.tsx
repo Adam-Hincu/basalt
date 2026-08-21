@@ -6,5 +6,9 @@ export function MdBulletList({ children }: { children: ReactNode }) {
 }
 
 export function MdBulletItem({ children }: { children: ReactNode }) {
-  return <MdRail rail={<MdBulletMarker />}>{children}</MdRail>;
+  return (
+    <MdRail alignment="top" rail={<MdBulletMarker />}>
+      {children}
+    </MdRail>
+  );
 }

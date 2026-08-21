@@ -1,6 +1,11 @@
 import { color, fg, fontStyle, wrapText } from "@/constants/tokens";
-import { MdListFrame, MdRail } from "../shared";
-import { Button, Image, Text, useNativeState, ZStack } from "@expo/ui/swift-ui";
+import {
+  mdTaskRailFont,
+  mdTaskRailSymbolOffset,
+  MdListFrame,
+  MdRail,
+} from "../shared";
+import { Button, Image, Overlay, Text, useNativeState, ZStack } from "@expo/ui/swift-ui";
 import {
   animation,
   Animation,
@@ -15,7 +20,6 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useState, type ReactNode } from "react";
 import { scheduleOnUI } from "react-native-worklets";
 
-const checkboxFont = fontStyle("title2");
 const taskFadeIn = Animation.easeOut({ duration: 0.12 });
 const taskFadeOut = Animation.easeIn({ duration: 0.22 });
 
@@ -61,28 +65,34 @@ export function MdTask({
       modifiers={[buttonStyle("plain")]}
     >
       <MdRail
+        alignment="firstTextBaseline"
         rail={
-          <ZStack modifiers={[fixedSize()]}>
+          <Overlay
+            alignment="center"
+            modifiers={[fixedSize(), mdTaskRailSymbolOffset]}
+          >
             <Image
               systemName="circle"
               color={color.quaternaryLabel}
-              modifiers={[checkboxFont]}
+              modifiers={[mdTaskRailFont]}
             />
-            <Image
-              systemName="checkmark.circle.fill"
-              color={color.tint}
-              modifiers={[
-                checkboxFont,
-                symbolEffect(
-                  { effect: "drawOn", scope: "byLayer" },
-                  {
-                    isActive: checkmarkHidden,
-                    options: { repeat: "nonRepeating", speed: 1.35 },
-                  },
-                ),
-              ]}
-            />
-          </ZStack>
+            <Overlay.Content>
+              <Image
+                systemName="checkmark.circle.fill"
+                color={color.tint}
+                modifiers={[
+                  mdTaskRailFont,
+                  symbolEffect(
+                    { effect: "drawOn", scope: "byLayer" },
+                    {
+                      isActive: checkmarkHidden,
+                      options: { repeat: "nonRepeating", speed: 1.35 },
+                    },
+                  ),
+                ]}
+              />
+            </Overlay.Content>
+          </Overlay>
         }
       >
         <ZStack
