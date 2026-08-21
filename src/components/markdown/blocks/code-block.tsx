@@ -38,20 +38,16 @@ export function MdCodeBlock({
             frame({ maxWidth: Infinity, alignment: "leading" }),
           ]}
         >
-          {language ? (
-            <Text
-              modifiers={[
-                fontStyle("subheadline", { weight: "medium" }),
-                fg.primary,
-                flexLeading,
-                layoutPriority(1),
-              ]}
-            >
-              {language}
-            </Text>
-          ) : (
-            <HStack modifiers={[flexLeading, layoutPriority(1)]} />
-          )}
+          <Text
+            modifiers={[
+              fontStyle("subheadline", language ? { weight: "medium" } : undefined),
+              language ? fg.primary : fg.secondary,
+              flexLeading,
+              layoutPriority(1),
+            ]}
+          >
+            {language ?? t("markdown.codeNoLanguage")}
+          </Text>
           <Button
             label={t("markdown.codeCopy")}
             systemImage="doc.on.doc"

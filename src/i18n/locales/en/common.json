@@ -42,6 +42,7 @@
     "h2Code": "Code",
     "codeIntro": "Fenced blocks sit on grouped surfaces. Language labels, a separator, and copy controls scale from one-liners to long, nested samples.",
     "codeCopy": "Copy code",
+    "codeNoLanguage": "No language",
     "codeExamples": {
       "shortHeading": "Short",
       "shortCaption": "A single line with a compact header row.",
