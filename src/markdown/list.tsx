@@ -1,12 +1,25 @@
-import { color, fg, flexLeading, fontStyle, space } from "@/constants/tokens";
-import { Button, HStack, Image, Label, Text, VStack } from "@expo/ui/swift-ui";
+import { color, fg, flexLeading, fontStyle, space, wrapText } from "@/constants/tokens";
 import {
-  buttonStyle,
-  fixedSize,
-  layoutPriority,
-  monospacedDigit,
+    Button,
+    HStack,
+    Image,
+    Text,
+    useNativeState,
+    VStack,
+    ZStack,
+} from "@expo/ui/swift-ui";
+import {
+    animation,
+    Animation,
+    buttonStyle,
+    fixedSize,
+    layoutPriority,
+    monospacedDigit,
+    symbolEffect,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode } from "react";
+import * as Haptics from "expo-haptics";
+import { useEffect, type ReactNode } from "react";
+import { scheduleOnUI } from "react-native-worklets";
 
 export function MdList({ children }: { children: ReactNode }) {
   return (
@@ -60,6 +73,10 @@ export function MdListItem({
   );
 }
 
+const checkboxFont = fontStyle("title2");
+const checkboxRingFont = fontStyle("title2", { weight: "thin" });
+const checkboxFade = Animation.easeInOut();
+
 export function MdTask({
   label,
   isOn,
@@ -69,16 +86,66 @@ export function MdTask({
   isOn: boolean;
   onIsOnChange?: (isOn: boolean) => void;
 }) {
+  const drawn = useNativeState(isOn);
+
+  useEffect(() => {
+    drawn.set(isOn);
+  }, [drawn, isOn]);
+
   return (
     <Button
-      onPress={() => onIsOnChange?.(!isOn)}
+      onPress={() => {
+        const next = !isOn;
+        scheduleOnUI(() => {
+          "worklet";
+          drawn.value = next;
+        });
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onIsOnChange?.(next);
+      }}
       modifiers={[buttonStyle("plain")]}
     >
-      <Label
-        title={label}
-        systemImage={isOn ? "checkmark.circle.fill" : "circle"}
-        modifiers={[isOn ? fg.tint : fg.secondary, flexLeading]}
-      />
+      <HStack
+        alignment="firstTextBaseline"
+        spacing={space.sm}
+        modifiers={[
+          flexLeading,
+          fixedSize({ horizontal: false, vertical: true }),
+        ]}
+      >
+        <ZStack modifiers={[fixedSize()]}>
+          <Image
+            systemName="circle"
+            color={color.quaternaryLabel}
+            modifiers={[checkboxRingFont]}
+          />
+          <Image
+            systemName="checkmark.circle.fill"
+            color={color.tint}
+            modifiers={[
+              checkboxFont,
+              symbolEffect(
+                { effect: "drawOn", scope: "byLayer" },
+                {
+                  isActive: drawn,
+                  options: { repeat: "nonRepeating" },
+                },
+              ),
+            ]}
+          />
+        </ZStack>
+        <Text
+          modifiers={[
+            fontStyle("body"),
+            isOn ? fg.tint : fg.secondary,
+            animation(checkboxFade, isOn),
+            layoutPriority(1),
+            ...wrapText,
+          ]}
+        >
+          {label}
+        </Text>
+      </HStack>
     </Button>
   );
 }
