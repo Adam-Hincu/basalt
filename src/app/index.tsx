@@ -29,6 +29,11 @@ export default function Index() {
               systemImage="doc.richtext"
               onPress={() => router.push("/markdown")}
             />
+            <Button
+              label={t("home.openFile")}
+              systemImage="folder"
+              onPress={() => router.push("/open")}
+            />
           </Section>
         </Form>
       </Host>

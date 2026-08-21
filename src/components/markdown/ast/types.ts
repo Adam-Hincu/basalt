@@ -1,4 +1,4 @@
-/** Parser contract (CommonMark + GFM). UI is bound in `mdComponents`. */
+/** Parser contract (CommonMark + GFM). `parseMarkdown` emits this; `mdComponents` renders it. */
 
 export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
 

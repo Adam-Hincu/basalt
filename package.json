@@ -23,6 +23,8 @@
     "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.2",
     "expo-widgets": "~57.0.11",
+    "markdown-it": "^15.0.0",
+    "markdown-it-footnote": "^4.0.0",
     "react": "19.2.3",
     "react-native": "0.86.2",
     "react-native-gesture-handler": "~2.32.0",

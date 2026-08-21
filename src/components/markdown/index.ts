@@ -29,8 +29,10 @@ export {
   MdTaskList,
 } from "./lists";
 
-export { mdComponents } from "./render";
-export type { MdComponentMap } from "./render";
+export { parseMarkdown } from "./parse";
+
+export { Markdown, mdComponents, renderMarkdown } from "./render";
+export type { MarkdownProps, MdComponentMap } from "./render";
 
 export { MdTable } from "./table";
 export type { MdTableColumn } from "./table";

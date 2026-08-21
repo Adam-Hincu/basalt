@@ -3,7 +3,8 @@
     "title": "Basalt",
     "welcome": "Welcome to Basalt",
     "subtitle": "Native iOS, system type, system color.",
-    "markdown": "Markdown"
+    "markdown": "Markdown",
+    "openFile": "Open File"
   },
   "markdown": {
     "title": "Markdown",
@@ -242,5 +243,15 @@
       "singleProseR2": "A second long note sits in the next row. The hairline between them should span the full width of the table. If the column failed to stretch, this copy would look like a narrow caption stuck to the leading edge of an empty grouped card. Read all the way through: wrapping must continue to the last sentence, with no ellipsis and no horizontal pan.",
       "singleProseR3": "A third block, still long, to stack wrapping rows. Nothing in this table should need horizontal scrolling — there is only one column, and it should take all of the room the surface offers. Compare this with the three-column long-copy table above: both wrap, but only that one may overflow sideways because it has more than one column to keep."
     }
+  },
+  "reader": {
+    "title": "Open",
+    "emptyTitle": "No File",
+    "emptyBody": "Choose a Markdown file to render it with native SwiftUI components.",
+    "open": "Open",
+    "errorTitle": "Couldn't Open File",
+    "errorRead": "The file could not be read as text.",
+    "unsupported": "Choose a Markdown or plain text file.",
+    "ok": "OK"
   }
 }
