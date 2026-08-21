@@ -44,7 +44,7 @@ function inlineToPlain(inline: MdInline): string {
     case "image":
       return inline.alt ?? "";
     case "footnoteReference":
-      return `[${inline.identifier}]`;
+      return footnoteCallout(inline.index);
     case "strong":
     case "emphasis":
     case "delete":
@@ -76,10 +76,21 @@ function inlineToMarkdown(inline: MdInline): string {
     case "break":
       return "\n";
     case "footnoteReference":
-      return `[^${inline.identifier}]`;
+      return footnoteCallout(inline.index);
     case "html":
       return "";
   }
+}
+
+const SUPER = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"] as const;
+
+/** SwiftUI markdown has no footnote syntax; emit unicode superscripts instead of `[^id]`. */
+export function footnoteCallout(index: number): string {
+  return String(index).replace(/\d/g, (digit) => SUPER[Number(digit)] ?? digit);
+}
+
+export function footnoteListMarker(index: number): string {
+  return `${index}.`;
 }
 
 function wrapInlineCode(value: string): string {

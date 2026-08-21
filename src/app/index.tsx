@@ -34,6 +34,11 @@ export default function Index() {
               systemImage="folder"
               onPress={() => router.push("/open")}
             />
+            <Button
+              label={t("home.record")}
+              systemImage="mic"
+              onPress={() => router.push("/record")}
+            />
           </Section>
         </Form>
       </Host>

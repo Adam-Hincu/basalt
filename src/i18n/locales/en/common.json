@@ -4,7 +4,19 @@
     "welcome": "Welcome to Basalt",
     "subtitle": "Native iOS, system type, system color.",
     "markdown": "Markdown",
-    "openFile": "Open File"
+    "openFile": "Open File",
+    "record": "Record"
+  },
+  "record": {
+    "title": "Record",
+    "sectionTitle": "Audio",
+    "statusReady": "Tap Record to capture audio from your microphone.",
+    "statusRecording": "Recording…",
+    "statusSaved": "Saved. Tap Play to listen.",
+    "statusPermissionDenied": "Microphone access is denied. Enable it in Settings to record.",
+    "record": "Record",
+    "stop": "Stop",
+    "play": "Play"
   },
   "markdown": {
     "title": "Markdown",

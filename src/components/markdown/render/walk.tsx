@@ -1,6 +1,7 @@
 import { resolveListKind, type MdBlock, type MdInline, type MdList } from "../ast";
 import {
   blocksToPlain,
+  footnoteListMarker,
   inlinesToMarkdown,
   inlinesToPlain,
 } from "../parse";
@@ -67,7 +68,7 @@ function BlockNode({ node, path }: { node: MdBlock; path: string }) {
       );
     case "footnoteDefinition":
       return (
-        <mdComponents.footnoteDefinition marker={footnoteMarker(node.identifier)}>
+        <mdComponents.footnoteDefinition marker={footnoteListMarker(node.index)}>
           {blocksToPlain(node.children)}
         </mdComponents.footnoteDefinition>
       );
@@ -179,10 +180,6 @@ function loneImage(children: readonly MdInline[]) {
   );
   const image = content[0];
   return content.length === 1 && image?.type === "image" ? image : null;
-}
-
-function footnoteMarker(identifier: string): string {
-  return /^\d+$/.test(identifier) ? `${identifier}.` : identifier;
 }
 
 function isNumericCell(value: string): boolean {

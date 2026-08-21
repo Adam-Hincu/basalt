@@ -105,6 +105,7 @@ function mapBlock(node: Nested): MdBlock | MdBlock[] | null {
       return {
         type: "footnoteDefinition",
         identifier: footnoteIdentifier(node.token.meta),
+        index: footnoteIndex(node.token.meta),
         children: blocksFrom(node.children),
       };
     case "html_block":
@@ -305,6 +306,7 @@ function mapInline(node: Nested): MdInline | MdInline[] | null {
       return {
         type: "footnoteReference",
         identifier: footnoteIdentifier(node.token.meta),
+        index: footnoteIndex(node.token.meta),
       };
     case "html_inline":
     case "footnote_anchor":
@@ -384,16 +386,20 @@ function cellAlign(token: Token): MdTableAlign | null {
   return null;
 }
 
+function footnoteIndex(meta: Record<string, unknown> | null): number {
+  if (typeof meta?.id === "number") {
+    return meta.id + 1;
+  }
+
+  return 1;
+}
+
 function footnoteIdentifier(meta: Record<string, unknown> | null): string {
   if (meta?.label != null && String(meta.label).length > 0) {
     return String(meta.label);
   }
 
-  if (typeof meta?.id === "number") {
-    return String(meta.id + 1);
-  }
-
-  return "1";
+  return String(footnoteIndex(meta));
 }
 
 function attrString(token: Token, name: string): string {

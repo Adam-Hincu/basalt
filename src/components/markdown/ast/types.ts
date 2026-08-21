@@ -23,7 +23,7 @@ export type MdInline =
   | { type: "link"; url: string; title?: string | null; children: MdInline[] }
   | { type: "image"; url: string; alt?: string | null; title?: string | null }
   | { type: "break" }
-  | { type: "footnoteReference"; identifier: string }
+  | { type: "footnoteReference"; identifier: string; index: number }
   | { type: "html"; value: string };
 
 export type MdListItem = {
@@ -51,6 +51,7 @@ export type MdBlock =
   | {
       type: "footnoteDefinition";
       identifier: string;
+      index: number;
       children: MdBlock[];
     }
   | {

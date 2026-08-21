@@ -1,0 +1,17 @@
+export { defaultRecordingOptions } from "./options";
+export {
+  configureAudioForRecording,
+  getMicrophonePermission,
+  requestMicrophonePermission,
+} from "./permissions";
+export type {
+  MicrophoneRecording,
+  MicrophoneRecordingControls,
+  MicrophoneRecordingStatus,
+  RecordingPermissionStatus,
+  RecordingPlayback,
+  RecordingPlaybackControls,
+  RecordingPlaybackStatus,
+} from "./types";
+export { useMicrophoneRecording } from "./use-microphone-recording";
+export { useRecordingPlayback } from "./use-recording-playback";
