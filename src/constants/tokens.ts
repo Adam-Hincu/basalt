@@ -76,6 +76,13 @@ export const space = {
 export type Space = keyof typeof space;
 
 /**
+ * Markdown table layout. Columns size to their widest cell, wrap only
+ * after this cap, and sit `tableColumnGap` apart.
+ */
+export const tableColumnMax = space.xxxl * 10;
+export const tableColumnGap = space.xxxl + space.lg;
+
+/**
  * Fixed continuous-corner (squircle) fallbacks aligned with Apple’s system values.
  *
  * Apple defines three shape strategies (WWDC25, Adopting Liquid Glass):

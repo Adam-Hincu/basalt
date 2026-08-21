@@ -1,5 +1,5 @@
 import { color, hostStyle } from "@/constants/tokens";
-import { useTranslation } from "@/i18n";
+import { useTranslation, type TxKey } from "@/i18n";
 import {
   MdCodeBlock,
   MdDocument,
@@ -11,6 +11,7 @@ import {
   MdParagraph,
   MdQuote,
   MdRule,
+  MdTable,
   MdTask,
 } from "@/markdown";
 import { Host } from "@expo/ui/swift-ui";
@@ -159,8 +160,193 @@ export default function MarkdownPreview() {
           <MdParagraph>{t("markdown.footnoteBody")}</MdParagraph>
           <MdFootnote marker="1.">{t("markdown.footnote1")}</MdFootnote>
           <MdFootnote marker="2.">{t("markdown.footnote2")}</MdFootnote>
+
+          <MdHeading depth={2}>{t("markdown.tables.heading")}</MdHeading>
+          <MdParagraph>{t("markdown.tables.intro")}</MdParagraph>
+
+          <MdHeading depth={3}>{t("markdown.tables.compactHeading")}</MdHeading>
+          <MdTable
+            columns={[
+              t("markdown.tables.compactBlock"),
+              t("markdown.tables.compactSupport"),
+            ]}
+            rows={[
+              [
+                t("markdown.tables.compactRow1Block"),
+                t("markdown.tables.compactRow1Support"),
+              ],
+              [
+                t("markdown.tables.compactRow2Block"),
+                t("markdown.tables.compactRow2Support"),
+              ],
+            ]}
+            caption={t("markdown.tables.compactCaption")}
+          />
+
+          <MdHeading depth={3}>{t("markdown.tables.wideHeading")}</MdHeading>
+          <MdTable
+            columns={[
+              { title: t("markdown.tables.wideKey") },
+              { title: t("markdown.tables.wideTitle") },
+              { title: t("markdown.tables.wideStatus") },
+              { title: t("markdown.tables.wideAssignee") },
+              {
+                title: t("markdown.tables.widePriority"),
+                align: "trailing",
+                numeric: true,
+              },
+              {
+                title: t("markdown.tables.wideEstimate"),
+                align: "trailing",
+                numeric: true,
+              },
+              { title: t("markdown.tables.wideSprint") },
+              { title: t("markdown.tables.wideLabels") },
+              { title: t("markdown.tables.wideUpdated"), align: "trailing" },
+            ]}
+            rows={[
+              [
+                t("markdown.tables.wideR1Key"),
+                t("markdown.tables.wideR1Title"),
+                t("markdown.tables.wideR1Status"),
+                t("markdown.tables.wideR1Assignee"),
+                t("markdown.tables.wideR1Priority"),
+                t("markdown.tables.wideR1Estimate"),
+                t("markdown.tables.wideR1Sprint"),
+                t("markdown.tables.wideR1Labels"),
+                t("markdown.tables.wideR1Updated"),
+              ],
+              [
+                t("markdown.tables.wideR2Key"),
+                t("markdown.tables.wideR2Title"),
+                t("markdown.tables.wideR2Status"),
+                t("markdown.tables.wideR2Assignee"),
+                t("markdown.tables.wideR2Priority"),
+                t("markdown.tables.wideR2Estimate"),
+                t("markdown.tables.wideR2Sprint"),
+                t("markdown.tables.wideR2Labels"),
+                t("markdown.tables.wideR2Updated"),
+              ],
+              [
+                t("markdown.tables.wideR3Key"),
+                t("markdown.tables.wideR3Title"),
+                t("markdown.tables.wideR3Status"),
+                t("markdown.tables.wideR3Assignee"),
+                t("markdown.tables.wideR3Priority"),
+                t("markdown.tables.wideR3Estimate"),
+                t("markdown.tables.wideR3Sprint"),
+                t("markdown.tables.wideR3Labels"),
+                t("markdown.tables.wideR3Updated"),
+              ],
+              [
+                t("markdown.tables.wideR4Key"),
+                t("markdown.tables.wideR4Title"),
+                t("markdown.tables.wideR4Status"),
+                t("markdown.tables.wideR4Assignee"),
+                t("markdown.tables.wideR4Priority"),
+                t("markdown.tables.wideR4Estimate"),
+                t("markdown.tables.wideR4Sprint"),
+                t("markdown.tables.wideR4Labels"),
+                t("markdown.tables.wideR4Updated"),
+              ],
+            ]}
+            caption={t("markdown.tables.wideCaption")}
+          />
+
+          <MdHeading depth={3}>{t("markdown.tables.tallHeading")}</MdHeading>
+          <MdTable
+            columns={[
+              { title: t("markdown.tables.tallVersion"), numeric: true },
+              { title: t("markdown.tables.tallDate") },
+              { title: t("markdown.tables.tallAuthor") },
+              { title: t("markdown.tables.tallChange") },
+            ]}
+            rows={tallRowIds.map((id) => tallRow(t, id))}
+            caption={t("markdown.tables.tallCaption")}
+          />
+
+          <MdHeading depth={3}>{t("markdown.tables.singleHeading")}</MdHeading>
+          <MdTable
+            columns={[t("markdown.tables.singleNote")]}
+            rows={[
+              [t("markdown.tables.singleR1")],
+              [t("markdown.tables.singleR2")],
+              [t("markdown.tables.singleR3")],
+            ]}
+            caption={t("markdown.tables.singleCaption")}
+          />
+
+          <MdHeading depth={3}>{t("markdown.tables.proseHeading")}</MdHeading>
+          <MdTable
+            columns={[
+              { title: t("markdown.tables.proseLeading"), align: "leading" },
+              { title: t("markdown.tables.proseCenter"), align: "center" },
+              { title: t("markdown.tables.proseTrailing"), align: "trailing" },
+            ]}
+            rows={[
+              [
+                t("markdown.tables.proseLongA"),
+                t("markdown.tables.proseLongB"),
+                t("markdown.tables.proseLongC"),
+              ],
+              [
+                t("markdown.tables.proseLongD"),
+                t("markdown.tables.proseLongE"),
+                t("markdown.tables.proseLongF"),
+              ],
+            ]}
+            caption={t("markdown.tables.proseCaption")}
+          />
+
+          <MdHeading depth={3}>
+            {t("markdown.tables.singleProseHeading")}
+          </MdHeading>
+          <MdTable
+            columns={[t("markdown.tables.singleProseNote")]}
+            rows={[
+              [t("markdown.tables.singleProseR1")],
+              [t("markdown.tables.singleProseR2")],
+              [t("markdown.tables.singleProseR3")],
+            ]}
+            caption={t("markdown.tables.singleProseCaption")}
+          />
         </MdDocument>
       </Host>
     </>
   );
+}
+
+const tallRowIds = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+] as const;
+
+function tallRow(
+  t: (key: TxKey) => string,
+  id: (typeof tallRowIds)[number],
+) {
+  return [
+    t(`markdown.tables.tallR${id}Version`),
+    t(`markdown.tables.tallR${id}Date`),
+    t(`markdown.tables.tallR${id}Author`),
+    t(`markdown.tables.tallR${id}Change`),
+  ];
 }
