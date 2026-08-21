@@ -75,7 +75,7 @@ export function MdListItem({
 
 const checkboxFont = fontStyle("title2");
 const checkboxRingFont = fontStyle("title2", { weight: "thin" });
-const checkboxFade = Animation.easeInOut();
+const labelFade = Animation.easeInOut();
 
 export function MdTask({
   label,
@@ -86,11 +86,12 @@ export function MdTask({
   isOn: boolean;
   onIsOnChange?: (isOn: boolean) => void;
 }) {
-  const drawn = useNativeState(isOn);
+  // drawOn hides the symbol while isActive is true — invert so checked = visible.
+  const checkmarkHidden = useNativeState(!isOn);
 
   useEffect(() => {
-    drawn.set(isOn);
-  }, [drawn, isOn]);
+    checkmarkHidden.set(!isOn);
+  }, [checkmarkHidden, isOn]);
 
   return (
     <Button
@@ -98,7 +99,7 @@ export function MdTask({
         const next = !isOn;
         scheduleOnUI(() => {
           "worklet";
-          drawn.value = next;
+          checkmarkHidden.value = !next;
         });
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onIsOnChange?.(next);
@@ -127,7 +128,7 @@ export function MdTask({
               symbolEffect(
                 { effect: "drawOn", scope: "byLayer" },
                 {
-                  isActive: drawn,
+                  isActive: checkmarkHidden,
                   options: { repeat: "nonRepeating" },
                 },
               ),
@@ -137,8 +138,8 @@ export function MdTask({
         <Text
           modifiers={[
             fontStyle("body"),
-            isOn ? fg.tint : fg.secondary,
-            animation(checkboxFade, isOn),
+            ...(isOn ? [fg.secondary] : []),
+            animation(labelFade, isOn),
             layoutPriority(1),
             ...wrapText,
           ]}
