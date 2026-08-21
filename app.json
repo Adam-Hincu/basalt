@@ -27,6 +27,41 @@
             "backgroundColor": "#000000"
           }
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.adamhincu.basalt",
+          "widgets": [
+            {
+              "name": "BasaltWidget",
+              "displayName": "Basalt",
+              "description": "Basalt home screen widget",
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+                "systemLarge"
+              ]
+            },
+            {
+              "name": "BasaltLockScreenWidget",
+              "displayName": "Basalt",
+              "description": "Basalt lock screen widget",
+              "supportedFamilies": [
+                "accessoryCircular",
+                "accessoryRectangular",
+                "accessoryInline"
+              ]
+            }
+          ]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone for audio recording.",
+          "enableBackgroundRecording": true
+        }
       ]
     ],
     "experiments": {
