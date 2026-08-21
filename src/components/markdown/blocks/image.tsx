@@ -1,34 +1,46 @@
-import { color, fontStyle } from "@/constants/tokens";
+import { color, fg, fontStyle, space } from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
 import { MdCaptioned, MdSurface } from "../shared";
-import { Image } from "@expo/ui/swift-ui";
+import { Image, Text, VStack } from "@expo/ui/swift-ui";
+import { multilineTextAlignment } from "@expo/ui/swift-ui/modifiers";
 
 export function MdImage({
-  systemName = "photo",
-  uiImage,
   alt,
   caption,
+  title,
 }: {
-  systemName?: "photo" | "photo.fill" | "photo.on.rectangle";
-  uiImage?: string;
-  alt: string;
+  url?: string;
+  alt?: string | null;
   caption?: string;
+  title?: string | null;
 }) {
+  const { t } = useTranslation();
+  const figureCaption = caption ?? title ?? undefined;
+
   return (
-    <MdCaptioned alignment="center" caption={caption}>
+    <MdCaptioned alignment="center" caption={figureCaption}>
       <MdSurface
         alignment="center"
-        label={alt}
+        label={alt ?? undefined}
         inset={{ x: "lg", y: "xxxl" }}
+        spacing="sm"
       >
-        {uiImage ? (
-          <Image uiImage={uiImage} modifiers={[fontStyle("largeTitle")]} />
-        ) : (
+        <VStack alignment="center" spacing={space.sm}>
           <Image
-            systemName={systemName}
-            color={color.secondaryLabel}
-            modifiers={[fontStyle("largeTitle")]}
+            systemName="photo.slash"
+            color={color.destructive}
+            modifiers={[fontStyle("title2")]}
           />
-        )}
+          <Text
+            modifiers={[
+              fontStyle("subheadline", { weight: "medium" }),
+              fg.destructive,
+              multilineTextAlignment("center"),
+            ]}
+          >
+            {t("markdown.imageUnsupported")}
+          </Text>
+        </VStack>
       </MdSurface>
     </MdCaptioned>
   );

@@ -66,6 +66,7 @@
     "h2Image": "Image",
     "imageAlt": "Photograph placeholder",
     "imageCaption": "Remote images are not inlined by SwiftUI Text. This figure is the block.",
+    "imageUnsupported": "Images are not supported",
     "h2Break": "Break",
     "afterRule": "A thematic break sits above this paragraph.",
     "h2Footnotes": "Footnotes",
