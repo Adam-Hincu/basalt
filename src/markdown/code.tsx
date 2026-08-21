@@ -1,4 +1,4 @@
-import { color, fg, fill, fontStyle, pad, space } from "@/constants/tokens";
+import { fg, fontStyle, insetGroupedSurface, pad, space } from "@/constants/tokens";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import { frame, textSelection } from "@expo/ui/swift-ui/modifiers";
 
@@ -13,7 +13,7 @@ export function MdCodeBlock({
     <VStack
       alignment="leading"
       modifiers={[
-        fill(color.tertiaryBackground, "grouped"),
+        ...insetGroupedSurface(),
         frame({ maxWidth: Infinity, alignment: "leading" }),
       ]}
     >

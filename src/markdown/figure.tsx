@@ -1,4 +1,4 @@
-import { color, fill, fontStyle, pad, space } from "@/constants/tokens";
+import { color, fontStyle, insetGroupedSurface, pad, space } from "@/constants/tokens";
 import { MdCaption } from "@/markdown/text";
 import { Image, VStack } from "@expo/ui/swift-ui";
 import { accessibilityLabel, frame } from "@expo/ui/swift-ui/modifiers";
@@ -22,7 +22,7 @@ export function MdFigure({
     >
       <VStack
         modifiers={[
-          fill(color.tertiaryBackground, "card"),
+          ...insetGroupedSurface(),
           frame({ maxWidth: Infinity }),
           accessibilityLabel(alt),
         ]}

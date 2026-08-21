@@ -1,5 +1,6 @@
 import { fg, fontStyle, pad, space } from "@/constants/tokens";
 import type { TableAlign } from "@/markdown/syntax";
+import { MdPanel } from "@/markdown/panel";
 import { Divider, Grid, ScrollView, Text } from "@expo/ui/swift-ui";
 import {
   fixedSize,
@@ -20,26 +21,28 @@ const columnAlign = {
 
 export function MdTable({ children }: { children: ReactNode }) {
   return (
-    <ScrollView
-      axes="horizontal"
-      showsIndicators
-      modifiers={[
-        frame({ maxWidth: Infinity, alignment: "leading" }),
-        scrollIndicators("visible", "horizontal"),
-      ]}
-    >
-      <Grid
-        alignment="leadingFirstTextBaseline"
-        horizontalSpacing={space.xl}
-        verticalSpacing={0}
+    <MdPanel>
+      <ScrollView
+        axes="horizontal"
+        showsIndicators
         modifiers={[
-          padding({ bottom: space.lg }),
-          fixedSize({ horizontal: true, vertical: false }),
+          frame({ maxWidth: Infinity, alignment: "leading" }),
+          scrollIndicators("visible", "horizontal"),
         ]}
       >
-        {children}
-      </Grid>
-    </ScrollView>
+        <Grid
+          alignment="leadingFirstTextBaseline"
+          horizontalSpacing={space.xl}
+          verticalSpacing={0}
+          modifiers={[
+            padding({ bottom: space.lg }),
+            fixedSize({ horizontal: true, vertical: false }),
+          ]}
+        >
+          {children}
+        </Grid>
+      </ScrollView>
+    </MdPanel>
   );
 }
 

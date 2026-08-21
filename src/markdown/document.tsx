@@ -11,7 +11,7 @@ export function MdDocument({ children }: { children: ReactNode }) {
         spacing={space.lg}
         modifiers={[
           pad.x("lg"),
-          pad.y("xl"),
+          pad.y("lg"),
           frame({ maxWidth: Infinity, alignment: "leading" }),
           textSelection(true),
         ]}

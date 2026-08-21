@@ -1,5 +1,7 @@
 import {
   background,
+  buttonBorderShape,
+  containerShape,
   createModifier,
   font,
   foregroundStyle,
@@ -71,21 +73,41 @@ export const space = {
 export type Space = keyof typeof space;
 
 /**
- * Continuous-corner (squircle) radii by role.
+ * Fixed continuous-corner (squircle) fallbacks aligned with Apple’s system values.
+ *
+ * Apple defines three shape strategies (WWDC25, Adopting Liquid Glass):
+ * - **Fixed** — constant radius (the values below)
+ * - **Capsule** — radius = half the container height (use `capsule`)
+ * - **Concentric** — container radius minus padding (use `containerSection` / `containerRelative`)
+ *
+ * | Role    | pt | System usage                                      |
+ * |---------|----|---------------------------------------------------|
+ * | control |  8 | Text fields, compact controls, small surfaces     |
+ * | section | 26 | Inset grouped sections (iOS 26; was 10 pre-26)  |
+ * | sheet   | 20 | Modal sheets, large continuous surfaces           |
+ *
+ * Buttons do not use a fixed radius — prefer native `Button` with
+ * `buttonBorder.automatic` or `buttonBorder.capsule`.
+ *
  * `clipShape('roundedRectangle')` and `cornerRadius()` use circular corners —
  * always go through `squircle` / `clipSquircle` / `fill` instead.
  */
 export const radius = {
   control: 8,
-  grouped: 10,
-  button: 12,
-  card: 16,
+  section: 26,
   sheet: 20,
 } as const;
 
 export type Radius = keyof typeof radius;
 
 export const cornerStyle = "continuous" as const;
+
+/** System button border — prefer over fixed radii. */
+export const buttonBorder = {
+  automatic: buttonBorderShape("automatic"),
+  capsule: buttonBorderShape("capsule"),
+  circle: buttonBorderShape("circle"),
+} as const;
 
 export type TextStyleName =
   | "largeTitle"
@@ -156,6 +178,11 @@ export const capsule = shapes.capsule({ roundedCornerStyle: cornerStyle });
 /** Nested views inherit the parent’s continuous corners (iOS 18+). */
 export const containerRelative = shapes.containerRelativeShape();
 
+/** Sets a section-sized container so nested shapes can resolve concentric radii. */
+export function containerSection() {
+  return containerShape(squircle("section"));
+}
+
 export function clipSquircle(role: Radius) {
   return createModifier("clipShape", {
     shape: "roundedRectangle",
@@ -169,6 +196,14 @@ export function fill(
   role: Radius,
 ) {
   return background(fillColor, squircle(role));
+}
+
+/** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
+export function insetGroupedSurface(role: Radius = "section") {
+  return [
+    fill(color.secondaryGroupedBackground, role),
+    clipSquircle(role),
+  ] as const;
 }
 
 export const hostStyle = {

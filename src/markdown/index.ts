@@ -14,6 +14,7 @@ export { MdCodeBlock } from "@/markdown/code";
 export { MdDocument } from "@/markdown/document";
 export { MdFigure } from "@/markdown/figure";
 export { MdList, MdListItem, MdTask } from "@/markdown/list";
+export { MdPanel } from "@/markdown/panel";
 export { MdQuote } from "@/markdown/quote";
 export { MdRule } from "@/markdown/rule";
 export { MdTable, MdTableCell, MdTableRow } from "@/markdown/table";
