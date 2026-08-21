@@ -1,10 +1,11 @@
 import { color, fg, fontStyle, hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Form, Host, Section, Text } from "@expo/ui/swift-ui";
-import { Stack } from "expo-router";
+import { Button, Form, Host, Section, Text } from "@expo/ui/swift-ui";
+import { Stack, useRouter } from "expo-router";
 
 export default function Index() {
   const { t } = useTranslation();
+  const router = useRouter();
 
   return (
     <>
@@ -21,6 +22,13 @@ export default function Index() {
             <Text modifiers={[fontStyle("body"), fg.secondary]}>
               {t("home.subtitle")}
             </Text>
+          </Section>
+          <Section>
+            <Button
+              label={t("home.markdown")}
+              systemImage="doc.richtext"
+              onPress={() => router.push("/markdown")}
+            />
           </Section>
         </Form>
       </Host>
