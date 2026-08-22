@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "name": "Logo",
+      "layers": [
+        {
+          "name": "Basalt",
+          "image-name-specializations": [
+            {
+              "value": "basalt-dark.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "basalt-light.svg"
+            }
+          ],
+          "position": {
+            "scale": 0.75,
+            "translation-in-points": [0, 0]
+          }
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": ["iOS"]
+  }
+}
