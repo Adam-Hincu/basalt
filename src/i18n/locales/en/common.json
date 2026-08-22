@@ -16,8 +16,7 @@
     "statusPermissionDenied": "Microphone access is denied. Enable it in Settings to record.",
     "record": "Record",
     "stop": "Stop",
-    "play": "Play",
-    "liveActivityTitle": "Recording"
+    "play": "Play"
   },
   "markdown": {
     "title": "Markdown",

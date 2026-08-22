@@ -15,5 +15,4 @@ export type {
 } from "./types";
 export { RecordingProvider, useRecording } from "./recording-context";
 export { useMicrophoneRecording } from "./use-microphone-recording";
-export { useRecordingLiveActivity } from "./use-recording-live-activity";
 export { useRecordingPlayback } from "./use-recording-playback";
