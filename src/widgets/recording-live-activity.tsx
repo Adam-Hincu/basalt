@@ -79,10 +79,9 @@ function RecordingLiveActivityLayout(
   const lockPadding = 14;
   const compactInset = 5;
 
-  // Hug "00:00" at 13pt — wider frames leave a dead gap in the compact island.
-  const compactTimerWidth = 34;
-
-  // 64 comfortably handles H:MM:SS while keeping the trailing region compact.
+  // Reserved slot width (not visual gap) — digits sit on the trailing edge.
+  // 52 covers up through H:MM:SS for the 8-hour activity limit.
+  const compactTimerWidth = 52;
   const expandedTimerWidth = 64;
 
   const activityLimitMs = 8 * 60 * 60 * 1000;
@@ -431,13 +430,11 @@ function RecordingLiveActivityLayout(
         alignment="center"
         modifiers={[
           frame({
-            maxWidth: Infinity,
             maxHeight: Infinity,
-            alignment: "trailing",
+            alignment: "center",
           }),
         ]}
       >
-        <Spacer />
         {rightGroup}
       </HStack>
     ),
