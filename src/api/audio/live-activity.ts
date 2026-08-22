@@ -9,13 +9,6 @@ export const RECORDING_STOP_TARGET = "basalt-recording.stop";
 const RECORDING_ACTIVITY_URL = "basalt://record";
 const HOUR_MS = 60 * 60 * 1000;
 
-/**
- * Fake a recording near the one-hour mark so widen can be watched live.
- * Starts at 59:50; ~10s later it crosses 1:00:00 and widens. Set `false` before shipping.
- */
-const DEBUG_FAKE_HOURS = true;
-const DEBUG_FAKE_ELAPSED_MS = (59 * 60 + 50) * 1000;
-
 let activeProps: RecordingLiveActivityProps | null = null;
 let presenting = false;
 let hourWidenTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,14 +89,9 @@ function scheduleHourWiden(startedAt: number): void {
 function withHourState(
   props: RecordingLiveActivityProps,
 ): RecordingLiveActivityProps {
-  const startedAt = DEBUG_FAKE_HOURS
-    ? Date.now() - DEBUG_FAKE_ELAPSED_MS
-    : props.startedAt;
-
   return {
     ...props,
-    startedAt,
-    showHours: Date.now() - startedAt >= HOUR_MS,
+    showHours: Date.now() - props.startedAt >= HOUR_MS,
   };
 }
 
