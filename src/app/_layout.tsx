@@ -1,3 +1,4 @@
+import { RecordingProvider } from "@/api";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,13 +14,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={navigationTheme(colorScheme)}>
-      <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: color.groupedBackground },
-          headerTintColor: color.tint,
-        }}
-      />
+      <RecordingProvider>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: color.groupedBackground },
+            headerTintColor: color.tint,
+          }}
+        />
+      </RecordingProvider>
     </ThemeProvider>
   );
 }

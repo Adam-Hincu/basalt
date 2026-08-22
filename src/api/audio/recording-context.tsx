@@ -1,12 +1,46 @@
-import { type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  type ReactNode,
+} from "react";
+import { addUserInteractionListener } from "expo-widgets";
 
+import { RECORDING_STOP_TARGET } from "./live-activity";
 import { useMicrophoneRecording } from "./use-microphone-recording";
 import type { MicrophoneRecording } from "./types";
 
+const RecordingContext = createContext<MicrophoneRecording | null>(null);
+
 export function RecordingProvider({ children }: { children: ReactNode }) {
-  return children;
+  const recording = useMicrophoneRecording();
+
+  useEffect(() => {
+    const subscription = addUserInteractionListener((event) => {
+      if (event.target !== RECORDING_STOP_TARGET) {
+        return;
+      }
+
+      void recording.stop();
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [recording.stop]);
+
+  return (
+    <RecordingContext.Provider value={recording}>
+      {children}
+    </RecordingContext.Provider>
+  );
 }
 
 export function useRecording(): MicrophoneRecording {
-  return useMicrophoneRecording();
+  const recording = useContext(RecordingContext);
+  if (!recording) {
+    throw new Error("useRecording must be used within RecordingProvider");
+  }
+
+  return recording;
 }

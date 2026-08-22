@@ -59,6 +59,14 @@ export default function RecordScreen() {
       return t("record.statusPermissionDenied");
     }
 
+    if (recording.status.error === "start") {
+      return t("record.statusStartFailed");
+    }
+
+    if (recording.status.error === "stop") {
+      return t("record.statusStopFailed");
+    }
+
     if (recording.status.isRecording) {
       return `${t("record.statusRecording")} ${formatClock(recording.status.durationMillis)}`;
     }

@@ -1,5 +1,7 @@
 export type RecordingPermissionStatus = "undetermined" | "granted" | "denied";
 
+export type RecordingFailure = "start" | "stop";
+
 export type MicrophoneRecordingStatus = {
   permission: RecordingPermissionStatus;
   isRecording: boolean;
@@ -7,6 +9,7 @@ export type MicrophoneRecordingStatus = {
   durationMillis: number;
   uri: string | null;
   canRecord: boolean;
+  error: RecordingFailure | null;
 };
 
 export type SavedRecording = {

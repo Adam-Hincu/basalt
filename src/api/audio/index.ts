@@ -13,6 +13,7 @@ export type {
   MicrophoneRecording,
   MicrophoneRecordingControls,
   MicrophoneRecordingStatus,
+  RecordingFailure,
   RecordingPermissionStatus,
   RecordingPlayback,
   RecordingPlaybackControls,

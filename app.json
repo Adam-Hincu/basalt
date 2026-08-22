@@ -12,9 +12,11 @@
     "ios": {
       "appleTeamId": "4K35B27QTH",
       "bundleIdentifier": "com.adamhincu.basalt",
+      "deploymentTarget": "17.0",
       "icon": "./assets/app-icon/AppIcon.icon",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSupportsLiveActivities": true
       }
     },
     "plugins": [
@@ -32,29 +34,10 @@
       [
         "expo-widgets",
         {
+          "bundleIdentifier": "com.adamhincu.basalt.widgets",
           "groupIdentifier": "group.com.adamhincu.basalt",
-          "widgets": [
-            {
-              "name": "BasaltWidget",
-              "displayName": "Basalt",
-              "description": "Basalt home screen widget",
-              "supportedFamilies": [
-                "systemSmall",
-                "systemMedium",
-                "systemLarge"
-              ]
-            },
-            {
-              "name": "BasaltLockScreenWidget",
-              "displayName": "Basalt",
-              "description": "Basalt lock screen widget",
-              "supportedFamilies": [
-                "accessoryCircular",
-                "accessoryRectangular",
-                "accessoryInline"
-              ]
-            }
-          ]
+          "enablePushNotifications": false,
+          "frequentUpdates": false
         }
       ],
       [
