@@ -5,17 +5,26 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import { useTranslation } from "@/i18n";
+
+import { listRecordings, nextRecordingName, persistRecording } from "./library";
 import { defaultRecordingOptions } from "./options";
 import {
   configureAudioForRecording,
   getMicrophonePermission,
   requestMicrophonePermission,
 } from "./permissions";
-import type { MicrophoneRecording, MicrophoneRecordingStatus } from "./types";
+import type {
+  MicrophoneRecording,
+  MicrophoneRecordingStatus,
+  SavedRecording,
+} from "./types";
 
 export function useMicrophoneRecording(
   options: RecordingOptions = defaultRecordingOptions,
 ): MicrophoneRecording {
+  const { t } = useTranslation();
+  const untitled = t("record.untitled");
   const recorder = useAudioRecorder(options);
   const [permission, setPermission] = useState<MicrophoneRecordingStatus["permission"]>(
     "undetermined",
@@ -25,7 +34,16 @@ export function useMicrophoneRecording(
   const [savedUri, setSavedUri] = useState<string | null>(null);
   const [durationMillis, setDurationMillis] = useState(0);
   const [savedDurationMillis, setSavedDurationMillis] = useState(0);
+  const [recordings, setRecordings] = useState<readonly SavedRecording[]>([]);
   const recordingStartedAt = useRef<number | null>(null);
+
+  const refreshRecordings = useCallback(async () => {
+    setRecordings(await listRecordings(untitled));
+  }, [untitled]);
+
+  useEffect(() => {
+    void refreshRecordings();
+  }, [refreshRecordings]);
 
   useEffect(() => {
     void (async () => {
@@ -105,16 +123,34 @@ export function useMicrophoneRecording(
         recordingStartedAt.current != null
           ? Date.now() - recordingStartedAt.current
           : durationMillis;
-      setSavedDurationMillis(elapsed);
-      setSavedUri(uri);
       setIsRecording(false);
       setDurationMillis(0);
       recordingStartedAt.current = null;
-      return uri;
+      setSavedDurationMillis(elapsed);
+
+      if (!uri) {
+        setSavedUri(null);
+        return null;
+      }
+
+      try {
+        const saved = await persistRecording({
+          sourceUri: uri,
+          durationMillis: elapsed,
+          name: nextRecordingName(recordings, untitled),
+        });
+        setSavedUri(saved.uri);
+        setRecordings(await listRecordings(untitled));
+        return saved.uri;
+      } catch {
+        setSavedUri(uri);
+        await refreshRecordings();
+        return uri;
+      }
     } finally {
       setIsBusy(false);
     }
-  }, [durationMillis, isBusy, isRecording, recorder]);
+  }, [durationMillis, isBusy, isRecording, recorder, recordings, refreshRecordings, untitled]);
 
   const pause = useCallback(() => {
     recorder.pause();
@@ -141,9 +177,11 @@ export function useMicrophoneRecording(
 
   return {
     status,
+    recordings,
     requestPermission,
     start,
     stop,
     pause,
+    refreshRecordings,
   };
 }

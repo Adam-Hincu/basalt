@@ -19,14 +19,22 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     [player],
   );
 
-  const play = useCallback(() => {
-    if (!source) {
-      return;
-    }
+  const play = useCallback(
+    (uri?: string) => {
+      const target = uri ?? source;
+      if (!target) {
+        return;
+      }
 
-    ensureLoaded(source);
-    player.play();
-  }, [ensureLoaded, player, source]);
+      const switched = loadedSource.current !== target;
+      ensureLoaded(target);
+      if (uri != null || switched) {
+        player.seekTo(0);
+      }
+      player.play();
+    },
+    [ensureLoaded, player, source],
+  );
 
   const pause = useCallback(() => {
     player.pause();

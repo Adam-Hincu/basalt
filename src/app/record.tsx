@@ -2,19 +2,55 @@ import {
   useRecording,
   useRecordingPlayback,
 } from "@/audio";
-import { color, fg, fontStyle, hostStyle } from "@/constants/tokens";
+import {
+  color,
+  fg,
+  flexLeading,
+  fontStyle,
+  hostStyle,
+  space,
+  wrapText,
+} from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, Form, Host, Section, Text } from "@expo/ui/swift-ui";
-import { buttonStyle, disabled } from "@expo/ui/swift-ui/modifiers";
+import {
+  Button,
+  Form,
+  Host,
+  LabeledContent,
+  Section,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
+import { buttonStyle, disabled, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 import { useMemo } from "react";
 
-function formatSeconds(durationMillis: number): string {
-  return (durationMillis / 1000).toFixed(1);
+function formatClock(durationMillis: number): string {
+  const totalSeconds = Math.max(0, Math.round(durationMillis / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  }
+
+  return `${minutes}:${pad(seconds)}`;
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function formatRecordedAt(epochMs: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(epochMs));
 }
 
 export default function RecordScreen() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const recording = useRecording();
   const playback = useRecordingPlayback(recording.status.uri);
 
@@ -24,11 +60,11 @@ export default function RecordScreen() {
     }
 
     if (recording.status.isRecording) {
-      return `${t("record.statusRecording")} ${formatSeconds(recording.status.durationMillis)}s`;
+      return `${t("record.statusRecording")} ${formatClock(recording.status.durationMillis)}`;
     }
 
     if (recording.status.uri) {
-      return `${t("record.statusSaved")} (${formatSeconds(recording.status.durationMillis)}s)`;
+      return `${t("record.statusSaved")} (${formatClock(recording.status.durationMillis)})`;
     }
 
     return t("record.statusReady");
@@ -87,6 +123,60 @@ export default function RecordScreen() {
               ]}
               onPress={playback.play}
             />
+          </Section>
+
+          <Section
+            title={t("record.libraryTitle")}
+            footer={
+              recording.recordings.length === 0 ? (
+                <Text>{t("record.emptyLibrary")}</Text>
+              ) : undefined
+            }
+          >
+            {recording.recordings.map((item) => (
+              <Button
+                key={item.id}
+                modifiers={[
+                  disabled(
+                    recording.status.isRecording || recording.status.isBusy,
+                  ),
+                ]}
+                onPress={() => playback.play(item.uri)}
+              >
+                <LabeledContent
+                  label={
+                    <VStack
+                      alignment="leading"
+                      spacing={space.xxs}
+                      modifiers={[flexLeading]}
+                    >
+                      <Text modifiers={[fontStyle("body"), ...wrapText]}>
+                        {item.name}
+                      </Text>
+                      <Text
+                        modifiers={[
+                          fontStyle("footnote"),
+                          fg.secondary,
+                          ...wrapText,
+                        ]}
+                      >
+                        {formatRecordedAt(item.createdAt, locale)}
+                      </Text>
+                    </VStack>
+                  }
+                >
+                  <Text
+                    modifiers={[
+                      fontStyle("callout"),
+                      fg.secondary,
+                      monospacedDigit(),
+                    ]}
+                  >
+                    {formatClock(item.durationMillis)}
+                  </Text>
+                </LabeledContent>
+              </Button>
+            ))}
           </Section>
         </Form>
       </Host>

@@ -1,5 +1,10 @@
 export { defaultRecordingOptions } from "./options";
 export {
+  listRecordings,
+  nextRecordingName,
+  persistRecording,
+} from "./library";
+export {
   configureAudioForRecording,
   getMicrophonePermission,
   requestMicrophonePermission,
@@ -12,6 +17,7 @@ export type {
   RecordingPlayback,
   RecordingPlaybackControls,
   RecordingPlaybackStatus,
+  SavedRecording,
 } from "./types";
 export { RecordingProvider, useRecording } from "./recording-context";
 export { useMicrophoneRecording } from "./use-microphone-recording";
