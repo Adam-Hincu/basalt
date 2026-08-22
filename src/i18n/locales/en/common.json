@@ -16,6 +16,7 @@
     "statusPermissionDenied": "Microphone access is denied. Enable it in Settings to record.",
     "statusStartFailed": "Couldn't start recording. Try again.",
     "statusStopFailed": "Couldn't stop recording. Try again.",
+    "statusStorageFailed": "Not enough storage to record. Free up space and try again.",
     "liveActivityTitle": "Basalt Recording",
     "record": "Record",
     "stop": "Stop",

@@ -4,6 +4,9 @@ import {
   type RecordingOptions,
 } from "expo-audio";
 
+/** Minimum free disk space required before starting a recording. */
+export const MIN_RECORDING_FREE_DISK_BYTES = 150 * 1024 * 1024;
+
 /** AAC-LC in an MPEG-4 (.m4a) container. */
 export const defaultRecordingOptions: RecordingOptions = {
   extension: ".m4a",

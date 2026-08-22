@@ -2,6 +2,7 @@ import {
   useAudioRecorder,
   type RecordingOptions,
 } from "expo-audio";
+import { Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
@@ -14,7 +15,10 @@ import {
   recoverIdleLiveActivities,
 } from "./live-activity";
 import { listRecordings, nextRecordingName, persistRecording } from "./library";
-import { defaultRecordingOptions } from "./options";
+import {
+  defaultRecordingOptions,
+  MIN_RECORDING_FREE_DISK_BYTES,
+} from "./options";
 import {
   configureAudioForRecording,
   getMicrophonePermission,
@@ -155,6 +159,12 @@ export function useMicrophoneRecording(
 
       setSavedUri(null);
       setSavedDurationMillis(0);
+
+      if (Paths.availableDiskSpace < MIN_RECORDING_FREE_DISK_BYTES) {
+        setError("storage");
+        return;
+      }
+
       await configureAudioForRecording();
       await recorder.prepareToRecordAsync();
       recorder.record();

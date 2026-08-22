@@ -1,6 +1,13 @@
 export type RecordingPermissionStatus = "undetermined" | "granted" | "denied";
 
-export type RecordingFailure = "start" | "stop";
+/** i18n keys for recording failures; add entries here when introducing new failure reasons. */
+export const recordingFailureMessageKey = {
+  start: "record.statusStartFailed",
+  stop: "record.statusStopFailed",
+  storage: "record.statusStorageFailed",
+} as const;
+
+export type RecordingFailure = keyof typeof recordingFailureMessageKey;
 
 export type MicrophoneRecordingStatus = {
   permission: RecordingPermissionStatus;

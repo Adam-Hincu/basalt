@@ -3,7 +3,10 @@ export {
     nextRecordingName,
     persistRecording
 } from "./library";
-export { defaultRecordingOptions } from "./options";
+export {
+  defaultRecordingOptions,
+  MIN_RECORDING_FREE_DISK_BYTES,
+} from "./options";
 export {
     configureAudioForRecording,
     getMicrophonePermission,
@@ -21,6 +24,7 @@ export type {
     RecordingPlaybackStatus,
     SavedRecording
 } from "./types";
+export { recordingFailureMessageKey } from "./types";
 export { useMicrophoneRecording } from "./use-microphone-recording";
 export { useRecordingPlayback } from "./use-recording-playback";
 

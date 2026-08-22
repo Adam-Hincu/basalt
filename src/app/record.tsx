@@ -1,4 +1,5 @@
 import {
+  recordingFailureMessageKey,
   useRecording,
   useRecordingPlayback,
 } from "@/api";
@@ -59,12 +60,8 @@ export default function RecordScreen() {
       return t("record.statusPermissionDenied");
     }
 
-    if (recording.status.error === "start") {
-      return t("record.statusStartFailed");
-    }
-
-    if (recording.status.error === "stop") {
-      return t("record.statusStopFailed");
+    if (recording.status.error != null) {
+      return t(recordingFailureMessageKey[recording.status.error]);
     }
 
     if (recording.status.isRecording) {
