@@ -58,6 +58,8 @@ function RecordingLiveActivityLayout(
   const groupSpacing = 8;
   const controlsSpacing = 16;
   const lockPadding = 14;
+  // Extra outer inset so compact side margins read closer to top/bottom.
+  const compactInset = 6;
   // Hard widths hug digit runs so the compact island doesn't keep a dead gap.
   const compactTimerWidth = 34;
   const expandedTimerWidth = 56;
@@ -72,6 +74,12 @@ function RecordingLiveActivityLayout(
         foregroundStyle(recordingRed),
       ]}
     />
+  );
+
+  const compactLeading = (
+    <HStack modifiers={[padding({ leading: compactInset }), fixedSize()]}>
+      {recordingDot}
+    </HStack>
   );
 
   function compactTimer(tint: string) {
@@ -92,6 +100,12 @@ function RecordingLiveActivityLayout(
       />
     );
   }
+
+  const compactTrailing = (
+    <HStack modifiers={[padding({ trailing: compactInset }), fixedSize()]}>
+      {compactTimer(islandWhite)}
+    </HStack>
+  );
 
   function expandedTimer(tint: string) {
     return (
@@ -228,8 +242,8 @@ function RecordingLiveActivityLayout(
         {rightGroup}
       </HStack>
     ),
-    compactLeading: recordingDot,
-    compactTrailing: compactTimer(islandWhite),
+    compactLeading,
+    compactTrailing,
     minimal: recordingDot,
     expandedLeading: islandLeading,
     expandedTrailing: (

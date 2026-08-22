@@ -1,14 +1,14 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  type ReactNode,
-} from "react";
 import { addUserInteractionListener } from "expo-widgets";
+import {
+    createContext,
+    useContext,
+    useEffect,
+    type ReactNode,
+} from "react";
 
 import { RECORDING_STOP_TARGET } from "./live-activity";
-import { useMicrophoneRecording } from "./use-microphone-recording";
 import type { MicrophoneRecording } from "./types";
+import { useMicrophoneRecording } from "./use-microphone-recording";
 
 const RecordingContext = createContext<MicrophoneRecording | null>(null);
 

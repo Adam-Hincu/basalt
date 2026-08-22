@@ -1,5 +1,5 @@
 import RecordingLiveActivity, {
-  type RecordingLiveActivityProps,
+    type RecordingLiveActivityProps,
 } from "@/widgets/recording-live-activity";
 
 export type { RecordingLiveActivityProps };
