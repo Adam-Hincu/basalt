@@ -1,7 +1,7 @@
 import {
   useRecording,
   useRecordingPlayback,
-} from "@/audio";
+} from "@/api";
 import {
   color,
   fg,
