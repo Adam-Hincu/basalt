@@ -8,6 +8,10 @@ import { AppState } from "react-native";
 
 import type { RecordingPermissionStatus } from "./types";
 
+/** True when a post-stop playback reset was skipped while inactive/background. */
+let pendingPlaybackMode = false;
+let playbackModeFlushSubscribed = false;
+
 function toPermissionStatus(status: PermissionStatus): RecordingPermissionStatus {
   switch (status) {
     case PermissionStatus.GRANTED:
@@ -17,6 +21,23 @@ function toPermissionStatus(status: PermissionStatus): RecordingPermissionStatus
     default:
       return "undetermined";
   }
+}
+
+function ensurePlaybackModeFlushOnActive(): void {
+  if (playbackModeFlushSubscribed) {
+    return;
+  }
+
+  playbackModeFlushSubscribed = true;
+  AppState.addEventListener("change", (state) => {
+    if (state !== "active" || !pendingPlaybackMode) {
+      return;
+    }
+
+    void configureAudioForPlayback().catch((error) => {
+      console.warn("[recording] Failed to flush deferred playback audio mode", error);
+    });
+  });
 }
 
 export async function getMicrophonePermission(): Promise<RecordingPermissionStatus> {
@@ -39,6 +60,8 @@ export async function configureAudioForRecording(): Promise<void> {
     throw new Error("Audio session can only be configured while the app is active");
   }
 
+  pendingPlaybackMode = false;
+
   await setAudioModeAsync({
     playsInSilentMode: true,
     allowsRecording: true,
@@ -48,8 +71,23 @@ export async function configureAudioForRecording(): Promise<void> {
   });
 }
 
-/** Release the mic category after a take so playback does not fight recording. */
+/**
+ * Release the mic category after a take so playback does not fight recording.
+ *
+ * Retargeting the session while inactive (typical Live Activity stop) throws
+ * OSStatus 560557684 (`CannotInterruptOthers`). Defer until the app is active;
+ * playback already re-applies this mode before play.
+ */
 export async function configureAudioForPlayback(): Promise<void> {
+  ensurePlaybackModeFlushOnActive();
+
+  if (AppState.currentState !== "active") {
+    pendingPlaybackMode = true;
+    return;
+  }
+
+  pendingPlaybackMode = false;
+
   await setAudioModeAsync({
     playsInSilentMode: true,
     allowsRecording: false,
