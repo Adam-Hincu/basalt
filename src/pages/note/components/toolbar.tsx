@@ -1,0 +1,38 @@
+import { useTranslation } from "@/i18n";
+import { Stack, useRouter } from "expo-router";
+import { Share } from "react-native";
+import type { Note } from "../types";
+
+export type NoteToolbarProps = {
+  note: Note;
+};
+
+export function NoteToolbar({ note }: NoteToolbarProps) {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <>
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button
+          icon="chevron.backward"
+          accessibilityLabel={t("note.back")}
+          onPress={() => {
+            router.back();
+          }}
+        />
+      </Stack.Toolbar>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          icon="square.and.arrow.up"
+          accessibilityLabel={t("note.share")}
+          onPress={() => {
+            void Share.share({
+              message: `${note.title}\n\n${note.body}`,
+            });
+          }}
+        />
+      </Stack.Toolbar>
+    </>
+  );
+}

@@ -7,10 +7,24 @@
     "openFile": "Open File",
     "record": "Record",
     "delete": "Delete",
+    "deleteConfirm": "Delete this note?",
+    "cancel": "Cancel",
     "placeholderNote": {
       "emoji": "📝",
       "title": "Weekend plans",
       "date": "Aug 21, 2026"
+    }
+  },
+  "note": {
+    "back": "Back",
+    "share": "Share",
+    "play": "Play",
+    "pause": "Pause",
+    "scrubber": "Playback position",
+    "notFoundTitle": "Note Not Found",
+    "notFoundBody": "This note may have been deleted or is no longer available.",
+    "placeholderNote": {
+      "body": "## Weekend plans\n\n- Farmers market in the morning\n- Finish the Basalt note list\n- Dinner with friends at 7\n\nBring a jacket — evenings are cooler now."
     }
   },
   "record": {

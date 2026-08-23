@@ -2,9 +2,10 @@ import { useRecording } from "@/api";
 import { RecordButton } from "@/components/record-button";
 import { hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { PLACEHOLDER_NOTE_ID, resolveNote } from "@/pages/note/notes";
 import { Alert, Button, Host, List, Overlay, Section } from "@expo/ui/swift-ui";
 import { listStyle } from "@expo/ui/swift-ui/modifiers";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { HomeListItem } from "./components/list-item";
 import { HomeToolbar } from "./components/toolbar";
@@ -12,8 +13,10 @@ import { HomeToolbar } from "./components/toolbar";
 export function Home() {
   const { t } = useTranslation();
   const { start } = useRecording();
+  const router = useRouter();
   const [showNote, setShowNote] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const note = resolveNote(PLACEHOLDER_NOTE_ID, t);
 
   return (
     <>
@@ -26,10 +29,17 @@ export function Home() {
           <Alert.Trigger>
             <Overlay alignment="bottom">
               <List modifiers={[listStyle("insetGrouped")]}>
-                {showNote ? (
+                {showNote && note ? (
                   <Section>
                     <HomeListItem
-                      onDeletePress={() => setConfirmDelete(true)}
+                      note={note}
+                      onPress={() => {
+                        router.push({
+                          pathname: "/note/[id]",
+                          params: { id: note.id },
+                        });
+                      }}
+                      onDelete={() => setConfirmDelete(true)}
                     />
                   </Section>
                 ) : null}

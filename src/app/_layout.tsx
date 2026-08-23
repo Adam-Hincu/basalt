@@ -30,6 +30,15 @@ export default function RootLayout() {
               headerTransparent: true,
             }}
           />
+          <Stack.Screen
+            name="note/[id]"
+            options={{
+              headerTransparent: true,
+              // iOS 26 defaults to fullscreen content-pop; keep classic edge
+              // swipe so mid-screen scrubbing does not compete with go-back.
+              fullScreenGestureEnabled: false,
+            }}
+          />
         </Stack>
       </RecordingProvider>
     </ThemeProvider>
