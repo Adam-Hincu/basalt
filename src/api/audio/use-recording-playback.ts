@@ -1,6 +1,7 @@
 import { useAudioPlayer } from "expo-audio";
 import { useCallback, useRef } from "react";
 
+import { configureAudioForPlayback } from "./permissions";
 import type { RecordingPlayback } from "./types";
 
 export function useRecordingPlayback(source: string | null): RecordingPlayback {
@@ -26,12 +27,20 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
         return;
       }
 
-      const switched = loadedSource.current !== target;
-      ensureLoaded(target);
-      if (uri != null || switched) {
-        player.seekTo(0);
-      }
-      player.play();
+      void (async () => {
+        try {
+          await configureAudioForPlayback();
+
+          const switched = loadedSource.current !== target;
+          ensureLoaded(target);
+          if (uri != null || switched) {
+            await player.seekTo(0);
+          }
+          player.play();
+        } catch (playError) {
+          console.error("[recording] Failed to play take", playError);
+        }
+      })();
     },
     [ensureLoaded, player, source],
   );
@@ -45,9 +54,16 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
       return;
     }
 
-    ensureLoaded(source);
-    player.seekTo(0);
-    player.play();
+    void (async () => {
+      try {
+        await configureAudioForPlayback();
+        ensureLoaded(source);
+        await player.seekTo(0);
+        player.play();
+      } catch (replayError) {
+        console.error("[recording] Failed to replay take", replayError);
+      }
+    })();
   }, [ensureLoaded, player, source]);
 
   return {

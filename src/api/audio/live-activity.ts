@@ -7,11 +7,9 @@ export type { RecordingLiveActivityProps };
 export const RECORDING_STOP_TARGET = "basalt-recording.stop";
 
 const RECORDING_ACTIVITY_URL = "basalt://record";
-const HOUR_MS = 60 * 60 * 1000;
 
 let activeProps: RecordingLiveActivityProps | null = null;
 let presenting = false;
-let hourWidenTimer: ReturnType<typeof setTimeout> | null = null;
 
 function listLiveActivities() {
   try {
@@ -38,65 +36,7 @@ function startLiveActivity(props: RecordingLiveActivityProps): void {
   RecordingLiveActivity.start(props, RECORDING_ACTIVITY_URL);
 }
 
-function clearHourWidenTimer(): void {
-  if (hourWidenTimer == null) {
-    return;
-  }
-
-  clearTimeout(hourWidenTimer);
-  hourWidenTimer = null;
-}
-
-async function applyLiveActivityProps(
-  props: RecordingLiveActivityProps,
-): Promise<void> {
-  activeProps = props;
-  await Promise.all(
-    listLiveActivities().map((instance) =>
-      instance.update(props).catch((error) => {
-        console.warn("[recording] Failed to update Live Activity", error);
-      }),
-    ),
-  );
-}
-
-async function widenTimerForHours(): Promise<void> {
-  if (activeProps == null || activeProps.showHours) {
-    return;
-  }
-
-  await applyLiveActivityProps({
-    ...activeProps,
-    showHours: true,
-  });
-}
-
-function scheduleHourWiden(startedAt: number): void {
-  clearHourWidenTimer();
-
-  const delay = startedAt + HOUR_MS - Date.now();
-  if (delay <= 0) {
-    void widenTimerForHours();
-    return;
-  }
-
-  hourWidenTimer = setTimeout(() => {
-    hourWidenTimer = null;
-    void widenTimerForHours();
-  }, delay);
-}
-
-function withHourState(
-  props: RecordingLiveActivityProps,
-): RecordingLiveActivityProps {
-  return {
-    ...props,
-    showHours: Date.now() - props.startedAt >= HOUR_MS,
-  };
-}
-
 export async function dismissRecordingLiveActivities(): Promise<void> {
-  clearHourWidenTimer();
   activeProps = null;
   await endLiveActivities(listLiveActivities());
 }
@@ -124,10 +64,7 @@ export async function ensureRecordingLiveActivity(): Promise<void> {
 
   presenting = true;
   try {
-    const props = withHourState(activeProps);
-    activeProps = props;
-    startLiveActivity(props);
-    scheduleHourWiden(props.startedAt);
+    startLiveActivity(activeProps);
   } catch (error) {
     console.warn("[recording] Failed to restore Live Activity", error);
   } finally {
@@ -141,12 +78,9 @@ export async function presentRecordingLiveActivity(
   presenting = true;
   try {
     await endLiveActivities(listLiveActivities());
-    const next = withHourState(props);
-    activeProps = next;
-    startLiveActivity(next);
-    scheduleHourWiden(next.startedAt);
+    activeProps = props;
+    startLiveActivity(props);
   } catch (error) {
-    clearHourWidenTimer();
     activeProps = null;
     throw error;
   } finally {

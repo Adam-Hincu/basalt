@@ -1,4 +1,5 @@
 import {
+  formatFileSize,
   recordingFailureMessageKey,
   useRecording,
   useRecordingPlayback,
@@ -165,7 +166,7 @@ export default function RecordScreen() {
                           ...wrapText,
                         ]}
                       >
-                        {formatRecordedAt(item.createdAt, locale)}
+                        {`${formatRecordedAt(item.createdAt, locale)} · ${formatFileSize(item.sizeBytes, { locale })}`}
                       </Text>
                     </VStack>
                   }

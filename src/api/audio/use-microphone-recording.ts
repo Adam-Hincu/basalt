@@ -2,7 +2,6 @@ import {
   useAudioRecorder,
   type RecordingOptions,
 } from "expo-audio";
-import { Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
@@ -14,16 +13,21 @@ import {
   presentRecordingLiveActivity,
   recoverIdleLiveActivities,
 } from "./live-activity";
-import { listRecordings, nextRecordingName, persistRecording } from "./library";
+import { defaultRecordingOptions } from "./options";
 import {
-  defaultRecordingOptions,
-  MIN_RECORDING_FREE_DISK_BYTES,
-} from "./options";
-import {
+  configureAudioForPlayback,
   configureAudioForRecording,
   getMicrophonePermission,
   requestMicrophonePermission,
 } from "./permissions";
+import {
+  deleteRecording as removeRecordingFile,
+  hasEnoughRecordingDiskSpace,
+  listRecordings,
+  nextRecordingName,
+  persistRecording,
+  renameRecording as renameRecordingFile,
+} from "./recordings";
 import type {
   MicrophoneRecording,
   MicrophoneRecordingStatus,
@@ -63,10 +67,11 @@ export function useMicrophoneRecording(
   }, [refreshRecordings]);
 
   useEffect(() => {
-    void (async () => {
-      setPermission(await getMicrophonePermission());
-      await configureAudioForRecording();
-    })();
+    void getMicrophonePermission()
+      .then(setPermission)
+      .catch((permissionError) => {
+        console.warn("[recording] Failed to read microphone permission", permissionError);
+      });
   }, []);
 
   const stopRef = useRef<() => Promise<string | null>>(async () => null);
@@ -160,9 +165,13 @@ export function useMicrophoneRecording(
       setSavedUri(null);
       setSavedDurationMillis(0);
 
-      if (Paths.availableDiskSpace < MIN_RECORDING_FREE_DISK_BYTES) {
+      if (!hasEnoughRecordingDiskSpace()) {
         setError("storage");
         return;
+      }
+
+      if (AppState.currentState !== "active") {
+        throw new Error("Recording can only be started while the app is active");
       }
 
       await configureAudioForRecording();
@@ -264,6 +273,13 @@ export function useMicrophoneRecording(
       }
 
       await dismissRecordingLiveActivities();
+
+      try {
+        await configureAudioForPlayback();
+      } catch (playbackModeError) {
+        console.warn("[recording] Failed to reset audio mode after stop", playbackModeError);
+      }
+
       return preservedUri;
     } catch (stopError) {
       console.error("[recording] Failed to finalize recording", stopError);
@@ -286,6 +302,29 @@ export function useMicrophoneRecording(
   const pause = useCallback(() => {
     recorder.pause();
   }, [recorder]);
+
+  const deleteRecording = useCallback(
+    async (id: string) => {
+      const target = recordings.find((recording) => recording.id === id);
+      removeRecordingFile(id);
+
+      if (target != null && savedUri === target.uri) {
+        setSavedUri(null);
+        setSavedDurationMillis(0);
+      }
+
+      setRecordings(await listRecordings(untitled));
+    },
+    [recordings, savedUri, untitled],
+  );
+
+  const renameRecording = useCallback(
+    async (id: string, name: string) => {
+      renameRecordingFile(id, name);
+      setRecordings(await listRecordings(untitled));
+    },
+    [untitled],
+  );
 
   const status = useMemo(
     (): MicrophoneRecordingStatus => ({
@@ -315,6 +354,8 @@ export function useMicrophoneRecording(
     start,
     stop,
     pause,
+    deleteRecording,
+    renameRecording,
     refreshRecordings,
   };
 }

@@ -1,3 +1,12 @@
+export type SavedRecording = {
+  id: string;
+  uri: string;
+  name: string;
+  durationMillis: number;
+  sizeBytes: number;
+  createdAt: number;
+};
+
 export type RecordingPermissionStatus = "undetermined" | "granted" | "denied";
 
 /** i18n keys for recording failures; add entries here when introducing new failure reasons. */
@@ -19,19 +28,13 @@ export type MicrophoneRecordingStatus = {
   error: RecordingFailure | null;
 };
 
-export type SavedRecording = {
-  id: string;
-  uri: string;
-  name: string;
-  durationMillis: number;
-  createdAt: number;
-};
-
 export type MicrophoneRecordingControls = {
   requestPermission: () => Promise<boolean>;
   start: () => Promise<void>;
   stop: () => Promise<string | null>;
   pause: () => void;
+  deleteRecording: (id: string) => Promise<void>;
+  renameRecording: (id: string, name: string) => Promise<void>;
   refreshRecordings: () => Promise<void>;
 };
 
