@@ -1,18 +1,18 @@
 import {
-  color,
-  fg,
-  flexLeading,
-  fontStyle,
-  space,
+    color,
+    fg,
+    flexLeading,
+    fontStyle,
+    space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  Button,
-  HStack,
-  Image,
-  SwipeActions,
-  Text,
-  VStack,
+    Button,
+    HStack,
+    Image,
+    SwipeActions,
+    Text,
+    VStack,
 } from "@expo/ui/swift-ui";
 import { labelStyle } from "@expo/ui/swift-ui/modifiers";
 

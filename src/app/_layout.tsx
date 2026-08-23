@@ -20,6 +20,8 @@ export default function RootLayout() {
           screenOptions={{
             contentStyle: { backgroundColor: color.groupedBackground },
             headerTintColor: color.tint,
+            headerTitleStyle: { color: color.label },
+            headerLargeTitleStyle: { color: color.label },
           }}
         >
           <Stack.Screen

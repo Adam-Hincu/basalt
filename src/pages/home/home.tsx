@@ -2,7 +2,7 @@ import { useRecording } from "@/api";
 import { RecordButton } from "@/components/record-button";
 import { hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Host, List, Overlay, Section } from "@expo/ui/swift-ui";
+import { Alert, Button, Host, List, Overlay, Section } from "@expo/ui/swift-ui";
 import { listStyle } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 import { useState } from "react";
@@ -13,26 +13,48 @@ export function Home() {
   const { t } = useTranslation();
   const { start } = useRecording();
   const [showNote, setShowNote] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
     <>
       <Host style={hostStyle.screen}>
-        <Overlay alignment="bottom">
-          <List modifiers={[listStyle("insetGrouped")]}>
-            {showNote ? (
-              <Section>
-                <HomeListItem onDelete={() => setShowNote(false)} />
-              </Section>
-            ) : null}
-          </List>
-          <Overlay.Content>
-            <RecordButton
+        <Alert
+          title={t("home.deleteConfirm")}
+          isPresented={confirmDelete}
+          onIsPresentedChange={setConfirmDelete}
+        >
+          <Alert.Trigger>
+            <Overlay alignment="bottom">
+              <List modifiers={[listStyle("insetGrouped")]}>
+                {showNote ? (
+                  <Section>
+                    <HomeListItem
+                      onDeletePress={() => setConfirmDelete(true)}
+                    />
+                  </Section>
+                ) : null}
+              </List>
+              <Overlay.Content>
+                <RecordButton
+                  onPress={() => {
+                    void start();
+                  }}
+                />
+              </Overlay.Content>
+            </Overlay>
+          </Alert.Trigger>
+          <Alert.Actions>
+            <Button
+              label={t("home.delete")}
+              role="destructive"
               onPress={() => {
-                void start();
+                setConfirmDelete(false);
+                setShowNote(false);
               }}
             />
-          </Overlay.Content>
-        </Overlay>
+            <Button label={t("home.cancel")} role="cancel" />
+          </Alert.Actions>
+        </Alert>
       </Host>
       <Stack.Title large>{t("home.title")}</Stack.Title>
       <HomeToolbar />
