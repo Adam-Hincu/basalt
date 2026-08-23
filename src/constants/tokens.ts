@@ -237,10 +237,14 @@ export function insetGroupedSurface(role: Radius = "section") {
   ] as const;
 }
 
+/**
+ * Full-screen Host fill. Do not set `backgroundColor` here — painted wrappers
+ * break UIKit large-title scroll linking (Expo / react-native-screens). Use
+ * Stack `contentStyle` for the screen background instead.
+ */
 export const hostStyle = {
   screen: {
     flex: 1,
-    backgroundColor: color.groupedBackground,
   } satisfies ViewStyle,
 } as const;
 

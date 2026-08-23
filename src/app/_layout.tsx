@@ -21,7 +21,14 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: color.groupedBackground },
             headerTintColor: color.tint,
           }}
-        />
+        >
+          <Stack.Screen
+            name="index"
+            options={{
+              headerTransparent: true,
+            }}
+          />
+        </Stack>
       </RecordingProvider>
     </ThemeProvider>
   );

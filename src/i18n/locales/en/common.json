@@ -1,14 +1,21 @@
 {
   "home": {
-    "title": "Basalt",
+    "title": "My Notes",
     "welcome": "Welcome to Basalt",
     "subtitle": "Native iOS, system type, system color.",
     "markdown": "Markdown",
     "openFile": "Open File",
-    "record": "Record"
+    "record": "Record",
+    "delete": "Delete",
+    "placeholderNote": {
+      "emoji": "📝",
+      "title": "Weekend plans",
+      "date": "Aug 21, 2026"
+    }
   },
   "record": {
     "title": "Record",
+    "newRecording": "New Recording",
     "sectionTitle": "Audio",
     "statusReady": "Tap Record to capture audio from your microphone.",
     "statusRecording": "Recording…",
