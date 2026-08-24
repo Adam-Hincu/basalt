@@ -66,6 +66,13 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     })();
   }, [ensureLoaded, player, source]);
 
+  const seek = useCallback(
+    (seconds: number) => {
+      void player.seekTo(seconds);
+    },
+    [player],
+  );
+
   return {
     status: {
       playing: player.playing,
@@ -77,5 +84,6 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     play,
     pause,
     replay,
+    seek,
   };
 }

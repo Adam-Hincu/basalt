@@ -1,43 +1,20 @@
-import type { TxKey } from "@/i18n";
+import placeholder from "@/pages/home/place-holder.json";
 import type { Note } from "./types";
 
-export const PLACEHOLDER_NOTE_ID = "weekend-plans";
+export const PLACEHOLDER_NOTE_ID = placeholder.id;
 
-type NoteCatalogEntry = {
-  id: string;
-  emojiKey: TxKey;
-  titleKey: TxKey;
-  dateKey: TxKey;
-  bodyKey: TxKey;
-};
+const notes: readonly Note[] = [placeholder];
 
-const catalog: readonly NoteCatalogEntry[] = [
-  {
-    id: PLACEHOLDER_NOTE_ID,
-    emojiKey: "home.placeholderNote.emoji",
-    titleKey: "home.placeholderNote.title",
-    dateKey: "home.placeholderNote.date",
-    bodyKey: "note.placeholderNote.body",
-  },
-];
-
-export function resolveNotes(t: (key: TxKey) => string): Note[] {
-  return catalog.map((entry) => ({
-    id: entry.id,
-    emoji: t(entry.emojiKey),
-    title: t(entry.titleKey),
-    date: t(entry.dateKey),
-    body: t(entry.bodyKey),
-  }));
+/** Load every note (list + detail fields). */
+export function loadNotes(): Note[] {
+  return [...notes];
 }
 
-export function resolveNote(
-  id: string | undefined,
-  t: (key: TxKey) => string,
-): Note | undefined {
+/** Load a single note by id, or `undefined` if it does not exist. */
+export function loadNote(id: string | undefined): Note | undefined {
   if (!id) {
     return undefined;
   }
 
-  return resolveNotes(t).find((note) => note.id === id);
+  return notes.find((note) => note.id === id);
 }

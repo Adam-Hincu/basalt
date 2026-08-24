@@ -28,7 +28,7 @@ export function NoteToolbar({ note }: NoteToolbarProps) {
           accessibilityLabel={t("note.share")}
           onPress={() => {
             void Share.share({
-              message: `${note.title}\n\n${note.body}`,
+              message: `${note.title}\n\n${note.markdown}`,
             });
           }}
         />

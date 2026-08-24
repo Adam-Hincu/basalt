@@ -1,5 +1,6 @@
 import { space } from "@/constants/tokens";
 import { parseMarkdown } from "../parse";
+import { mdLinkTint } from "../shared";
 import { mdComponents } from "./registry";
 import { TaskControllerContext, renderBlocks } from "./walk";
 import { VStack } from "@expo/ui/swift-ui";
@@ -50,6 +51,7 @@ export function Markdown({
           modifiers={[
             frame({ maxWidth: Infinity, alignment: "leading" }),
             textSelection(true),
+            mdLinkTint,
           ]}
         >
           {body}

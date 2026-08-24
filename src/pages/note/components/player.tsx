@@ -1,3 +1,4 @@
+import { useRecordingPlayback } from "@/api/audio";
 import {
   buttonBorder,
   insetGroupedSurface,
@@ -17,13 +18,9 @@ import {
   labelStyle,
   scaleEffect,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect, useState } from "react";
 import { ProgressBar } from "./progress-bar";
 
-/** Placeholder duration — no audio wired yet. */
-const DURATION_SEC = 3 * 60 + 24;
 const SKIP_SEC = 10;
-const TICK_MS = 100;
 /** Relative to `extraLarge` glass circle — play slightly up, skips a bit down. */
 const PLAY_SCALE = 1.08;
 const SKIP_SCALE = 0.86;
@@ -33,45 +30,22 @@ function clamp01(value: number) {
 }
 
 export type NotePlayerProps = {
+  uri: string;
   onScrubbingChange?: (scrubbing: boolean) => void;
 };
 
-export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
+export function NotePlayer({ uri, onScrubbingChange }: NotePlayerProps) {
   const { t } = useTranslation();
-  const [playing, setPlaying] = useState(false);
-  const [scrubbing, setScrubbing] = useState(false);
-  const [positionSec, setPositionSec] = useState(0);
+  const { status, play, pause, seek } = useRecordingPlayback(uri);
+  const durationSec = status.duration;
+  const positionSec = status.currentTime;
+  const progress = durationSec > 0 ? clamp01(positionSec / durationSec) : 0;
   const circularButtonModifiers = [
     buttonStyle("glass"),
     buttonBorder.circle,
     controlSize("extraLarge"),
     labelStyle("iconOnly"),
   ];
-
-  useEffect(() => {
-    if (!playing || scrubbing) {
-      return;
-    }
-
-    const id = setInterval(() => {
-      setPositionSec((current) => {
-        if (current >= DURATION_SEC) {
-          return DURATION_SEC;
-        }
-        return Math.min(DURATION_SEC, current + TICK_MS / 1000);
-      });
-    }, TICK_MS);
-
-    return () => clearInterval(id);
-  }, [playing, scrubbing]);
-
-  useEffect(() => {
-    if (playing && positionSec >= DURATION_SEC) {
-      setPlaying(false);
-    }
-  }, [playing, positionSec]);
-
-  const progress = clamp01(positionSec / DURATION_SEC);
 
   return (
     <VStack
@@ -88,13 +62,12 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
         <ProgressBar
           progress={progress}
           positionSec={positionSec}
-          durationSec={DURATION_SEC}
+          durationSec={durationSec}
           label={t("note.scrubber")}
           onProgressChange={(next) => {
-            setPositionSec(next * DURATION_SEC);
+            seek(next * durationSec);
           }}
           onInteractionChange={(active) => {
-            setScrubbing(active);
             onScrubbingChange?.(active);
           }}
         />
@@ -111,25 +84,22 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
               scaleEffect(SKIP_SCALE),
             ]}
             onPress={() => {
-              setPositionSec((current) => Math.max(0, current - SKIP_SEC));
+              seek(Math.max(0, positionSec - SKIP_SEC));
             }}
           />
           <Button
-            label={playing ? t("note.pause") : t("note.play")}
-            systemImage={playing ? "pause.fill" : "play.fill"}
+            label={status.playing ? t("note.pause") : t("note.play")}
+            systemImage={status.playing ? "pause.fill" : "play.fill"}
             modifiers={[
               ...circularButtonModifiers,
               scaleEffect(PLAY_SCALE),
             ]}
             onPress={() => {
-              if (playing) {
-                setPlaying(false);
+              if (status.playing) {
+                pause();
                 return;
               }
-              if (positionSec >= DURATION_SEC) {
-                setPositionSec(0);
-              }
-              setPlaying(true);
+              play();
             }}
           />
           <Button
@@ -140,9 +110,7 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
               scaleEffect(SKIP_SCALE),
             ]}
             onPress={() => {
-              setPositionSec((current) =>
-                Math.min(DURATION_SEC, current + SKIP_SEC),
-              );
+              seek(Math.min(durationSec, positionSec + SKIP_SEC));
             }}
           />
         </HStack>

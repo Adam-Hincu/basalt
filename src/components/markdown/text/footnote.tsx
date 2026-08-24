@@ -1,6 +1,5 @@
-import { fg, fontStyle, wrapText } from "@/constants/tokens";
+import { mdFootnote } from "../shared";
 import { Text } from "@expo/ui/swift-ui";
-import { textSelection } from "@expo/ui/swift-ui/modifiers";
 
 export function MdFootnote({
   marker,
@@ -10,15 +9,7 @@ export function MdFootnote({
   children: string;
 }) {
   return (
-    <Text
-      markdownEnabled
-      modifiers={[
-        fontStyle("footnote"),
-        fg.secondary,
-        ...wrapText,
-        textSelection(true),
-      ]}
-    >
+    <Text markdownEnabled modifiers={[...mdFootnote]}>
       {`${marker} ${children}`}
     </Text>
   );

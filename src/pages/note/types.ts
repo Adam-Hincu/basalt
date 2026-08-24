@@ -3,5 +3,7 @@ export type Note = {
   emoji: string;
   title: string;
   date: string;
-  body: string;
+  markdown: string;
+  /** Local file URI or remote URL. Null when the note has no recording. */
+  audio: string | null;
 };

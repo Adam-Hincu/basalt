@@ -54,6 +54,7 @@ export type RecordingPlaybackControls = {
   play: (uri?: string) => void;
   pause: () => void;
   replay: () => void;
+  seek: (seconds: number) => void;
 };
 
 export type RecordingPlayback = {

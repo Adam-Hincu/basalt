@@ -1,8 +1,13 @@
 import { Markdown } from "@/components/markdown";
-import { fg, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
+import { color, fg, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Host, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
-import { frame, scrollDisabled, textSelection } from "@expo/ui/swift-ui/modifiers";
+import { Host, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  foregroundStyle,
+  frame,
+  scrollDisabled,
+  textSelection,
+} from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { NotePlayer } from "./components/player";
@@ -30,8 +35,24 @@ export function Note({ note }: NoteProps) {
               textSelection(true),
             ]}
           >
-            <NotePlayer onScrubbingChange={setScrubbing} />
-            <Markdown source={note.body} embedded />
+            <VStack alignment="leading" spacing={space.xxs}>
+              <Text modifiers={[fontStyle("largeTitle", { weight: "bold" }), fg.primary]}>
+                {note.title}
+              </Text>
+              <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
+                {note.date}
+              </Text>
+            </VStack>
+            {note.audio ? (
+              <NotePlayer uri={note.audio} onScrubbingChange={setScrubbing} />
+            ) : null}
+            <Rectangle
+              modifiers={[
+                frame({ height: space.xxs / 2, maxWidth: Infinity }),
+                foregroundStyle({ type: "color", color: color.separator }),
+              ]}
+            />
+            <Markdown source={note.markdown} embedded />
           </VStack>
         </ScrollView>
       </Host>

@@ -1,7 +1,7 @@
 import { RecordButton } from "@/components/record-button";
 import { hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { PLACEHOLDER_NOTE_ID, resolveNote } from "@/pages/note/notes";
+import { PLACEHOLDER_NOTE_ID, loadNote } from "@/pages/note/notes";
 import { Alert, Button, Host, List, Overlay, Section } from "@expo/ui/swift-ui";
 import { listStyle } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter } from "expo-router";
@@ -14,7 +14,7 @@ export function Home() {
   const router = useRouter();
   const [showNote, setShowNote] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const note = resolveNote(PLACEHOLDER_NOTE_ID, t);
+  const note = loadNote(PLACEHOLDER_NOTE_ID);
 
   return (
     <>

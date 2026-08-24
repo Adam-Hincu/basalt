@@ -1,4 +1,4 @@
-import { fg, fontStyle } from "@/constants/tokens";
+import { mdLink } from "../../shared";
 import { Link } from "@expo/ui/swift-ui";
 
 export function MdLink({
@@ -9,10 +9,6 @@ export function MdLink({
   label: string;
 }) {
   return (
-    <Link
-      label={label}
-      destination={destination}
-      modifiers={[fontStyle("body"), fg.tint]}
-    />
+    <Link label={label} destination={destination} modifiers={[...mdLink]} />
   );
 }

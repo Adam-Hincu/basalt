@@ -8,12 +8,7 @@
     "record": "Record",
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
-    "cancel": "Cancel",
-    "placeholderNote": {
-      "emoji": "📝",
-      "title": "Weekend plans",
-      "date": "Aug 21, 2026"
-    }
+    "cancel": "Cancel"
   },
   "note": {
     "back": "Back",
@@ -24,10 +19,7 @@
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",
     "notFoundTitle": "Note Not Found",
-    "notFoundBody": "This note may have been deleted or is no longer available.",
-    "placeholderNote": {
-      "body": "## Weekend plans\n\n- Farmers market in the morning\n- Finish the Basalt note list\n- Dinner with friends at 7\n\nBring a jacket — evenings are cooler now."
-    }
+    "notFoundBody": "This note may have been deleted or is no longer available."
   },
   "record": {
     "title": "Record",
