@@ -9,7 +9,6 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
     "cancel": "Cancel",
-    "emptyTitle": "No Notes",
     "empty": "Notes you record will appear here."
   },
   "note": {

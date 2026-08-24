@@ -1,20 +1,11 @@
 import { useRecording } from "@/api/audio";
 import { RecordSheet } from "@/components/record/sheet";
-import { hostStyle, stackTitle } from "@/constants/tokens";
+import { fg, fontStyle, hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import {
-  Alert,
-  Button,
-  Host,
-  List,
-  Overlay,
-  Section,
-  ZStack,
-} from "@expo/ui/swift-ui";
+import { Alert, Button, Host, List, Overlay, Section, Text } from "@expo/ui/swift-ui";
 import { listStyle, refreshable } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useNavigation, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { HomeEmptyState } from "./components/empty-state";
 import { HomeListItem } from "./components/list-item";
 import { HomeToolbar } from "./components/toolbar";
 
@@ -46,33 +37,36 @@ export function Home() {
         >
           <Alert.Trigger>
             <Overlay alignment="bottom">
-              <ZStack alignment="center">
-                <List
-                  modifiers={[
-                    listStyle("insetGrouped"),
-                    refreshable(refreshRecordings),
-                  ]}
-                >
-                  {notes.length > 0 ? (
-                    <Section>
-                      {notes.map((note) => (
-                        <HomeListItem
-                          key={note.id}
-                          note={note}
-                          onPress={() => {
-                            router.push({
-                              pathname: "/note/[id]",
-                              params: { id: note.id },
-                            });
-                          }}
-                          onDelete={() => setPendingId(note.id)}
-                        />
-                      ))}
-                    </Section>
-                  ) : null}
-                </List>
-                {notes.length === 0 ? <HomeEmptyState /> : null}
-              </ZStack>
+              <List
+                modifiers={[
+                  listStyle("insetGrouped"),
+                  refreshable(refreshRecordings),
+                ]}
+              >
+                {notes.length === 0 ? (
+                  <Section>
+                    <Text modifiers={[fontStyle("body"), fg.secondary]}>
+                      {t("home.empty")}
+                    </Text>
+                  </Section>
+                ) : (
+                  <Section>
+                    {notes.map((note) => (
+                      <HomeListItem
+                        key={note.id}
+                        note={note}
+                        onPress={() => {
+                          router.push({
+                            pathname: "/note/[id]",
+                            params: { id: note.id },
+                          });
+                        }}
+                        onDelete={() => setPendingId(note.id)}
+                      />
+                    ))}
+                  </Section>
+                )}
+              </List>
               <Overlay.Content>
                 <RecordSheet />
               </Overlay.Content>
