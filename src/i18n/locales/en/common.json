@@ -11,7 +11,9 @@
     "deleteConfirmMessage": "This note and its recording will be deleted and can't be recovered.",
     "cancel": "Cancel",
     "emptyTitle": "No Notes",
-    "emptyDescription": "Notes you record will appear here."
+    "emptyDescription": "Notes you record will appear here.",
+    "loading": "Loading notes",
+    "loadingMore": "Loading more notes"
   },
   "note": {
     "back": "Back",

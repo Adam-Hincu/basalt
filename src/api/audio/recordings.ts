@@ -184,34 +184,6 @@ function linkedAudioName(pair: NotePair): string | null {
   return pair.audio ? audioFileName(pair.id) : null;
 }
 
-async function readPairRecord(
-  pair: NotePair,
-): Promise<{ record: NoteRecord; createdAt: number }> {
-  const createdAt = createdAtForPair(pair, Date.now());
-  const linked = {
-    id: pair.id,
-    audioFileName: linkedAudioName(pair),
-    recordingFileName: formatRecordingLabel(pair.id),
-    createdAt,
-  };
-
-  let parsed: unknown = null;
-  if (pair.meta) {
-    try {
-      parsed = await new File(pair.meta.uri).json();
-    } catch {
-      parsed = null;
-    }
-  }
-
-  const { record, repaired } = parseNoteRecord(parsed, linked);
-  if (!pair.meta || repaired) {
-    writeNoteFile(record);
-  }
-
-  return { record, createdAt };
-}
-
 function toSavedRecording(summary: NoteSummary): SavedRecording {
   return {
     id: summary.id,
@@ -233,6 +205,99 @@ function hydrateSummary(
     createdAt,
     sizeBytes: pair.audio?.sizeBytes ?? 0,
   });
+}
+
+type SummaryCacheEntry = {
+  stamp: number;
+  summary: NoteSummary;
+};
+
+const summaryCache = new Map<string, SummaryCacheEntry>();
+let catalogMigratePromise: Promise<void> | null = null;
+
+/** Newest notes parsed first so home can paint before the full catalog is read. */
+export const NOTES_LIST_PAGE_SIZE = 20;
+
+function pairStamp(pair: NotePair): number {
+  return Math.max(
+    pair.meta?.modifiedAt ?? 0,
+    pair.audio?.modifiedAt ?? 0,
+    pair.audio?.sizeBytes ?? 0,
+  );
+}
+
+async function ensureCatalogMigrated(): Promise<void> {
+  if (!catalogMigratePromise) {
+    catalogMigratePromise = (async () => {
+      try {
+        await migrateOrphans();
+        migrateLegacyIndex();
+      } catch (error) {
+        catalogMigratePromise = null;
+        throw error;
+      }
+    })();
+  }
+
+  return catalogMigratePromise;
+}
+
+function pruneSummaryCache(liveIds: ReadonlySet<string>): void {
+  for (const id of summaryCache.keys()) {
+    if (!liveIds.has(id)) {
+      summaryCache.delete(id);
+    }
+  }
+}
+
+function sortedPairs(): NotePair[] {
+  const pairs = collectPairs();
+  pairs.sort(
+    (left, right) => createdAtForPair(right, 0) - createdAtForPair(left, 0),
+  );
+  return pairs;
+}
+
+/** List path: cache hits skip `File.json()`, and sidecars are never rewritten. */
+async function readPairSummary(pair: NotePair): Promise<NoteSummary | null> {
+  const stamp = pairStamp(pair);
+  const cached = summaryCache.get(pair.id);
+  if (cached && cached.stamp === stamp) {
+    return cached.summary;
+  }
+
+  try {
+    let parsed: unknown = null;
+    if (pair.meta) {
+      try {
+        parsed = await new File(pair.meta.uri).json();
+      } catch {
+        parsed = null;
+      }
+    }
+
+    const createdAt = createdAtForPair(pair, Date.now());
+    const { record } = parseNoteRecord(parsed, {
+      id: pair.id,
+      audioFileName: linkedAudioName(pair),
+      recordingFileName: formatRecordingLabel(pair.id),
+      createdAt,
+    });
+    const summary = hydrateSummary(pair, record, createdAt);
+    summaryCache.set(pair.id, { stamp, summary });
+    return summary;
+  } catch (error) {
+    console.warn("[recordings] Failed to read note", pair.id, error);
+    return null;
+  }
+}
+
+async function summariesForPairs(
+  pairs: readonly NotePair[],
+): Promise<NoteSummary[]> {
+  return (
+    await Promise.all(pairs.map(readPairSummary))
+  ).filter((note): note is NoteSummary => note != null);
 }
 
 function migrateLegacyIndex(): void {
@@ -303,29 +368,31 @@ export function hasEnoughRecordingDiskSpace(): boolean {
  *
  * Enumerates `recordings/` once (Expo `Directory.list()`), then reads only
  * the JSON sidecars with `File.json()`. Audio bytes are never loaded.
- * Markdown is parsed then dropped so the home list stays a small projection.
+ * Unchanged sidecars reuse an in-memory summary so home refresh does not
+ * re-parse markdown. Migrations run once per session.
  */
 export async function listNotes(): Promise<NoteSummary[]> {
-  await migrateOrphans();
-  migrateLegacyIndex();
-
-  const pairs = collectPairs();
-  const notes = (
-    await Promise.all(
-      pairs.map(async (pair) => {
-        try {
-          const { record, createdAt } = await readPairRecord(pair);
-          return hydrateSummary(pair, record, createdAt);
-        } catch (error) {
-          console.warn("[recordings] Failed to read note", pair.id, error);
-          return null;
-        }
-      }),
-    )
-  ).filter((note): note is NoteSummary => note != null);
-
+  await ensureCatalogMigrated();
+  const pairs = sortedPairs();
+  const notes = await summariesForPairs(pairs);
+  pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
   notes.sort((a, b) => b.createdAt - a.createdAt);
   return notes;
+}
+
+/**
+ * Newest `limit` notes only, so the home list can paint before every sidecar
+ * is parsed. `total` is the on-disk count.
+ */
+export async function listNotesPage(limit: number): Promise<{
+  notes: NoteSummary[];
+  total: number;
+}> {
+  await ensureCatalogMigrated();
+  const pairs = sortedPairs();
+  const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
+  pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
+  return { notes, total: pairs.length };
 }
 
 /** Lists saved microphone recordings, newest first. */

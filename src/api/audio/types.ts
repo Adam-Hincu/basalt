@@ -48,6 +48,8 @@ export type MicrophoneRecording = {
   status: MicrophoneRecordingStatus;
   recordings: readonly SavedRecording[];
   notes: readonly NoteSummary[];
+  /** False until the first catalog read finishes (empty vs still loading). */
+  notesReady: boolean;
 } & MicrophoneRecordingControls;
 
 export type RecordingPlaybackStatus = {

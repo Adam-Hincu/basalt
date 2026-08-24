@@ -18,6 +18,8 @@ import {
 
 /** Home-screen shutter. Built from the 8-pt grid. */
 export const recordButtonOuter = space.xxxl * 2 + space.lg;
+/** Scroll clearance so list rows sit above the overlay shutter. */
+export const recordButtonClearance = recordButtonOuter + space.lg;
 const inset = space.xs + space.xxs;
 const recordButtonInner = recordButtonOuter - inset * 2;
 

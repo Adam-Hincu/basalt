@@ -27,7 +27,9 @@ import {
 import {
     hasEnoughRecordingDiskSpace,
     listNotes,
+    listNotesPage,
     MAX_RECORDING_DURATION_MILLIS,
+    NOTES_LIST_PAGE_SIZE,
     persistRecording,
     deleteRecording as removeRecordingFile,
     renameRecording as renameRecordingFile,
@@ -58,19 +60,15 @@ export function useMicrophoneRecording(
   const [error, setError] = useState<RecordingFailure | null>(null);
   const [recordings, setRecordings] = useState<readonly SavedRecording[]>([]);
   const [notes, setNotes] = useState<readonly NoteSummary[]>([]);
+  const [notesReady, setNotesReady] = useState(false);
   const recordingStartedAt = useRef<number | null>(null);
   const isRecordingRef = useRef(false);
   const isBusyRef = useRef(false);
   const stoppingRef = useRef(false);
   const refreshGenerationRef = useRef(0);
+  const catalogLoadedRef = useRef(false);
 
-  const refreshRecordings = useCallback(async () => {
-    const generation = ++refreshGenerationRef.current;
-    const nextNotes = await listNotes();
-    if (generation !== refreshGenerationRef.current) {
-      return;
-    }
-
+  const applyNotes = useCallback((nextNotes: readonly NoteSummary[]) => {
     setNotes(nextNotes);
     setRecordings(
       nextNotes.map((note) => ({
@@ -83,6 +81,44 @@ export function useMicrophoneRecording(
       })),
     );
   }, []);
+
+  const refreshRecordings = useCallback(async () => {
+    const generation = ++refreshGenerationRef.current;
+
+    try {
+      if (!catalogLoadedRef.current) {
+        const preview = await listNotesPage(NOTES_LIST_PAGE_SIZE);
+        if (generation !== refreshGenerationRef.current) {
+          return;
+        }
+
+        applyNotes(preview.notes);
+        catalogLoadedRef.current = true;
+        setNotesReady(true);
+
+        if (preview.total > preview.notes.length) {
+          const nextNotes = await listNotes();
+          if (generation !== refreshGenerationRef.current) {
+            return;
+          }
+          applyNotes(nextNotes);
+        }
+        return;
+      }
+
+      const nextNotes = await listNotes();
+      if (generation !== refreshGenerationRef.current) {
+        return;
+      }
+      applyNotes(nextNotes);
+    } catch (error) {
+      console.warn("[recording] Failed to list notes", error);
+      if (generation === refreshGenerationRef.current) {
+        catalogLoadedRef.current = true;
+        setNotesReady(true);
+      }
+    }
+  }, [applyNotes]);
 
   useEffect(() => {
     void refreshRecordings();
@@ -429,6 +465,7 @@ export function useMicrophoneRecording(
     status,
     recordings,
     notes,
+    notesReady,
     requestPermission,
     start,
     stop,

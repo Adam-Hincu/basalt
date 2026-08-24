@@ -7,38 +7,42 @@ import {
     Alert,
     Button,
     Host,
-    List,
+    ProgressView,
     ScrollView,
-    Section,
     Text,
     ZStack,
 } from "@expo/ui/swift-ui";
-import { listStyle, refreshable } from "@expo/ui/swift-ui/modifiers";
-import { Stack, useNavigation, useRouter } from "expo-router";
+import {
+    accessibilityLabel,
+    frame,
+    progressViewStyle,
+    refreshable,
+} from "@expo/ui/swift-ui/modifiers";
+import { Stack, useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { HomeListItem } from "./components/list-item";
+import { HomeNotesList } from "./components/notes-list";
 import { HomeToolbar } from "./components/toolbar";
 
 export function Home() {
   const { t } = useTranslation();
-  const router = useRouter();
   const navigation = useNavigation();
-  const { notes, deleteRecording, refreshRecordings } = useRecording();
+  const { notes, notesReady, deleteRecording, refreshRecordings } =
+    useRecording();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const confirmedDeleteIdRef = useRef<string | null>(null);
+  const skipFocusRefreshRef = useRef(true);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", () => {
+      if (skipFocusRefreshRef.current) {
+        skipFocusRefreshRef.current = false;
+        return;
+      }
       void refreshRecordings();
     });
     return unsubscribe;
   }, [navigation, refreshRecordings]);
-
-  const listModifiers = [
-    listStyle("insetGrouped"),
-    refreshable(refreshRecordings),
-  ] as const;
 
   return (
     <>
@@ -49,7 +53,19 @@ export function Home() {
       <View collapsable={false} style={hostStyle.screen}>
         <Host style={hostStyle.screen} useViewportSizeMeasurement>
           <ZStack alignment="bottom">
-            {notes.length === 0 ? (
+            {!notesReady ? (
+              <ProgressView
+                modifiers={[
+                  progressViewStyle("circular"),
+                  frame({
+                    maxWidth: Infinity,
+                    maxHeight: Infinity,
+                    alignment: "center",
+                  }),
+                  accessibilityLabel(t("home.loading")),
+                ]}
+              />
+            ) : notes.length === 0 ? (
               <ScrollView modifiers={[refreshable(refreshRecordings)]}>
                 <EmptyState
                   embedded
@@ -59,23 +75,11 @@ export function Home() {
                 />
               </ScrollView>
             ) : (
-              <List modifiers={[...listModifiers]}>
-                <Section>
-                  {notes.map((note) => (
-                    <HomeListItem
-                      key={note.id}
-                      note={note}
-                      onPress={() => {
-                        router.push({
-                          pathname: "/note/[id]",
-                          params: { id: note.id },
-                        });
-                      }}
-                      onDelete={() => setPendingId(note.id)}
-                    />
-                  ))}
-                </Section>
-              </List>
+              <HomeNotesList
+                notes={notes}
+                onRefresh={refreshRecordings}
+                onDelete={setPendingId}
+              />
             )}
             <RecordSheet />
           </ZStack>

@@ -24,28 +24,30 @@ import {
   tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { memo } from "react";
 
 export type HomeListItemProps = {
   note: Pick<Note, "id" | "emoji" | "title" | "date" | "recording-file-name">;
-  onPress: () => void;
-  onDelete: () => void;
+  onPress: (id: string) => void;
+  onDelete: (id: string) => void;
 };
 
-export function HomeListItem({ note, onPress, onDelete }: HomeListItemProps) {
+export const HomeListItem = memo(function HomeListItem({
+  note,
+  onPress,
+  onDelete,
+}: HomeListItemProps) {
   const { t } = useTranslation();
+  const modifiers = [
+    tag(note.id),
+    frame({ maxWidth: Infinity, alignment: "leading" as const }),
+    contentShape(shapes.rectangle()),
+    onTapGesture(() => onPress(note.id)),
+  ];
 
   return (
     <SwipeActions>
-      <HStack
-        spacing={space.md}
-        alignment="center"
-        modifiers={[
-          tag(note.id),
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-          contentShape(shapes.rectangle()),
-          onTapGesture(onPress),
-        ]}
-      >
+      <HStack spacing={space.md} alignment="center" modifiers={modifiers}>
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>
         <VStack alignment="leading" spacing={space.xxs}>
           <Text modifiers={[fontStyle("body"), fg.primary]}>
@@ -68,9 +70,9 @@ export function HomeListItem({ note, onPress, onDelete }: HomeListItemProps) {
           label={t("home.delete")}
           systemImage="trash"
           modifiers={[labelStyle("iconOnly"), tint(color.destructive)]}
-          onPress={onDelete}
+          onPress={() => onDelete(note.id)}
         />
       </SwipeActions.Actions>
     </SwipeActions>
   );
-}
+});
