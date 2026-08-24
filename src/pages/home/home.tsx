@@ -1,5 +1,5 @@
 import { RecordButton } from "@/components/record-button";
-import { hostStyle } from "@/constants/tokens";
+import { hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { PLACEHOLDER_NOTE_ID, loadNote } from "@/pages/note/notes";
 import { Alert, Button, Host, List, Overlay, Section } from "@expo/ui/swift-ui";
@@ -60,7 +60,9 @@ export function Home() {
           </Alert.Actions>
         </Alert>
       </Host>
-      <Stack.Title large>{t("home.title")}</Stack.Title>
+      <Stack.Title large style={stackTitle.style} largeStyle={stackTitle.largeStyle}>
+        {t("home.title")}
+      </Stack.Title>
       <HomeToolbar />
     </>
   );

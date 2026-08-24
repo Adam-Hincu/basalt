@@ -1,5 +1,5 @@
 import { Markdown } from "@/components/markdown";
-import { color, fg, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
+import { color, fg, fontStyle, hostStyle, pad, space, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Host, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
 import {
@@ -56,7 +56,7 @@ export function Note({ note }: NoteProps) {
           </VStack>
         </ScrollView>
       </Host>
-      <Stack.Title>{note.title}</Stack.Title>
+      <Stack.Title style={stackTitle.style}>{note.emoji}</Stack.Title>
       <NoteToolbar note={note} />
     </>
   );
@@ -82,7 +82,7 @@ export function NoteNotFound() {
           </Text>
         </VStack>
       </Host>
-      <Stack.Title>{t("note.notFoundTitle")}</Stack.Title>
+      <Stack.Title style={stackTitle.style}>{t("note.notFoundTitle")}</Stack.Title>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           icon="chevron.backward"

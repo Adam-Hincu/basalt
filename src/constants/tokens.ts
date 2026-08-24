@@ -248,6 +248,12 @@ export const hostStyle = {
   } satisfies ViewStyle,
 } as const;
 
+/** Stack navigation title — primary label, not brand tint. */
+export const stackTitle = {
+  style: { color: color.label },
+  largeStyle: { color: color.label },
+} as const;
+
 export function navigationTheme(scheme: ColorSchemeName): Theme {
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
 

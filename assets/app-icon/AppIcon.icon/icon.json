@@ -4,7 +4,7 @@
       "name": "Logo",
       "layers": [
         {
-          "name": "Basalt",
+          "name": "basalt",
           "image-name-specializations": [
             {
               "value": "basalt-dark.svg"
