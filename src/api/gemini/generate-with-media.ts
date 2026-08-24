@@ -1,387 +1,174 @@
-import { File, Paths, UploadType } from "expo-file-system";
-import { AppState, type AppStateStatus } from "react-native";
+import { File, Paths } from "expo-file-system";
+import { AppState } from "react-native";
 
+import {
+  apiFetch,
+  backgroundJsonPost,
+  cancelledError,
+  delay,
+  isAbortError,
+  throwIfAborted,
+} from "./client";
 import { MediaGenerationError } from "./errors";
+import {
+  clearJob,
+  isOpenJob,
+  loadJob,
+  newJob,
+  patchJob,
+  sameMedia,
+  type GenerationJob,
+} from "./job";
+import { resolveMedia } from "./media";
 import type {
   GenerateWithMediaInput,
   GenerateWithMediaResult,
-  MediaInput,
 } from "./types";
+import { ensureTicket, uploadMediaToGemini } from "./upload";
 
-const MIME_ALIASES: Record<string, string> = {
-  "audio/m4a": "audio/mp4",
-  "audio/x-m4a": "audio/mp4",
-  "audio/mp3": "audio/mpeg",
+const GENERATE_ATTEMPTS = 48;
+const GENERATE_RETRY_MS = 2_000;
+const RUNTIME_JOB_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
+type Runtime = {
+  jobId: string;
+  localUri: string;
+  promise: Promise<GenerateWithMediaResult>;
+  controller: AbortController;
 };
 
-const EXTENSION_MIME: Record<string, string> = {
-  ".m4a": "audio/mp4",
-  ".aac": "audio/aac",
-  ".mp3": "audio/mpeg",
-  ".wav": "audio/wav",
-  ".flac": "audio/flac",
-  ".ogg": "audio/ogg",
-  ".mp4": "video/mp4",
-  ".mov": "video/quicktime",
-  ".webm": "video/webm",
-  ".pdf": "application/pdf",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".heic": "image/heic",
-  ".heif": "image/heif",
-  ".gif": "image/gif",
-};
-
-const MARKER = new File(Paths.cache, "basalt-media-generation.json");
-
-type UploadSession = {
-  uploadUrl: string;
-  ticket: string;
-  mimeType: string;
-  sizeBytes: number;
-};
-
-type GeminiUploadedFile = {
-  name: string;
-  uri: string;
-  mimeType: string;
-};
+let runtime: Runtime | null = null;
+let appStateSubscription: ReturnType<typeof AppState.addEventListener> | null =
+  null;
 
 type ApiErrorBody = {
   error?: { code?: string; message?: string };
 };
 
-function apiUrl(): string {
-  const base = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
-  if (!base) {
-    throw new MediaGenerationError(
-      "misconfigured",
-      "EXPO_PUBLIC_API_URL is not set",
-    );
-  }
-  return base;
-}
-
-function apiKey(): string {
-  const key = process.env.EXPO_PUBLIC_API_KEY?.trim();
-  if (!key) {
-    throw new MediaGenerationError(
-      "misconfigured",
-      "EXPO_PUBLIC_API_KEY is not set",
-    );
-  }
-  return key;
-}
-
-function resolveMedia(file: string | MediaInput): {
-  uri: string;
-  mimeType: string;
-  sizeBytes: number;
-  name: string;
-} {
-  const input = typeof file === "string" ? { uri: file } : file;
-  const disk = new File(input.uri);
-  if (!disk.exists) {
-    throw new MediaGenerationError("validation", "File is missing");
-  }
-
-  const sizeBytes = input.sizeBytes ?? disk.size;
-  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0) {
-    throw new MediaGenerationError("file_too_large", "File is empty");
-  }
-
-  const extension = `.${disk.extension.replace(/^\./, "").toLowerCase()}`;
-  const rawMime = input.mimeType || disk.type || EXTENSION_MIME[extension] || "";
-  const mimeType = MIME_ALIASES[rawMime.toLowerCase()] ?? rawMime.toLowerCase();
-  if (!mimeType) {
-    throw new MediaGenerationError(
-      "unsupported_media_type",
-      "Could not determine the file type",
-    );
-  }
-
-  return {
-    uri: disk.uri,
-    mimeType,
-    sizeBytes,
-    name: input.name || disk.name || "basalt-media",
-  };
-}
-
-function writeMarker(state: "in_progress" | "interrupted"): void {
-  try {
-    if (!MARKER.exists) {
-      MARKER.create();
-    }
-    MARKER.write(JSON.stringify({ state, at: Date.now() }));
-  } catch {
-    // Best-effort only — interruption can still be detected from the live upload error.
-  }
-}
-
-function clearMarker(): void {
-  try {
-    if (MARKER.exists) {
-      MARKER.delete();
-    }
-  } catch {
-    // ignore
-  }
-}
-
-function readMarkerState(): "in_progress" | "interrupted" | null {
-  try {
-    if (!MARKER.exists) {
-      return null;
-    }
-    const parsed = JSON.parse(MARKER.textSync()) as { state?: string };
-    if (parsed.state === "in_progress" || parsed.state === "interrupted") {
-      return parsed.state;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/** True when a previous upload was killed before JS could finish. */
-export function consumeInterruptedUpload(): boolean {
-  const state = readMarkerState();
-  if (state === "in_progress" || state === "interrupted") {
-    clearMarker();
-    return true;
-  }
-  return false;
-}
-
-async function apiFetch(
-  path: string,
-  init: RequestInit & { timeoutMs: number },
-): Promise<Response> {
+function linkAbort(signal?: AbortSignal): AbortController {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), init.timeoutMs);
-  const onAbort = () => controller.abort();
-  init.signal?.addEventListener("abort", onAbort, { once: true });
+  if (signal?.aborted) {
+    controller.abort();
+    return controller;
+  }
+  signal?.addEventListener("abort", () => controller.abort(), { once: true });
+  return controller;
+}
 
-  try {
-    return await fetch(`${apiUrl()}${path}`, {
-      ...init,
-      signal: controller.signal,
-      headers: {
-        authorization: `Bearer ${apiKey()}`,
-        "content-type": "application/json",
-        ...Object.fromEntries(new Headers(init.headers)),
-      },
-    });
-  } catch (error) {
-    if (controller.signal.aborted && init.signal?.aborted) {
-      throw new MediaGenerationError("upload_interrupted", "Request was cancelled", {
+function failJob(job: GenerationJob, error: unknown): never {
+  const code =
+    error instanceof MediaGenerationError ? error.code : "inference_failed";
+  const message = error instanceof Error ? error.message : "Generation failed";
+  patchJob(job, {
+    phase: "failed",
+    error: { code, message },
+  });
+  throw error instanceof MediaGenerationError
+    ? error
+    : new MediaGenerationError("inference_failed", message, {
         cause: error,
         retryable: true,
       });
-    }
-    if (controller.signal.aborted) {
-      throw new MediaGenerationError("timeout", "The request timed out", {
-        cause: error,
-        retryable: true,
-      });
-    }
-    throw new MediaGenerationError("network", "Could not reach the API", {
-      cause: error,
-      retryable: true,
-    });
-  } finally {
-    clearTimeout(timer);
-    init.signal?.removeEventListener("abort", onAbort);
-  }
 }
 
-async function readApiJson<T>(response: Response): Promise<T> {
-  const text = await response.text();
-  let parsed: T & ApiErrorBody;
+async function cleanupGemini(job: GenerationJob): Promise<void> {
+  if (!job.ticket || !job.geminiFileName) {
+    return;
+  }
+  if ((job.ticketExpiresAt ?? Infinity) <= Date.now()) {
+    return;
+  }
   try {
-    parsed = (text ? JSON.parse(text) : {}) as T & ApiErrorBody;
-  } catch {
-    throw new MediaGenerationError(
-      "inference_failed",
-      "The API returned an invalid response",
-      { status: response.status },
-    );
-  }
-
-  if (!response.ok && response.status !== 202) {
-    const code = parsed.error?.code ?? "inference_failed";
-    throw new MediaGenerationError(
-      code,
-      parsed.error?.message ?? "The API request failed",
-      {
-        status: response.status,
-        retryable: response.status === 429 || response.status >= 500,
-      },
-    );
-  }
-
-  return parsed;
-}
-
-async function createUploadSession(input: {
-  mimeType: string;
-  sizeBytes: number;
-  displayName: string;
-  signal?: AbortSignal;
-}): Promise<UploadSession> {
-  const response = await apiFetch("/api/upload-session", {
-    method: "POST",
-    timeoutMs: 30_000,
-    signal: input.signal,
-    body: JSON.stringify({
-      mimeType: input.mimeType,
-      sizeBytes: input.sizeBytes,
-      displayName: input.displayName,
-    }),
-  });
-  return readApiJson<UploadSession>(response);
-}
-
-function isInterrupted(error: unknown, appState: AppStateStatus): boolean {
-  if (error instanceof MediaGenerationError && error.code === "upload_interrupted") {
-    return true;
-  }
-  const message = error instanceof Error ? error.message : String(error);
-  if (/aborterror|cancelled|canceled/i.test(message)) {
-    return true;
-  }
-  return appState !== "active";
-}
-
-async function uploadDirectToGemini(input: {
-  uri: string;
-  uploadUrl: string;
-  mimeType: string;
-  sizeBytes: number;
-  signal?: AbortSignal;
-  onProgress?: GenerateWithMediaInput["onProgress"];
-}): Promise<GeminiUploadedFile> {
-  let appState: AppStateStatus = AppState.currentState;
-  const subscription = AppState.addEventListener("change", (next) => {
-    appState = next;
-  });
-
-  const file = new File(input.uri);
-  const task = file.createUploadTask(input.uploadUrl, {
-    httpMethod: "POST",
-    uploadType: UploadType.BINARY_CONTENT,
-    sessionType: "background",
-    mimeType: input.mimeType,
-    signal: input.signal,
-    headers: {
-      "Content-Type": input.mimeType,
-      "X-Goog-Upload-Command": "upload, finalize",
-      "X-Goog-Upload-Offset": "0",
-    },
-    onProgress: input.onProgress
-      ? (progress) =>
-          input.onProgress?.({
-            bytesSent: progress.bytesSent,
-            totalBytes: progress.totalBytes > 0 ? progress.totalBytes : input.sizeBytes,
-          })
-      : undefined,
-  });
-
-  writeMarker("in_progress");
-
-  try {
-    const result = await task.uploadAsync();
-    if (result.status < 200 || result.status >= 300) {
-      throw new MediaGenerationError(
-        "upload_failed",
-        "Gemini rejected the media upload",
-        { status: result.status },
-      );
-    }
-
-    let parsed: { file?: { name?: string; uri?: string; mimeType?: string } };
-    try {
-      parsed = JSON.parse(result.body) as typeof parsed;
-    } catch {
-      throw new MediaGenerationError(
-        "upload_failed",
-        "Gemini returned an invalid upload response",
-      );
-    }
-
-    const uploaded = parsed.file;
-    if (!uploaded?.name || !uploaded.uri) {
-      throw new MediaGenerationError(
-        "upload_failed",
-        "Gemini did not return a file reference",
-      );
-    }
-
-    return {
-      name: uploaded.name,
-      uri: uploaded.uri,
-      mimeType: uploaded.mimeType || input.mimeType,
-    };
-  } catch (error) {
-    if (isInterrupted(error, appState) || input.signal?.aborted) {
-      writeMarker("interrupted");
-      throw new MediaGenerationError(
-        "upload_interrupted",
-        "The upload was interrupted and needs to be retried",
-        { cause: error, retryable: true },
-      );
-    }
-    if (error instanceof MediaGenerationError) {
-      throw error;
-    }
-    throw new MediaGenerationError("upload_failed", "The media upload failed", {
-      cause: error,
-    });
-  } finally {
-    subscription.remove();
-    task.release();
-  }
-}
-
-async function infer(input: {
-  ticket: string;
-  fileName: string;
-  fileUri: string;
-  mimeType: string;
-  prompt?: string;
-  signal?: AbortSignal;
-}): Promise<GenerateWithMediaResult> {
-  const maxAttempts = 40;
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const response = await apiFetch("/api/generate", {
+    await apiFetch("/api/cleanup", {
       method: "POST",
-      timeoutMs: 280_000,
-      signal: input.signal,
+      timeoutMs: 20_000,
       body: JSON.stringify({
-        ticket: input.ticket,
-        fileName: input.fileName,
-        fileUri: input.fileUri,
-        mimeType: input.mimeType,
-        prompt: input.prompt,
+        ticket: job.ticket,
+        fileName: job.geminiFileName,
+        mimeType: job.mimeType,
       }),
     });
+  } catch {
+    // Generate result is already safe. Cleanup is best-effort.
+  }
+}
 
-    if (response.status === 202) {
-      await delay(2_000, input.signal);
-      continue;
-    }
+async function infer(
+  job: GenerationJob,
+  signal?: AbortSignal,
+): Promise<GenerateWithMediaResult> {
+  if (!job.ticket || !job.geminiFileName || !job.geminiFileUri) {
+    throw new MediaGenerationError(
+      "inference_failed",
+      "Upload completed without a Gemini file reference",
+    );
+  }
 
-    const payload = await readApiJson<GenerateWithMediaResult>(response);
-    if (!payload.text) {
-      throw new MediaGenerationError(
-        "inference_failed",
-        "Gemini returned an empty response",
+  let current = patchJob(job, { phase: "generating" });
+  current = await ensureTicket(current, signal);
+
+  for (let attempt = 0; attempt < GENERATE_ATTEMPTS; attempt += 1) {
+    throwIfAborted(signal);
+
+    try {
+      const response = await backgroundJsonPost(
+        "/api/generate",
+        {
+          ticket: current.ticket,
+          fileName: current.geminiFileName,
+          fileUri: current.geminiFileUri,
+          mimeType: current.mimeType,
+          prompt: current.prompt,
+        },
+        signal,
       );
+
+      if (response.status === 401) {
+        current = await ensureTicket({ ...current, ticketExpiresAt: 0 }, signal);
+        continue;
+      }
+
+      if (response.status === 202) {
+        await delay(GENERATE_RETRY_MS, signal);
+        continue;
+      }
+
+      const payload = response.json as GenerateWithMediaResult & ApiErrorBody;
+      if (response.status < 200 || response.status >= 300) {
+        const code = payload.error?.code ?? "inference_failed";
+        const retryable =
+          response.status === 408 ||
+          response.status === 429 ||
+          response.status >= 500;
+        const error = new MediaGenerationError(
+          code,
+          payload.error?.message ?? "The API request failed",
+          { status: response.status, retryable },
+        );
+        if (retryable) {
+          await delay(GENERATE_RETRY_MS * Math.min(attempt + 1, 5), signal);
+          continue;
+        }
+        throw error;
+      }
+
+      if (!payload.text) {
+        await delay(GENERATE_RETRY_MS, signal);
+        continue;
+      }
+
+      return { text: payload.text, model: payload.model };
+    } catch (error) {
+      if (isAbortError(error, signal)) {
+        throw cancelledError(error);
+      }
+      const retryable =
+        error instanceof MediaGenerationError ? error.retryable : true;
+      if (!retryable || attempt >= GENERATE_ATTEMPTS - 1) {
+        throw error;
+      }
+      await delay(GENERATE_RETRY_MS * Math.min(attempt + 1, 5), signal);
     }
-    return payload;
   }
 
   throw new MediaGenerationError(
@@ -391,97 +178,278 @@ async function infer(input: {
   );
 }
 
-async function cleanup(input: {
-  ticket: string;
-  fileName: string;
-  mimeType: string;
-}): Promise<void> {
+async function executeJob(
+  job: GenerationJob,
+  options: {
+    recoverExisting: boolean;
+    signal?: AbortSignal;
+    onProgress?: GenerateWithMediaInput["onProgress"];
+  },
+): Promise<GenerateWithMediaResult> {
+  let current = job;
+
   try {
-    await apiFetch("/api/cleanup", {
-      method: "POST",
-      timeoutMs: 20_000,
-      body: JSON.stringify({
-        ticket: input.ticket,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-      }),
+    if (current.phase === "done" && current.result?.text) {
+      return current.result;
+    }
+
+    if (current.phase !== "uploaded" && current.phase !== "generating") {
+      const uploaded = await uploadMediaToGemini({
+        job: current,
+        recoverExisting: options.recoverExisting,
+        signal: options.signal,
+        onProgress: options.onProgress,
+      });
+      current = uploaded.job;
+    } else if (current.geminiFileName && current.geminiFileUri) {
+      options.onProgress?.({
+        bytesSent: current.sizeBytes,
+        totalBytes: current.sizeBytes,
+      });
+    } else {
+      const uploaded = await uploadMediaToGemini({
+        job: current,
+        recoverExisting: true,
+        signal: options.signal,
+        onProgress: options.onProgress,
+      });
+      current = uploaded.job;
+    }
+
+    const result = await infer(current, options.signal);
+    patchJob(current, { phase: "done", result, error: undefined });
+    await cleanupGemini(current);
+    return result;
+  } catch (error) {
+    if (isAbortError(error, options.signal)) {
+      await cleanupGemini(current);
+      clearJob();
+      throw cancelledError(error);
+    }
+
+    const retryable =
+      error instanceof MediaGenerationError ? error.retryable : true;
+    if (!retryable) {
+      await cleanupGemini(current);
+      failJob(current, error);
+    }
+
+    patchJob(current, {
+      error: {
+        code: error instanceof MediaGenerationError ? error.code : "network",
+        message: error instanceof Error ? error.message : "Generation failed",
+      },
     });
-  } catch {
-    // Generate already tries to delete. Cleanup failures must not mask the original error.
+    throw error;
   }
 }
 
-function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(
-        new MediaGenerationError("upload_interrupted", "Request was cancelled", {
-          retryable: true,
-        }),
-      );
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    if (signal?.aborted) {
-      onAbort();
-      return;
+function startRun(
+  job: GenerationJob,
+  options: {
+    recoverExisting: boolean;
+    signal?: AbortSignal;
+    onProgress?: GenerateWithMediaInput["onProgress"];
+  },
+): Promise<GenerateWithMediaResult> {
+  if (runtime?.jobId === job.id) {
+    return runtime.promise;
+  }
+
+  const controller = linkAbort(options.signal);
+  const promise = executeJob(job, {
+    recoverExisting: options.recoverExisting,
+    signal: controller.signal,
+    onProgress: options.onProgress,
+  }).finally(() => {
+    if (runtime?.jobId === job.id) {
+      runtime = null;
     }
-    signal?.addEventListener("abort", onAbort, { once: true });
   });
+  runtime = { jobId: job.id, localUri: job.localUri, promise, controller };
+  return promise;
+}
+
+async function abandonOpenJob(job: GenerationJob): Promise<void> {
+  if (runtime?.jobId === job.id) {
+    runtime.controller.abort();
+    try {
+      await runtime.promise;
+    } catch {
+      // Replaced by a newer request.
+    }
+  }
+  await cleanupGemini(job);
+  clearJob();
+}
+
+/**
+ * Continues a persisted generation. iOS may finish the native upload while
+ * the app is gone; this picks up from Gemini's acknowledged offset.
+ */
+export async function resumePendingGeneration(options?: {
+  signal?: AbortSignal;
+  onProgress?: GenerateWithMediaInput["onProgress"];
+}): Promise<GenerateWithMediaResult | null> {
+  const job = loadJob();
+  if (!job) {
+    return null;
+  }
+
+  if (job.phase === "done" && job.result?.text) {
+    return job.result;
+  }
+
+  if (job.phase === "failed") {
+    clearJob();
+    return null;
+  }
+
+  if (Date.now() - job.createdAt > RUNTIME_JOB_MAX_AGE_MS) {
+    await cleanupGemini(job);
+    clearJob();
+    return null;
+  }
+
+  const source = new File(job.localUri);
+  if (!source.exists) {
+    await cleanupGemini(job);
+    clearJob();
+    return null;
+  }
+
+  if (runtime && runtime.jobId === job.id) {
+    return runtime.promise;
+  }
+
+  return startRun(job, {
+    recoverExisting: true,
+    signal: options?.signal,
+    onProgress: options?.onProgress,
+  });
+}
+
+function sweepTempFiles(): void {
+  try {
+    const items = Paths.cache.list();
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    for (const item of items) {
+      if (!(item instanceof File)) {
+        continue;
+      }
+      if (
+        !item.name.startsWith("basalt-api-") &&
+        !item.name.startsWith("basalt-upload-")
+      ) {
+        continue;
+      }
+      const modified = item.lastModified ?? item.modificationTime ?? 0;
+      if (modified > 0 && modified < cutoff) {
+        item.delete();
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/** Call once from the root layout so a killed upload is resumed on next launch. */
+export function startGenerationRuntime(): () => void {
+  sweepTempFiles();
+  if (!appStateSubscription) {
+    appStateSubscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void resumePendingGeneration();
+      }
+    });
+  }
+  void resumePendingGeneration();
+  return () => {
+    appStateSubscription?.remove();
+    appStateSubscription = null;
+  };
+}
+
+export function getPendingGeneration(): GenerationJob | null {
+  const job = loadJob();
+  if (!job) {
+    return null;
+  }
+  if (isOpenJob(job) || (job.phase === "done" && job.result?.text)) {
+    return job;
+  }
+  return null;
+}
+
+/** True when a previous run died and the local file is no longer resumable. */
+export function consumeInterruptedUpload(): boolean {
+  const job = loadJob();
+  if (!job || !isOpenJob(job)) {
+    return false;
+  }
+  const file = new File(job.localUri);
+  if (file.exists) {
+    return false;
+  }
+  clearJob();
+  return true;
 }
 
 /**
  * Input a local media file; output Gemini's response.
- * Upload-session creation, direct Gemini upload, processing, inference, and cleanup stay inside this helper.
+ * The byte upload uses an iOS background URLSession and survives leaving the app.
  */
 export async function generateWithMedia(
   input: GenerateWithMediaInput,
 ): Promise<GenerateWithMediaResult> {
   const media = resolveMedia(input.file);
-  let uploaded: GeminiUploadedFile | undefined;
-  let ticket: string | undefined;
-  let finished = false;
+  const existing = loadJob();
 
-  try {
-    const session = await createUploadSession({
-      mimeType: media.mimeType,
-      sizeBytes: media.sizeBytes,
-      displayName: media.name,
-      signal: input.signal,
-    });
-    ticket = session.ticket;
+  if (runtime && runtime.localUri === media.uri) {
+    return runtime.promise;
+  }
 
-    uploaded = await uploadDirectToGemini({
-      uri: media.uri,
-      uploadUrl: session.uploadUrl,
-      mimeType: session.mimeType,
-      sizeBytes: session.sizeBytes,
+  if (runtime) {
+    runtime.controller.abort();
+    try {
+      await runtime.promise;
+    } catch {
+      // Replaced by this request.
+    }
+    runtime = null;
+  }
+
+  if (existing && !sameMedia(existing, media.uri) && isOpenJob(existing)) {
+    await abandonOpenJob(existing);
+  }
+
+  if (existing && sameMedia(existing, media.uri) && isOpenJob(existing)) {
+    return startRun(existing, {
+      recoverExisting: true,
       signal: input.signal,
       onProgress: input.onProgress,
     });
-
-    const result = await infer({
-      ticket: session.ticket,
-      fileName: uploaded.name,
-      fileUri: uploaded.uri,
-      mimeType: uploaded.mimeType,
-      prompt: input.prompt,
-      signal: input.signal,
-    });
-
-    finished = true;
-    clearMarker();
-    return result;
-  } finally {
-    if (!finished && uploaded && ticket) {
-      await cleanup({
-        ticket,
-        fileName: uploaded.name,
-        mimeType: uploaded.mimeType,
-      });
-    }
   }
+
+  if (existing?.phase === "done" && existing.result?.text && sameMedia(existing, media.uri)) {
+    const result = existing.result;
+    await cleanupGemini(existing);
+    clearJob();
+    return result;
+  }
+
+  const job = newJob({
+    localUri: media.uri,
+    mimeType: media.mimeType,
+    sizeBytes: media.sizeBytes,
+    displayName: media.name,
+    prompt: input.prompt,
+  });
+  patchJob(job, { phase: "session" });
+
+  return startRun(job, {
+    recoverExisting: false,
+    signal: input.signal,
+    onProgress: input.onProgress,
+  });
 }

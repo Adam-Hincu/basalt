@@ -41,7 +41,7 @@
     "untitled": "Recording"
   },
   "generate": {
-    "uploadInterrupted": "The upload was interrupted. Keep the app open and try again.",
+    "uploadInterrupted": "The upload was cancelled.",
     "uploadFailed": "Couldn't upload the file. Try again.",
     "inferenceFailed": "Couldn't generate a response. Try again.",
     "fileTooLarge": "This file is too large to send.",

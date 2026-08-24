@@ -1,8 +1,9 @@
-import { RecordingProvider } from "@/api";
+import { RecordingProvider, startGenerationRuntime } from "@/api";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
 SplashScreen.setOptions({
@@ -11,6 +12,8 @@ SplashScreen.setOptions({
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+
+  useEffect(() => startGenerationRuntime(), []);
 
   return (
     <ThemeProvider value={navigationTheme(colorScheme)}>
