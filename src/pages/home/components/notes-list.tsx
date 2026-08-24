@@ -20,6 +20,10 @@ import { useCallback, useMemo } from "react";
 
 import { useVisibleListWindow } from "../hooks/use-visible-list-window";
 import { HomeListItem } from "./list-item";
+import {
+  listLayoutAnimationModifier,
+  useListLayoutEpoch,
+} from "./list-transition";
 
 type SectionHeaderProps = {
   label: string;
@@ -66,6 +70,7 @@ export function HomeNotesList({
     () => visibleItems.filter((note) => !note.pinned),
     [visibleItems],
   );
+  const layoutEpoch = useListLayoutEpoch(visibleItems);
 
   const openNote = useCallback(
     (id: string) => {
@@ -102,27 +107,43 @@ export function HomeNotesList({
     />
   ) : null;
 
+  const layoutAnimation = listLayoutAnimationModifier(layoutEpoch);
+
   return (
-    <List modifiers={[listStyle("insetGrouped"), refreshable(onRefresh)]}>
+    <List
+      modifiers={[
+        listStyle("insetGrouped"),
+        refreshable(onRefresh),
+        layoutAnimation,
+      ]}
+    >
       {pinned.length > 0 ? (
         <Section
+          key="pinned"
           header={
             <SectionHeader label={t("home.pinned")} systemName="pin.fill" />
           }
+          modifiers={[layoutAnimation]}
         >
-          {pinned.map(renderNote)}
+          <List.ForEach modifiers={[layoutAnimation]}>
+            {pinned.map(renderNote)}
+          </List.ForEach>
           {rest.length === 0 ? loadingMore : null}
         </Section>
       ) : null}
       {rest.length > 0 || pinned.length === 0 ? (
         <Section
+          key="notes"
           header={
             pinned.length > 0 ? (
               <SectionHeader label={t("home.notes")} systemName="note.text" />
             ) : undefined
           }
+          modifiers={[layoutAnimation]}
         >
-          {rest.map(renderNote)}
+          <List.ForEach modifiers={[layoutAnimation]}>
+            {rest.map(renderNote)}
+          </List.ForEach>
           {loadingMore}
         </Section>
       ) : null}

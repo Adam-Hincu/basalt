@@ -418,17 +418,22 @@ export function useMicrophoneRecording(
   const deleteRecording = useCallback(
     async (id: string) => {
       const target = recordings.find((recording) => recording.id === id);
-      await cancelGenerationForNote(id);
-      removeRecordingFile(id);
+      applyNotes(notes.filter((note) => note.id !== id));
 
-      if (target != null && savedUri === target.uri) {
-        setSavedUri(null);
-        setSavedDurationMillis(0);
+      try {
+        await cancelGenerationForNote(id);
+        removeRecordingFile(id);
+
+        if (target != null && savedUri === target.uri) {
+          setSavedUri(null);
+          setSavedDurationMillis(0);
+        }
+      } catch (error) {
+        console.warn("[recording] Failed to delete note", error);
+        await refreshRecordings();
       }
-
-      await refreshRecordings();
     },
-    [recordings, refreshRecordings, savedUri],
+    [applyNotes, notes, recordings, refreshRecordings, savedUri],
   );
 
   const renameRecording = useCallback(

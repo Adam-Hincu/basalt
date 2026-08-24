@@ -43,16 +43,18 @@ export const HomeListItem = memo(function HomeListItem({
   onDelete,
 }: HomeListItemProps) {
   const { t } = useTranslation();
-  const modifiers = [
-    tag(note.id),
-    frame({ maxWidth: Infinity, alignment: "leading" as const }),
-    contentShape(shapes.rectangle()),
-    onTapGesture(() => onPress(note.id)),
-  ];
 
   return (
-    <SwipeActions>
-      <HStack spacing={space.md} alignment="center" modifiers={modifiers}>
+    <SwipeActions modifiers={[tag(note.id)]}>
+      <HStack
+        spacing={space.md}
+        alignment="center"
+        modifiers={[
+          frame({ maxWidth: Infinity, alignment: "leading" as const }),
+          contentShape(shapes.rectangle()),
+          onTapGesture(() => onPress(note.id)),
+        ]}
+      >
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>
         <VStack alignment="leading" spacing={space.xxs}>
           <Text modifiers={[fontStyle("body"), fg.primary]}>
