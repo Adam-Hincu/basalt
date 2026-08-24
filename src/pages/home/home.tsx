@@ -1,4 +1,3 @@
-import { useRecording } from "@/api";
 import { RecordButton } from "@/components/record-button";
 import { hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
@@ -12,7 +11,6 @@ import { HomeToolbar } from "./components/toolbar";
 
 export function Home() {
   const { t } = useTranslation();
-  const { start } = useRecording();
   const router = useRouter();
   const [showNote, setShowNote] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -45,11 +43,7 @@ export function Home() {
                 ) : null}
               </List>
               <Overlay.Content>
-                <RecordButton
-                  onPress={() => {
-                    void start();
-                  }}
-                />
+                <RecordButton />
               </Overlay.Content>
             </Overlay>
           </Alert.Trigger>

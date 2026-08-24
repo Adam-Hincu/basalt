@@ -21,19 +21,17 @@ export const recordButtonOuter = space.xxxl * 2 + space.lg;
 const inset = space.xs + space.xxs;
 const inner = recordButtonOuter - inset * 2;
 
-export type RecordButtonProps = CommonViewModifierProps & {
-  onPress: () => void;
-};
+export type RecordButtonProps = CommonViewModifierProps;
 
 /**
  * Large camera shutter — liquid glass orb with a red disc inside.
  */
-export function RecordButton({ onPress, modifiers }: RecordButtonProps) {
+export function RecordButton({ modifiers }: RecordButtonProps) {
   const { t } = useTranslation();
 
   return (
     <Button
-      onPress={onPress}
+      onPress={() => {}}
       modifiers={[
         buttonStyle("plain"),
         buttonBorder.circle,
