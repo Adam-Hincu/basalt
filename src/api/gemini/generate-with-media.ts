@@ -1,6 +1,9 @@
 import { File, Paths } from "expo-file-system";
 import { AppState } from "react-native";
 
+import { loadNote } from "@/api/audio/recordings";
+
+import { applyGenerationResultToNote } from "./apply-to-note";
 import {
   apiFetch,
   backgroundJsonPost,
@@ -10,6 +13,12 @@ import {
   throwIfAborted,
 } from "./client";
 import { MediaGenerationError } from "./errors";
+import {
+  enqueueNoteGenerationRequest,
+  peekQueuedNoteGeneration,
+  removeQueuedGenerationsForNote,
+  shiftQueuedNoteGeneration,
+} from "./generation-queue";
 import {
   clearJob,
   isOpenJob,
@@ -69,6 +78,119 @@ function failJob(job: GenerationJob, error: unknown): never {
         cause: error,
         retryable: true,
       });
+}
+
+function noteStillNeedsGeneration(noteId: string): boolean {
+  const note = loadNote(noteId);
+  if (!note) {
+    return false;
+  }
+  return !note.title?.trim() || !note.markdown?.trim();
+}
+
+async function finalizeJob(
+  job: GenerationJob,
+  result: GenerateWithMediaResult,
+): Promise<void> {
+  let current = job;
+
+  if (current.noteId && !current.appliedToNote) {
+    try {
+      applyGenerationResultToNote(current.noteId, result);
+      current = patchJob(current, { appliedToNote: true });
+    } catch (error) {
+      console.warn("[note-generation] Failed to write note sidecar", current.noteId, error);
+      return;
+    }
+  }
+
+  await cleanupGemini(current);
+  clearJob();
+  drainNoteGenerationQueue();
+}
+
+function drainNoteGenerationQueue(): void {
+  const active = loadJob();
+  if (active && active.phase !== "done" && active.phase !== "failed") {
+    return;
+  }
+  if (runtime) {
+    return;
+  }
+
+  while (true) {
+    const next = peekQueuedNoteGeneration();
+    if (!next) {
+      return;
+    }
+
+    shiftQueuedNoteGeneration();
+
+    if (!noteStillNeedsGeneration(next.noteId)) {
+      continue;
+    }
+
+    if (!next.userInitiated) {
+      continue;
+    }
+
+    void generateWithMedia({
+      noteId: next.noteId,
+      userInitiated: next.userInitiated,
+      file: {
+        uri: next.localUri,
+        mimeType: next.mimeType,
+        sizeBytes: next.sizeBytes,
+        name: next.displayName,
+      },
+      prompt: next.prompt,
+    }).catch((error) => {
+      console.warn(
+        "[note-generation] Queued analysis failed",
+        next.noteId,
+        error,
+      );
+    });
+    return;
+  }
+}
+
+function jobMatchesNote(job: GenerationJob, noteId: string): boolean {
+  if (job.noteId === noteId) {
+    return true;
+  }
+
+  const note = loadNote(noteId);
+  if (!note?.audio) {
+    return false;
+  }
+  return sameMedia(job, note.audio);
+}
+
+/** Stops background work and drops queue state for a deleted note. */
+export async function cancelGenerationForNote(noteId: string): Promise<void> {
+  removeQueuedGenerationsForNote(noteId);
+
+  const job = loadJob();
+  if (!job || !jobMatchesNote(job, noteId)) {
+    return;
+  }
+
+  if (runtime?.jobId === job.id) {
+    runtime.controller.abort();
+    try {
+      await runtime.promise;
+    } catch {
+      // Cancelled or replaced.
+    }
+    return;
+  }
+
+  if (isOpenJob(job)) {
+    await cleanupGemini(job);
+  }
+  clearJob();
+  drainNoteGenerationQueue();
 }
 
 async function cleanupGemini(job: GenerationJob): Promise<void> {
@@ -152,12 +274,16 @@ async function infer(
         throw error;
       }
 
-      if (!payload.text) {
+      if (!payload.title?.trim() || !payload.markdown?.trim()) {
         await delay(GENERATE_RETRY_MS, signal);
         continue;
       }
 
-      return { text: payload.text, model: payload.model };
+      return {
+        title: payload.title.trim(),
+        markdown: payload.markdown.trim(),
+        model: payload.model,
+      };
     } catch (error) {
       if (isAbortError(error, signal)) {
         throw cancelledError(error);
@@ -189,7 +315,7 @@ async function executeJob(
   let current = job;
 
   try {
-    if (current.phase === "done" && current.result?.text) {
+    if (current.phase === "done" && current.result?.markdown) {
       return current.result;
     }
 
@@ -217,13 +343,14 @@ async function executeJob(
     }
 
     const result = await infer(current, options.signal);
-    patchJob(current, { phase: "done", result, error: undefined });
-    await cleanupGemini(current);
+    current = patchJob(current, { phase: "done", result, error: undefined });
+    await finalizeJob(current, result);
     return result;
   } catch (error) {
     if (isAbortError(error, options.signal)) {
       await cleanupGemini(current);
       clearJob();
+      drainNoteGenerationQueue();
       throw cancelledError(error);
     }
 
@@ -265,6 +392,7 @@ function startRun(
     if (runtime?.jobId === job.id) {
       runtime = null;
     }
+    drainNoteGenerationQueue();
   });
   runtime = { jobId: job.id, localUri: job.localUri, promise, controller };
   return promise;
@@ -293,21 +421,38 @@ export async function resumePendingGeneration(options?: {
 }): Promise<GenerateWithMediaResult | null> {
   const job = loadJob();
   if (!job) {
+    drainNoteGenerationQueue();
     return null;
   }
 
-  if (job.phase === "done" && job.result?.text) {
+  if (job.phase === "done" && job.result?.markdown) {
+    if (!job.appliedToNote) {
+      await finalizeJob(job, job.result);
+    } else {
+      await cleanupGemini(job);
+      clearJob();
+      drainNoteGenerationQueue();
+    }
     return job.result;
   }
 
   if (job.phase === "failed") {
     clearJob();
+    drainNoteGenerationQueue();
+    return null;
+  }
+
+  if (!job.userInitiated) {
+    await cleanupGemini(job);
+    clearJob();
+    drainNoteGenerationQueue();
     return null;
   }
 
   if (Date.now() - job.createdAt > RUNTIME_JOB_MAX_AGE_MS) {
     await cleanupGemini(job);
     clearJob();
+    drainNoteGenerationQueue();
     return null;
   }
 
@@ -315,6 +460,7 @@ export async function resumePendingGeneration(options?: {
   if (!source.exists) {
     await cleanupGemini(job);
     clearJob();
+    drainNoteGenerationQueue();
     return null;
   }
 
@@ -359,15 +505,29 @@ export function startGenerationRuntime(): () => void {
   if (!appStateSubscription) {
     appStateSubscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
-        void resumePendingGeneration();
+        void resumeGenerationPipeline().catch((error) => {
+          console.warn("[note-generation] Failed to resume on foreground", error);
+        });
       }
     });
   }
-  void resumePendingGeneration();
   return () => {
     appStateSubscription?.remove();
     appStateSubscription = null;
   };
+}
+
+/** Resumes persisted work, then processes any queued note generations. */
+export function resumeGenerationPipeline(): Promise<void> {
+  return resumePendingGeneration()
+    .catch((error) => {
+      console.warn("[note-generation] Failed to resume pending generation", error);
+      return null;
+    })
+    .then(() => undefined)
+    .finally(() => {
+      drainNoteGenerationQueue();
+    });
 }
 
 export function getPendingGeneration(): GenerationJob | null {
@@ -375,7 +535,10 @@ export function getPendingGeneration(): GenerationJob | null {
   if (!job) {
     return null;
   }
-  if (isOpenJob(job) || (job.phase === "done" && job.result?.text)) {
+  if (isOpenJob(job)) {
+    return job;
+  }
+  if (job.phase === "done" && job.result?.markdown && !job.appliedToNote) {
     return job;
   }
   return null;
@@ -409,7 +572,26 @@ export async function generateWithMedia(
     return runtime.promise;
   }
 
-  if (runtime) {
+  if (runtime && runtime.localUri !== media.uri) {
+    const activeJob = loadJob();
+    const deferForOtherNote =
+      input.noteId != null &&
+      activeJob?.noteId != null &&
+      activeJob.noteId !== input.noteId;
+
+    if (deferForOtherNote && input.noteId) {
+      enqueueNoteGenerationRequest({
+        noteId: input.noteId,
+        localUri: media.uri,
+        mimeType: media.mimeType,
+        sizeBytes: media.sizeBytes,
+        displayName: media.name,
+        prompt: input.prompt,
+        userInitiated: input.userInitiated,
+      });
+      return runtime.promise;
+    }
+
     runtime.controller.abort();
     try {
       await runtime.promise;
@@ -417,24 +599,63 @@ export async function generateWithMedia(
       // Replaced by this request.
     }
     runtime = null;
+  } else if (runtime) {
+    runtime = null;
   }
 
   if (existing && !sameMedia(existing, media.uri) && isOpenJob(existing)) {
+    if (
+      input.noteId &&
+      existing.noteId &&
+      input.noteId !== existing.noteId
+    ) {
+      enqueueNoteGenerationRequest({
+        noteId: input.noteId,
+        localUri: media.uri,
+        mimeType: media.mimeType,
+        sizeBytes: media.sizeBytes,
+        displayName: media.name,
+        prompt: input.prompt,
+        userInitiated: input.userInitiated,
+      });
+      return startRun(existing, {
+        recoverExisting: true,
+        signal: input.signal,
+        onProgress: input.onProgress,
+      });
+    }
     await abandonOpenJob(existing);
   }
 
   if (existing && sameMedia(existing, media.uri) && isOpenJob(existing)) {
-    return startRun(existing, {
-      recoverExisting: true,
-      signal: input.signal,
-      onProgress: input.onProgress,
-    });
+    if (input.noteId && !existing.noteId) {
+      patchJob(existing, { noteId: input.noteId });
+    }
+    return startRun(
+      input.noteId && !existing.noteId
+        ? { ...existing, noteId: input.noteId }
+        : existing,
+      {
+        recoverExisting: true,
+        signal: input.signal,
+        onProgress: input.onProgress,
+      },
+    );
   }
 
-  if (existing?.phase === "done" && existing.result?.text && sameMedia(existing, media.uri)) {
+  if (
+    existing?.phase === "done" &&
+    existing.result?.markdown &&
+    sameMedia(existing, media.uri)
+  ) {
     const result = existing.result;
-    await cleanupGemini(existing);
-    clearJob();
+    if (!existing.appliedToNote) {
+      await finalizeJob(existing, result);
+    } else {
+      await cleanupGemini(existing);
+      clearJob();
+      drainNoteGenerationQueue();
+    }
     return result;
   }
 
@@ -444,6 +665,8 @@ export async function generateWithMedia(
     sizeBytes: media.sizeBytes,
     displayName: media.name,
     prompt: input.prompt,
+    noteId: input.noteId,
+    userInitiated: input.userInitiated,
   });
   patchJob(job, { phase: "session" });
 

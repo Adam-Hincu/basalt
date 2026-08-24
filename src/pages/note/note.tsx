@@ -1,6 +1,5 @@
 import { Markdown } from "@/components/markdown";
 import {
-    capsule,
     color,
     fg,
     fontStyle,
@@ -10,21 +9,19 @@ import {
     stackTitle,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, HStack, Host, Image, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
+import { Host, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
 import {
-    accessibilityLabel,
-    buttonStyle,
-    contentShape,
     foregroundStyle,
     frame,
-    glassEffect,
     scrollDisabled,
     textSelection,
 } from "@expo/ui/swift-ui/modifiers";
-import { Color, Stack, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { NotePlayer } from "./components/player";
+import { SummarizeButton } from "./components/summarize-button";
 import { NoteToolbar } from "./components/toolbar";
+import { useNoteSummarize } from "./hooks/use-note-summarize";
 import { noteAudioUri } from "./notes";
 import { noteTitle, type Note as NoteModel } from "./types";
 
@@ -33,8 +30,8 @@ export type NoteProps = {
 };
 
 export function Note({ note }: NoteProps) {
-  const { t } = useTranslation();
   const [scrubbing, setScrubbing] = useState(false);
+  const { summarize, isPending, canSummarize } = useNoteSummarize(note);
   const markdown = note.markdown?.trim() || null;
   const audioUri = noteAudioUri(note);
 
@@ -70,46 +67,8 @@ export function Note({ note }: NoteProps) {
                   foregroundStyle({ type: "color", color: color.separator }),
                 ]}
               />
-            ) : audioUri ? (
-              <Button
-                modifiers={[
-                  buttonStyle("plain"),
-                  frame({ maxWidth: Infinity }),
-                  contentShape(capsule),
-                  accessibilityLabel(t("note.summarize")),
-                ]}
-              >
-                <HStack
-                  spacing={space.sm}
-                  alignment="center"
-                  modifiers={[
-                    frame({ maxWidth: Infinity }),
-                    pad.y("md"),
-                    glassEffect({
-                      glass: {
-                        variant: "regular",
-                        interactive: true,
-                        tint: color.tint,
-                      },
-                      shape: "capsule",
-                    }),
-                  ]}
-                >
-                  <Image
-                    systemName="sparkles"
-                    color={Color.ios.white}
-                    modifiers={[fontStyle("headline")]}
-                  />
-                  <Text
-                    modifiers={[
-                      fontStyle("headline"),
-                      foregroundStyle({ type: "color", color: Color.ios.white }),
-                    ]}
-                  >
-                    {t("note.summarize")}
-                  </Text>
-                </HStack>
-              </Button>
+            ) : canSummarize ? (
+              <SummarizeButton onPress={summarize} pending={isPending} />
             ) : null}
             {markdown ? <Markdown source={markdown} embedded /> : null}
           </VStack>

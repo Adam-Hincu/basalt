@@ -1,4 +1,5 @@
 export { RecordingProvider, useRecording } from "./recording-context";
+export { subscribeNoteCatalog } from "./note-catalog-events";
 export {
     deleteRecording,
     hasEnoughRecordingDiskSpace,

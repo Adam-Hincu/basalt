@@ -32,6 +32,10 @@ export type GenerationJob = {
   mimeType: string;
   sizeBytes: number;
   displayName: string;
+  /** Recording note id whose sidecar receives title/markdown. */
+  noteId?: string;
+  /** Set when the user explicitly tapped Summarize. */
+  userInitiated?: boolean;
   prompt?: string;
   uploadUrl?: string;
   ticket?: string;
@@ -40,6 +44,8 @@ export type GenerationJob = {
   geminiFileUri?: string;
   bytesSent?: number;
   result?: GenerateWithMediaResult;
+  /** True once title/markdown have been written to the note sidecar. */
+  appliedToNote?: boolean;
   error?: { code: string; message: string };
 };
 
@@ -50,7 +56,12 @@ export function createJobId(): string {
 export function newJob(
   input: Pick<
     GenerationJob,
-    "localUri" | "mimeType" | "sizeBytes" | "displayName" | "prompt"
+    | "localUri"
+    | "mimeType"
+    | "sizeBytes"
+    | "displayName"
+    | "prompt"
+    | "noteId"
   >,
 ): GenerationJob {
   const now = Date.now();

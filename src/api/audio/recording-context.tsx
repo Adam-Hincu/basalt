@@ -6,6 +6,8 @@ import {
     type ReactNode,
 } from "react";
 
+import { subscribeNoteCatalog } from "./note-catalog-events";
+
 import { RECORDING_STOP_TARGET } from "./live-activity";
 import type { MicrophoneRecording } from "./types";
 import { useMicrophoneRecording } from "./use-microphone-recording";
@@ -14,6 +16,12 @@ const RecordingContext = createContext<MicrophoneRecording | null>(null);
 
 export function RecordingProvider({ children }: { children: ReactNode }) {
   const recording = useMicrophoneRecording();
+
+  useEffect(() => {
+    return subscribeNoteCatalog(() => {
+      void recording.refreshRecordings();
+    });
+  }, [recording.refreshRecordings]);
 
   useEffect(() => {
     const subscription = addUserInteractionListener((event) => {

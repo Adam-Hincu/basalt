@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 
 import { useTranslation } from "@/i18n";
 
+import { cancelGenerationForNote } from "@/api/gemini/generate-with-media";
 import {
     dismissRecordingLiveActivities,
     ensureRecordingLiveActivity,
@@ -14,6 +15,7 @@ import {
     recoverIdleLiveActivities,
 } from "./live-activity";
 import { meteringToLevel } from "./metering";
+import type { NoteSummary } from "./note-meta";
 import { defaultRecordingOptions } from "./options";
 import {
     configureAudioForPlayback,
@@ -35,7 +37,6 @@ import type {
     RecordingFailure,
     SavedRecording,
 } from "./types";
-import type { NoteSummary } from "./note-meta";
 
 export function useMicrophoneRecording(
   options: RecordingOptions = defaultRecordingOptions,
@@ -375,6 +376,7 @@ export function useMicrophoneRecording(
   const deleteRecording = useCallback(
     async (id: string) => {
       const target = recordings.find((recording) => recording.id === id);
+      await cancelGenerationForNote(id);
       removeRecordingFile(id);
 
       if (target != null && savedUri === target.uri) {

@@ -22,13 +22,18 @@ export type MediaInput = {
 
 export type GenerateWithMediaInput = {
   file: string | MediaInput;
+  /** Note id that should receive title/markdown when generation completes. */
+  noteId?: string;
   /** Optional extra user message. The system prompt always lives on the Vercel API. */
   prompt?: string;
+  /** When true, the job may resume after the app restarts. */
+  userInitiated?: boolean;
   signal?: AbortSignal;
   onProgress?: (progress: { bytesSent: number; totalBytes: number }) => void;
 };
 
 export type GenerateWithMediaResult = {
-  text: string;
+  title: string;
+  markdown: string;
   model: string;
 };
