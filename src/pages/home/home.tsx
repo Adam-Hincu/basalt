@@ -3,10 +3,20 @@ import { EmptyState } from "@/components/empty-state";
 import { RecordSheet } from "@/components/record/sheet";
 import { hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Alert, Button, Host, List, Overlay, Section, Text } from "@expo/ui/swift-ui";
+import {
+    Alert,
+    Button,
+    Host,
+    List,
+    ScrollView,
+    Section,
+    Text,
+    ZStack,
+} from "@expo/ui/swift-ui";
 import { listStyle, refreshable } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import { HomeListItem } from "./components/list-item";
 import { HomeToolbar } from "./components/toolbar";
 
@@ -25,9 +35,53 @@ export function Home() {
     return unsubscribe;
   }, [navigation, refreshRecordings]);
 
+  const listModifiers = [
+    listStyle("insetGrouped"),
+    refreshable(refreshRecordings),
+  ] as const;
+
   return (
     <>
-      <Host style={hostStyle.screen}>
+      {/*
+        Keep the scroll view on the first-child path from the screen root so
+        UIKit large-title and pull-to-refresh stay linked (Expo Router / HIG).
+      */}
+      <View collapsable={false} style={hostStyle.screen}>
+        <Host style={hostStyle.screen} useViewportSizeMeasurement>
+          <ZStack alignment="bottom">
+            {notes.length === 0 ? (
+              <ScrollView modifiers={[refreshable(refreshRecordings)]}>
+                <EmptyState
+                  embedded
+                  title={t("home.emptyTitle")}
+                  description={t("home.emptyDescription")}
+                  systemImage="waveform"
+                />
+              </ScrollView>
+            ) : (
+              <List modifiers={[...listModifiers]}>
+                <Section>
+                  {notes.map((note) => (
+                    <HomeListItem
+                      key={note.id}
+                      note={note}
+                      onPress={() => {
+                        router.push({
+                          pathname: "/note/[id]",
+                          params: { id: note.id },
+                        });
+                      }}
+                      onDelete={() => setPendingId(note.id)}
+                    />
+                  ))}
+                </Section>
+              </List>
+            )}
+            <RecordSheet />
+          </ZStack>
+        </Host>
+      </View>
+      <Host matchContents>
         <Alert
           title={t("home.deleteConfirm")}
           isPresented={pendingId != null}
@@ -45,41 +99,7 @@ export function Home() {
           }}
         >
           <Alert.Trigger>
-            <Overlay alignment="bottom">
-              {notes.length === 0 ? (
-                <EmptyState
-                  title={t("home.emptyTitle")}
-                  description={t("home.emptyDescription")}
-                  systemImage="waveform"
-                />
-              ) : (
-                <List
-                  modifiers={[
-                    listStyle("insetGrouped"),
-                    refreshable(refreshRecordings),
-                  ]}
-                >
-                  <Section>
-                    {notes.map((note) => (
-                      <HomeListItem
-                        key={note.id}
-                        note={note}
-                        onPress={() => {
-                          router.push({
-                            pathname: "/note/[id]",
-                            params: { id: note.id },
-                          });
-                        }}
-                        onDelete={() => setPendingId(note.id)}
-                      />
-                    ))}
-                  </Section>
-                </List>
-              )}
-              <Overlay.Content>
-                <RecordSheet />
-              </Overlay.Content>
-            </Overlay>
+            <Host matchContents />
           </Alert.Trigger>
           <Alert.Message>
             <Text>{t("home.deleteConfirmMessage")}</Text>

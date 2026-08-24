@@ -1,28 +1,28 @@
 import {
-    color,
-    fg,
-    fontStyle,
-    space,
+  color,
+  fg,
+  fontStyle,
+  space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { noteTitle, type Note } from "@/pages/note/types";
 import {
-    Button,
-    HStack,
-    Image,
-    Spacer,
-    SwipeActions,
-    Text,
-    VStack,
+  Button,
+  HStack,
+  Image,
+  Spacer,
+  SwipeActions,
+  Text,
+  VStack,
 } from "@expo/ui/swift-ui";
 import {
-    contentShape,
-    frame,
-    labelStyle,
-    onTapGesture,
-    shapes,
-    tag,
-    tint,
+  contentShape,
+  frame,
+  labelStyle,
+  onTapGesture,
+  shapes,
+  tag,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type HomeListItemProps = {
