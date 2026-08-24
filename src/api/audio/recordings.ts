@@ -1,8 +1,9 @@
 import {
   deleteFile,
   findFile,
-  hasEnoughDiskSpace,
+  hasMinimumFreeDiskSpace,
   listFiles,
+  MIN_FREE_DISK_BYTES,
   moveFile,
   nextNumberedName,
   readJson,
@@ -16,7 +17,10 @@ const AUDIO_EXTENSION = ".m4a";
 const DEFAULT_UNTITLED = "Recording";
 
 /** Minimum free disk space required before starting a recording. */
-export const MIN_RECORDING_FREE_DISK_BYTES = 150 * 1024 * 1024;
+export const MIN_RECORDING_FREE_DISK_BYTES = MIN_FREE_DISK_BYTES;
+
+/** Maximum microphone recording length (75 minutes). */
+export const MAX_RECORDING_DURATION_MILLIS = 75 * 60 * 1000;
 
 type RecordingIndexEntry = {
   name: string;
@@ -125,7 +129,7 @@ async function migrateOrphans(
 }
 
 export function hasEnoughRecordingDiskSpace(): boolean {
-  return hasEnoughDiskSpace(MIN_RECORDING_FREE_DISK_BYTES);
+  return hasMinimumFreeDiskSpace();
 }
 
 /**

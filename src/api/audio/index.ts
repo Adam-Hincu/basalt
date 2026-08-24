@@ -3,6 +3,7 @@ export {
   deleteRecording,
   hasEnoughRecordingDiskSpace,
   listRecordings,
+  MAX_RECORDING_DURATION_MILLIS,
   MIN_RECORDING_FREE_DISK_BYTES,
   nextRecordingName,
   persistRecording,

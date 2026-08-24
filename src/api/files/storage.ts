@@ -1,5 +1,8 @@
 import { Paths } from "expo-file-system";
 
+/** Minimum free disk space required for storage-sensitive operations. */
+export const MIN_FREE_DISK_BYTES = 200 * 1024 * 1024;
+
 /** Free disk space available to the app, in bytes. */
 export function availableDiskSpace(): number {
   return Paths.availableDiskSpace;
@@ -22,4 +25,9 @@ export function hasEnoughDiskSpace(minBytes: number): boolean {
   }
 
   return available >= minBytes;
+}
+
+/** Whether at least {@link MIN_FREE_DISK_BYTES} of free space is available. */
+export function hasMinimumFreeDiskSpace(): boolean {
+  return hasEnoughDiskSpace(MIN_FREE_DISK_BYTES);
 }

@@ -24,6 +24,7 @@ import {
   deleteRecording as removeRecordingFile,
   hasEnoughRecordingDiskSpace,
   listRecordings,
+  MAX_RECORDING_DURATION_MILLIS,
   nextRecordingName,
   persistRecording,
   renameRecording as renameRecordingFile,
@@ -114,9 +115,18 @@ export function useMicrophoneRecording(
     }
 
     const syncDuration = () => {
-      if (recordingStartedAt.current != null) {
-        setDurationMillis(Date.now() - recordingStartedAt.current);
+      if (recordingStartedAt.current == null) {
+        return;
       }
+
+      const elapsed = Date.now() - recordingStartedAt.current;
+      if (elapsed >= MAX_RECORDING_DURATION_MILLIS) {
+        setDurationMillis(MAX_RECORDING_DURATION_MILLIS);
+        void stopRef.current();
+        return;
+      }
+
+      setDurationMillis(elapsed);
     };
 
     syncDuration();
@@ -239,10 +249,12 @@ export function useMicrophoneRecording(
       }
 
       const uri = recorder.uri;
-      const elapsed =
+      const elapsed = Math.min(
+        MAX_RECORDING_DURATION_MILLIS,
         recordingStartedAt.current != null
           ? Date.now() - recordingStartedAt.current
-          : durationMillis;
+          : durationMillis,
+      );
 
       isRecordingRef.current = false;
       setIsRecording(false);

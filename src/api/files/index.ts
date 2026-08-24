@@ -24,6 +24,8 @@ export {
 export {
   availableDiskSpace,
   hasEnoughDiskSpace,
+  hasMinimumFreeDiskSpace,
+  MIN_FREE_DISK_BYTES,
   totalDiskSpace,
 } from "./storage";
 export { formatFileSize, resolveFileSize } from "./size";
