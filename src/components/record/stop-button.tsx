@@ -2,7 +2,7 @@ import { buttonBorder, color, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
   Button,
-  Circle,
+  RoundedRectangle,
   ZStack,
   type CommonViewModifierProps,
 } from "@expo/ui/swift-ui";
@@ -15,29 +15,31 @@ import {
   glassEffect,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { recordButtonOuter } from "./record-button";
 
-/** Home-screen shutter. Built from the 8-pt grid. */
-export const recordButtonOuter = space.xxxl * 2 + space.lg;
-const inset = space.xs + space.xxs;
-const inner = recordButtonOuter - inset * 2;
+/** Smaller than the record disc; roundness is 1/4 of the side (Live Activity too). */
+const stopGlyph = space.xxxl + space.sm;
+const stopGlyphRadius = stopGlyph / 4;
 
-export type RecordButtonProps = CommonViewModifierProps;
+export type StopButtonProps = CommonViewModifierProps & {
+  onPress: () => void;
+};
 
 /**
- * Large camera shutter — liquid glass orb with a red disc inside.
+ * Recording stop shutter — same chrome as RecordButton, rounded-square glyph.
  */
-export function RecordButton({ modifiers }: RecordButtonProps) {
+export function StopButton({ onPress, modifiers }: StopButtonProps) {
   const { t } = useTranslation();
 
   return (
     <Button
-      onPress={() => {}}
+      onPress={onPress}
       modifiers={[
         buttonStyle("plain"),
         buttonBorder.circle,
         frame({ width: recordButtonOuter, height: recordButtonOuter }),
         contentShape(shapes.circle()),
-        accessibilityLabel(t("home.record")),
+        accessibilityLabel(t("record.stop")),
         ...(modifiers ?? []),
       ]}
     >
@@ -50,9 +52,10 @@ export function RecordButton({ modifiers }: RecordButtonProps) {
           }),
         ]}
       >
-        <Circle
+        <RoundedRectangle
+          cornerRadius={stopGlyphRadius}
           modifiers={[
-            frame({ width: inner, height: inner }),
+            frame({ width: stopGlyph, height: stopGlyph }),
             foregroundStyle(color.destructive),
           ]}
         />

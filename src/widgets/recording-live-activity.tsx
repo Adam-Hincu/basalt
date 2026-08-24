@@ -68,7 +68,7 @@ function RecordingLiveActivityLayout(
   const stopSize = 52;
   const stopRing = 4;
   const stopGlyph = 18;
-  const stopGlyphRadius = 6;
+  const stopGlyphRadius = 4.5;
 
   // Keep the title fairly close to its recording indicator.
   const titleSpacing = 7;

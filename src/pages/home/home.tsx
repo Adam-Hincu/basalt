@@ -1,4 +1,4 @@
-import { RecordButton } from "@/components/record-button";
+import { RecordSheet } from "@/components/record/sheet";
 import { hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { PLACEHOLDER_NOTE_ID, loadNote } from "@/pages/note/notes";
@@ -43,7 +43,7 @@ export function Home() {
                 ) : null}
               </List>
               <Overlay.Content>
-                <RecordButton />
+                <RecordSheet />
               </Overlay.Content>
             </Overlay>
           </Alert.Trigger>
