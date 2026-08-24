@@ -96,9 +96,6 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
           onInteractionChange={(active) => {
             setScrubbing(active);
             onScrubbingChange?.(active);
-            if (active) {
-              setPlaying(false);
-            }
           }}
         />
         <HStack
