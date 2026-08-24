@@ -68,7 +68,7 @@ export function Note({ note }: NoteProps) {
                   foregroundStyle({ type: "color", color: color.separator }),
                 ]}
               />
-            ) : (
+            ) : note.audio ? (
               <Button
                 modifiers={[
                   buttonStyle("plain"),
@@ -108,7 +108,7 @@ export function Note({ note }: NoteProps) {
                   </Text>
                 </HStack>
               </Button>
-            )}
+            ) : null}
             {markdown ? <Markdown source={markdown} embedded /> : null}
           </VStack>
         </ScrollView>
