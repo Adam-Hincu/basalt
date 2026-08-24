@@ -15,6 +15,7 @@ import {
   controlSize,
   frame,
   labelStyle,
+  scaleEffect,
 } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useState } from "react";
 import { ProgressBar } from "./progress-bar";
@@ -23,6 +24,9 @@ import { ProgressBar } from "./progress-bar";
 const DURATION_SEC = 3 * 60 + 24;
 const SKIP_SEC = 10;
 const TICK_MS = 100;
+/** Relative to `extraLarge` glass circle — play slightly up, skips a bit down. */
+const PLAY_SCALE = 1.08;
+const SKIP_SCALE = 0.86;
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
@@ -37,6 +41,12 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
+  const circularButtonModifiers = [
+    buttonStyle("glass"),
+    buttonBorder.circle,
+    controlSize("extraLarge"),
+    labelStyle("iconOnly"),
+  ];
 
   useEffect(() => {
     if (!playing || scrubbing) {
@@ -100,10 +110,8 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
             label={t("note.skipBack")}
             systemImage="gobackward.10"
             modifiers={[
-              buttonStyle("glass"),
-              buttonBorder.circle,
-              controlSize("large"),
-              labelStyle("iconOnly"),
+              ...circularButtonModifiers,
+              scaleEffect(SKIP_SCALE),
             ]}
             onPress={() => {
               setPositionSec((current) => Math.max(0, current - SKIP_SEC));
@@ -113,10 +121,8 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
             label={playing ? t("note.pause") : t("note.play")}
             systemImage={playing ? "pause.fill" : "play.fill"}
             modifiers={[
-              buttonStyle("glass"),
-              buttonBorder.circle,
-              controlSize("extraLarge"),
-              labelStyle("iconOnly"),
+              ...circularButtonModifiers,
+              scaleEffect(PLAY_SCALE),
             ]}
             onPress={() => {
               if (playing) {
@@ -133,10 +139,8 @@ export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
             label={t("note.skipForward")}
             systemImage="goforward.10"
             modifiers={[
-              buttonStyle("glass"),
-              buttonBorder.circle,
-              controlSize("large"),
-              labelStyle("iconOnly"),
+              ...circularButtonModifiers,
+              scaleEffect(SKIP_SCALE),
             ]}
             onPress={() => {
               setPositionSec((current) =>
