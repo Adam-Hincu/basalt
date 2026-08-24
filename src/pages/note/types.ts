@@ -1,16 +1,9 @@
-export type Note = {
-  id: string;
-  emoji: string;
-  title: string | null;
-  date: string;
-  markdown: string | null;
-  "recording-file-name": string;
-  /** Local file URI or remote URL. Null when the note has no recording. */
-  audio: string | null;
-};
+import type { NoteRecord } from "@/api/audio";
+
+export type Note = NoteRecord;
 
 /** Prefer generated title; fall back to the recording file name. */
-export function noteTitle(note: Note): string {
+export function noteTitle(note: Pick<Note, "title" | "recording-file-name">): string {
   const title = note.title?.trim();
   return title || note["recording-file-name"];
 }

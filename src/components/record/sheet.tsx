@@ -2,9 +2,9 @@ import { useRecording } from "@/api/audio";
 import { color, pad, space } from "@/constants/tokens";
 import { BottomSheet, Group, VStack } from "@expo/ui/swift-ui";
 import {
-  frame,
-  presentationBackground,
-  presentationDragIndicator,
+    frame,
+    presentationBackground,
+    presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";

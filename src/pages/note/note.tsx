@@ -25,6 +25,7 @@ import { Color, Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { NotePlayer } from "./components/player";
 import { NoteToolbar } from "./components/toolbar";
+import { noteAudioUri } from "./notes";
 import { noteTitle, type Note as NoteModel } from "./types";
 
 export type NoteProps = {
@@ -35,6 +36,7 @@ export function Note({ note }: NoteProps) {
   const { t } = useTranslation();
   const [scrubbing, setScrubbing] = useState(false);
   const markdown = note.markdown?.trim() || null;
+  const audioUri = noteAudioUri(note);
 
   return (
     <>
@@ -58,8 +60,8 @@ export function Note({ note }: NoteProps) {
                 {note.date}
               </Text>
             </VStack>
-            {note.audio ? (
-              <NotePlayer uri={note.audio} onScrubbingChange={setScrubbing} />
+            {audioUri ? (
+              <NotePlayer uri={audioUri} onScrubbingChange={setScrubbing} />
             ) : null}
             {markdown ? (
               <Rectangle
@@ -68,7 +70,7 @@ export function Note({ note }: NoteProps) {
                   foregroundStyle({ type: "color", color: color.separator }),
                 ]}
               />
-            ) : note.audio ? (
+            ) : audioUri ? (
               <Button
                 modifiers={[
                   buttonStyle("plain"),

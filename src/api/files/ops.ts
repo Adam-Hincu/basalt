@@ -1,10 +1,11 @@
 import { File } from "expo-file-system";
 
-import { listFiles, toStoredFile } from "./list";
+import { toStoredFile } from "./list";
 import {
   ensureDirectory,
   normalizeExtension,
   normalizeRelativePath,
+  resolveDirectory,
 } from "./paths";
 import type { StorageRoot, StoredFile } from "./types";
 
@@ -62,7 +63,7 @@ export function getFile(uri: string, directory = ""): StoredFile | null {
   return toStoredFile(file, directory);
 }
 
-/** Finds a file by name under a storage path. */
+/** Finds a file by name under a storage path without listing the directory. */
 export function findFile(input: {
   root?: StorageRoot;
   path?: string;
@@ -74,11 +75,12 @@ export function findFile(input: {
   }
 
   const relative = normalizeRelativePath(input.path);
-  const match = listFiles({
-    root: input.root,
-    path: relative,
-  }).find((file) => file.name === name);
-  return match ?? null;
+  const file = new File(resolveDirectory(relative, input.root), name);
+  if (!file.exists) {
+    return null;
+  }
+
+  return toStoredFile(file, relative);
 }
 
 /** Deletes a file by URI. No-ops when the file is already gone. */

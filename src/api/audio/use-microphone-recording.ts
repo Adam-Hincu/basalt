@@ -1,6 +1,6 @@
 import {
-  useAudioRecorder,
-  type RecordingOptions,
+    useAudioRecorder,
+    type RecordingOptions,
 } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
@@ -8,33 +8,34 @@ import { AppState } from "react-native";
 import { useTranslation } from "@/i18n";
 
 import {
-  dismissRecordingLiveActivities,
-  ensureRecordingLiveActivity,
-  presentRecordingLiveActivity,
-  recoverIdleLiveActivities,
+    dismissRecordingLiveActivities,
+    ensureRecordingLiveActivity,
+    presentRecordingLiveActivity,
+    recoverIdleLiveActivities,
 } from "./live-activity";
 import { meteringToLevel } from "./metering";
 import { defaultRecordingOptions } from "./options";
 import {
-  configureAudioForPlayback,
-  configureAudioForRecording,
-  getMicrophonePermission,
-  requestMicrophonePermission,
+    configureAudioForPlayback,
+    configureAudioForRecording,
+    getMicrophonePermission,
+    requestMicrophonePermission,
 } from "./permissions";
 import {
-  deleteRecording as removeRecordingFile,
-  hasEnoughRecordingDiskSpace,
-  listRecordings,
-  MAX_RECORDING_DURATION_MILLIS,
-  persistRecording,
-  renameRecording as renameRecordingFile,
+    hasEnoughRecordingDiskSpace,
+    listNotes,
+    MAX_RECORDING_DURATION_MILLIS,
+    persistRecording,
+    deleteRecording as removeRecordingFile,
+    renameRecording as renameRecordingFile,
 } from "./recordings";
 import type {
-  MicrophoneRecording,
-  MicrophoneRecordingStatus,
-  RecordingFailure,
-  SavedRecording,
+    MicrophoneRecording,
+    MicrophoneRecordingStatus,
+    RecordingFailure,
+    SavedRecording,
 } from "./types";
+import type { NoteSummary } from "./note-meta";
 
 export function useMicrophoneRecording(
   options: RecordingOptions = defaultRecordingOptions,
@@ -54,13 +55,25 @@ export function useMicrophoneRecording(
   const [savedDurationMillis, setSavedDurationMillis] = useState(0);
   const [error, setError] = useState<RecordingFailure | null>(null);
   const [recordings, setRecordings] = useState<readonly SavedRecording[]>([]);
+  const [notes, setNotes] = useState<readonly NoteSummary[]>([]);
   const recordingStartedAt = useRef<number | null>(null);
   const isRecordingRef = useRef(false);
   const isBusyRef = useRef(false);
   const stoppingRef = useRef(false);
 
   const refreshRecordings = useCallback(async () => {
-    setRecordings(await listRecordings());
+    const nextNotes = await listNotes();
+    setNotes(nextNotes);
+    setRecordings(
+      nextNotes.map((note) => ({
+        id: note.id,
+        uri: note.audio ?? "",
+        name: note["recording-file-name"],
+        durationMillis: 0,
+        sizeBytes: note.sizeBytes,
+        createdAt: note.createdAt,
+      })),
+    );
   }, []);
 
   useEffect(() => {
@@ -309,7 +322,7 @@ export function useMicrophoneRecording(
           });
           preservedUri = saved.uri;
           setSavedUri(saved.uri);
-          setRecordings(await listRecordings());
+          await refreshRecordings();
         } catch (persistError) {
           console.warn("[recording] Failed to catalog take; keeping file", persistError);
           preservedUri = uri;
@@ -369,17 +382,17 @@ export function useMicrophoneRecording(
         setSavedDurationMillis(0);
       }
 
-      setRecordings(await listRecordings());
+      await refreshRecordings();
     },
-    [recordings, savedUri],
+    [recordings, refreshRecordings, savedUri],
   );
 
   const renameRecording = useCallback(
     async (id: string, name: string) => {
       renameRecordingFile(id, name);
-      setRecordings(await listRecordings());
+      await refreshRecordings();
     },
-    [],
+    [refreshRecordings],
   );
 
   const status = useMemo(
@@ -408,6 +421,7 @@ export function useMicrophoneRecording(
   return {
     status,
     recordings,
+    notes,
     requestPermission,
     start,
     stop,

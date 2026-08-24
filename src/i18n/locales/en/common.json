@@ -8,7 +8,8 @@
     "record": "Record",
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "empty": "Notes you record will appear here."
   },
   "note": {
     "back": "Back",

@@ -1,3 +1,5 @@
+import type { NoteSummary } from "./note-meta";
+
 export type SavedRecording = {
   id: string;
   uri: string;
@@ -45,6 +47,7 @@ export type MicrophoneRecordingControls = {
 export type MicrophoneRecording = {
   status: MicrophoneRecordingStatus;
   recordings: readonly SavedRecording[];
+  notes: readonly NoteSummary[];
 } & MicrophoneRecordingControls;
 
 export type RecordingPlaybackStatus = {

@@ -1,0 +1,161 @@
+import { randomNoteEmoji } from "./note-emojis";
+
+/**
+ * On-disk note schema. Matches `src/pages/home/place-holder.json`.
+ *
+ * `audio` is stored as the sibling filename (`{id}.m4a`) so the link
+ * survives document-directory UUID changes. Callers hydrate it to a
+ * file URI when presenting a note.
+ */
+export type NoteRecord = {
+  id: string;
+  emoji: string;
+  title: string | null;
+  date: string;
+  markdown: string | null;
+  "recording-file-name": string;
+  audio: string | null;
+};
+
+/** List row. Omits markdown so the home catalog stays small. */
+export type NoteSummary = {
+  id: string;
+  emoji: string;
+  title: string | null;
+  date: string;
+  "recording-file-name": string;
+  audio: string | null;
+  createdAt: number;
+  sizeBytes: number;
+};
+
+const NOTE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+};
+
+/** Formats a timestamp like the reference schema (`Aug 21, 2026`). */
+export function formatNoteDate(epochMs: number, locale?: string): string {
+  const tag = locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
+  return new Intl.DateTimeFormat(tag, NOTE_DATE_FORMAT).format(
+    new Date(epochMs),
+  );
+}
+
+export function createNoteRecord(input: {
+  id: string;
+  createdAt: number;
+  recordingFileName: string;
+  audioFileName: string | null;
+}): NoteRecord {
+  return {
+    id: input.id,
+    emoji: randomNoteEmoji(),
+    title: null,
+    date: formatNoteDate(input.createdAt),
+    markdown: null,
+    "recording-file-name": input.recordingFileName,
+    audio: input.audioFileName,
+  };
+}
+
+function nullableString(value: unknown): string | null | undefined {
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  return undefined;
+}
+
+/**
+ * Reads a note JSON object. Filename stem always wins for `id` and `audio`
+ * so a sidecar can never point at a different take.
+ */
+export function parseNoteRecord(
+  value: unknown,
+  linked: {
+    id: string;
+    audioFileName: string | null;
+    recordingFileName: string;
+    createdAt: number;
+  },
+): { record: NoteRecord; repaired: boolean } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {
+      record: createNoteRecord({
+        id: linked.id,
+        createdAt: linked.createdAt,
+        recordingFileName: linked.recordingFileName,
+        audioFileName: linked.audioFileName,
+      }),
+      repaired: true,
+    };
+  }
+
+  const raw = value as Record<string, unknown>;
+  const title = nullableString(raw.title);
+  const markdown = nullableString(raw.markdown);
+  const audio = nullableString(raw.audio);
+  const emoji = typeof raw.emoji === "string" && raw.emoji ? raw.emoji : null;
+  const date = typeof raw.date === "string" && raw.date ? raw.date : null;
+  const recordingFileName =
+    typeof raw["recording-file-name"] === "string" &&
+    raw["recording-file-name"].trim()
+      ? raw["recording-file-name"].trim()
+      : null;
+  const rawId = typeof raw.id === "string" ? raw.id.trim() : "";
+
+  const record: NoteRecord = {
+    id: linked.id,
+    emoji: emoji ?? randomNoteEmoji(),
+    title: title === undefined ? null : title,
+    date: date ?? formatNoteDate(linked.createdAt),
+    markdown: markdown === undefined ? null : markdown,
+    "recording-file-name": recordingFileName ?? linked.recordingFileName,
+    audio: linked.audioFileName,
+  };
+
+  const repaired =
+    rawId !== linked.id ||
+    audio !== linked.audioFileName ||
+    emoji == null ||
+    date == null ||
+    recordingFileName == null ||
+    title === undefined ||
+    markdown === undefined;
+
+  return { record, repaired };
+}
+
+export function toNoteSummary(
+  record: NoteRecord,
+  linked: {
+    audioUri: string | null;
+    createdAt: number;
+    sizeBytes: number;
+  },
+): NoteSummary {
+  return {
+    id: record.id,
+    emoji: record.emoji,
+    title: record.title,
+    date: record.date,
+    "recording-file-name": record["recording-file-name"],
+    audio: linked.audioUri,
+    createdAt: linked.createdAt,
+    sizeBytes: linked.sizeBytes,
+  };
+}
+
+export function toNoteRecord(
+  record: NoteRecord,
+  audioUri: string | null,
+): NoteRecord {
+  return {
+    ...record,
+    audio: audioUri,
+  };
+}

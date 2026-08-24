@@ -21,10 +21,11 @@ import {
     labelStyle,
     onTapGesture,
     shapes,
+    tag,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type HomeListItemProps = {
-  note: Note;
+  note: Pick<Note, "id" | "emoji" | "title" | "date" | "recording-file-name">;
   onPress: () => void;
   onDelete: () => void;
 };
@@ -38,6 +39,7 @@ export function HomeListItem({ note, onPress, onDelete }: HomeListItemProps) {
         spacing={space.md}
         alignment="center"
         modifiers={[
+          tag(note.id),
           frame({ maxWidth: Infinity, alignment: "leading" }),
           contentShape(shapes.rectangle()),
           onTapGesture(onPress),

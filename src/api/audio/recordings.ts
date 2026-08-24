@@ -1,5 +1,8 @@
+import { File } from "expo-file-system";
+
 import {
   deleteFile,
+  fileIdFromName,
   findFile,
   hasMinimumFreeDiskSpace,
   listFiles,
@@ -8,11 +11,21 @@ import {
   readJson,
   writeJson,
 } from "../files";
+import type { StoredFile } from "../files";
+import {
+  createNoteRecord,
+  parseNoteRecord,
+  toNoteRecord,
+  toNoteSummary,
+  type NoteRecord,
+  type NoteSummary,
+} from "./note-meta";
 import type { SavedRecording } from "./types";
 
 const RECORDINGS_DIR = "recordings";
-const INDEX_NAME = "index.json";
+const LEGACY_INDEX_NAME = "index.json";
 const AUDIO_EXTENSION = ".m4a";
+const META_EXTENSION = ".json";
 const AUTO_RECORDING_PREFIX = "recording";
 const AUTO_RECORDING_PAD = 3;
 const AUTO_RECORDING_PATTERN = /^recording-(\d+)$/i;
@@ -31,78 +44,114 @@ type RecordingIndexEntry = {
 
 type RecordingIndex = Record<string, RecordingIndexEntry>;
 
-function readIndex(): RecordingIndex {
-  const parsed = readJson<unknown>(
-    { path: RECORDINGS_DIR, name: INDEX_NAME },
-    {},
-  );
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return {};
-  }
-  return parsed as RecordingIndex;
+type NotePair = {
+  id: string;
+  audio: StoredFile | null;
+  meta: StoredFile | null;
+};
+
+function audioFileName(id: string): string {
+  return `${id}${AUDIO_EXTENSION}`;
 }
 
-function writeIndex(index: RecordingIndex): void {
-  writeJson({ path: RECORDINGS_DIR, name: INDEX_NAME }, index);
+function metaFileName(id: string): string {
+  return `${id}${META_EXTENSION}`;
 }
 
-function recordingIdFromName(name: string): string {
-  return name.replace(/\.m4a$/i, "");
+function stemFromFile(file: StoredFile): string {
+  return fileIdFromName(file.name, file.extension);
 }
 
 function recordingNumberFromName(name: string): number | null {
-  const match = AUTO_RECORDING_PATTERN.exec(recordingIdFromName(name).trim());
+  const match = AUTO_RECORDING_PATTERN.exec(name.trim());
   if (!match) {
     return null;
   }
   return Number(match[1]);
 }
 
-function formatRecordingName(index: number): string {
+function formatRecordingId(index: number): string {
   return `${AUTO_RECORDING_PREFIX}-${String(index).padStart(AUTO_RECORDING_PAD, "0")}`;
 }
 
-function nextRecordingStem(existingNames: readonly string[]): string {
+function formatRecordingLabel(id: string): string {
+  const number = recordingNumberFromName(id);
+  if (number == null) {
+    return id;
+  }
+  return `Recording-${String(number).padStart(AUTO_RECORDING_PAD, "0")}`;
+}
+
+function nextRecordingStem(existingIds: readonly string[]): string {
   let max = 0;
-  for (const name of existingNames) {
-    const number = recordingNumberFromName(name);
+  for (const id of existingIds) {
+    const number = recordingNumberFromName(id);
     if (number != null) {
       max = Math.max(max, number);
     }
   }
-  return formatRecordingName(max + 1);
+  return formatRecordingId(max + 1);
 }
 
-function collectRecordingLabels(index: RecordingIndex): string[] {
-  const labels: string[] = [];
-  for (const [id, entry] of Object.entries(index)) {
-    labels.push(id, entry.name);
-  }
-  for (const file of listFiles({
+function findRecordingFile(id: string, extension: string): StoredFile | null {
+  return findFile({
     path: RECORDINGS_DIR,
-    extensions: [AUDIO_EXTENSION],
-  })) {
-    labels.push(recordingIdFromName(file.name));
-  }
-  return labels;
+    name: `${id}${extension}`,
+  });
 }
 
-function allocateRecordingId(index: RecordingIndex, extraNames: readonly string[] = []): string {
-  const existing = [...collectRecordingLabels(index), ...extraNames];
-  const taken = new Set(
-    existing.map((name) => recordingIdFromName(name).trim().toLowerCase()),
+function recordingTaken(id: string): boolean {
+  return (
+    findRecordingFile(id, AUDIO_EXTENSION) != null ||
+    findRecordingFile(id, META_EXTENSION) != null
   );
+}
+
+function collectPairs(): NotePair[] {
+  const pairs = new Map<string, NotePair>();
+
+  const take = (id: string): NotePair => {
+    let pair = pairs.get(id);
+    if (!pair) {
+      pair = { id, audio: null, meta: null };
+      pairs.set(id, pair);
+    }
+    return pair;
+  };
+
+  for (const file of listFiles({ path: RECORDINGS_DIR })) {
+    if (file.name === LEGACY_INDEX_NAME) {
+      continue;
+    }
+
+    const id = stemFromFile(file);
+    if (!id) {
+      continue;
+    }
+
+    if (file.extension === AUDIO_EXTENSION) {
+      take(id).audio = file;
+      continue;
+    }
+
+    if (file.extension === META_EXTENSION) {
+      take(id).meta = file;
+    }
+  }
+
+  return [...pairs.values()];
+}
+
+function allocateRecordingId(extraIds: readonly string[] = []): string {
+  const existing = [
+    ...collectPairs().map((pair) => pair.id),
+    ...extraIds,
+  ];
+  const taken = new Set(existing.map((id) => id.trim().toLowerCase()));
   let id = nextRecordingStem(existing);
-  while (
-    taken.has(id.toLowerCase()) ||
-    id in index ||
-    findFile({
-      path: RECORDINGS_DIR,
-      name: `${id}${AUDIO_EXTENSION}`,
-    }) != null
-  ) {
+  while (taken.has(id.toLowerCase()) || recordingTaken(id)) {
     const number = recordingNumberFromName(id) ?? 0;
-    id = formatRecordingName(number + 1);
+    id = formatRecordingId(number + 1);
   }
   return id;
 }
@@ -123,60 +172,125 @@ function requireDisplayName(name: string): string {
   return trimmed;
 }
 
-function fallbackEntry(
-  createdAt: number | null,
-  name: string,
-): RecordingIndexEntry {
+function writeNoteFile(record: NoteRecord): void {
+  writeJson({ path: RECORDINGS_DIR, name: metaFileName(record.id) }, record);
+}
+
+function createdAtForPair(pair: NotePair, fallback: number): number {
+  return pair.audio?.createdAt ?? pair.meta?.createdAt ?? fallback;
+}
+
+function linkedAudioName(pair: NotePair): string | null {
+  return pair.audio ? audioFileName(pair.id) : null;
+}
+
+async function readPairRecord(
+  pair: NotePair,
+): Promise<{ record: NoteRecord; createdAt: number }> {
+  const createdAt = createdAtForPair(pair, Date.now());
+  const linked = {
+    id: pair.id,
+    audioFileName: linkedAudioName(pair),
+    recordingFileName: formatRecordingLabel(pair.id),
+    createdAt,
+  };
+
+  let parsed: unknown = null;
+  if (pair.meta) {
+    try {
+      parsed = await new File(pair.meta.uri).json();
+    } catch {
+      parsed = null;
+    }
+  }
+
+  const { record, repaired } = parseNoteRecord(parsed, linked);
+  if (!pair.meta || repaired) {
+    writeNoteFile(record);
+  }
+
+  return { record, createdAt };
+}
+
+function toSavedRecording(summary: NoteSummary): SavedRecording {
   return {
-    name,
+    id: summary.id,
+    uri: summary.audio ?? "",
+    name: summary["recording-file-name"],
     durationMillis: 0,
-    createdAt: createdAt ?? Date.now(),
+    sizeBytes: summary.sizeBytes,
+    createdAt: summary.createdAt,
   };
 }
 
-function toSavedRecording(
-  file: {
-    uri: string;
-    name: string;
-    sizeBytes: number;
-    createdAt: number | null;
-  },
-  id: string,
-  entry: RecordingIndexEntry,
-): SavedRecording {
-  return {
-    id,
-    uri: file.uri,
-    name: entry.name,
-    durationMillis: Math.max(0, entry.durationMillis),
-    sizeBytes: Math.max(0, file.sizeBytes),
-    createdAt: entry.createdAt,
-  };
+function hydrateSummary(
+  pair: NotePair,
+  record: NoteRecord,
+  createdAt: number,
+): NoteSummary {
+  return toNoteSummary(record, {
+    audioUri: pair.audio?.uri ?? null,
+    createdAt,
+    sizeBytes: pair.audio?.sizeBytes ?? 0,
+  });
 }
 
-async function migrateOrphans(
-  index: RecordingIndex,
-): Promise<{ index: RecordingIndex; changed: boolean }> {
-  const next = { ...index };
-  const claimed = [...collectRecordingLabels(next)];
-  let changed = false;
+function migrateLegacyIndex(): void {
+  const indexFile = findFile({
+    path: RECORDINGS_DIR,
+    name: LEGACY_INDEX_NAME,
+  });
+  if (indexFile == null) {
+    return;
+  }
+
+  const index = readJson<RecordingIndex>(
+    { path: RECORDINGS_DIR, name: LEGACY_INDEX_NAME },
+    {},
+  );
+
+  for (const [id, entry] of Object.entries(index)) {
+    if (!id.trim() || findRecordingFile(id, META_EXTENSION) != null) {
+      continue;
+    }
+
+    const audio = findRecordingFile(id, AUDIO_EXTENSION);
+    writeNoteFile(
+      createNoteRecord({
+        id,
+        createdAt: entry.createdAt,
+        recordingFileName: entry.name?.trim() || formatRecordingLabel(id),
+        audioFileName: audio ? audioFileName(id) : null,
+      }),
+    );
+  }
+
+  deleteFile(indexFile.uri);
+}
+
+async function migrateOrphans(): Promise<void> {
+  const claimed = collectPairs().map((pair) => pair.id);
 
   for (const orphan of listFiles({ extensions: [AUDIO_EXTENSION] })) {
     try {
-      const id = allocateRecordingId(next, claimed);
+      const id = allocateRecordingId(claimed);
       const moved = await moveFile(orphan.uri, {
         path: RECORDINGS_DIR,
-        name: `${id}${AUDIO_EXTENSION}`,
+        name: audioFileName(id),
       });
       claimed.push(id);
-      next[id] = fallbackEntry(moved.createdAt, id);
-      changed = true;
+      writeNoteFile(
+        createNoteRecord({
+          id,
+          createdAt: moved.createdAt ?? Date.now(),
+          recordingFileName: formatRecordingLabel(id),
+          audioFileName: audioFileName(id),
+        }),
+      );
     } catch (error) {
       console.warn("[recordings] Failed to migrate orphan take", orphan.uri, error);
     }
   }
-
-  return { index: next, changed };
 }
 
 export function hasEnoughRecordingDiskSpace(): boolean {
@@ -184,60 +298,80 @@ export function hasEnoughRecordingDiskSpace(): boolean {
 }
 
 /**
- * Lists saved microphone recordings, newest first.
+ * Lists saved notes, newest first.
  *
- * Moves leftover `.m4a` files from the document root into the library
- * so takes captured before this catalog existed still appear.
- * Also drops catalog entries whose files are gone.
+ * Enumerates `recordings/` once (Expo `Directory.list()`), then reads only
+ * the JSON sidecars with `File.json()`. Audio bytes are never loaded.
+ * Markdown is parsed then dropped so the home list stays a small projection.
  */
+export async function listNotes(): Promise<NoteSummary[]> {
+  await migrateOrphans();
+  migrateLegacyIndex();
+
+  const pairs = collectPairs();
+  const notes = (
+    await Promise.all(
+      pairs.map(async (pair) => {
+        try {
+          const { record, createdAt } = await readPairRecord(pair);
+          return hydrateSummary(pair, record, createdAt);
+        } catch (error) {
+          console.warn("[recordings] Failed to read note", pair.id, error);
+          return null;
+        }
+      }),
+    )
+  ).filter((note): note is NoteSummary => note != null);
+
+  notes.sort((a, b) => b.createdAt - a.createdAt);
+  return notes;
+}
+
+/** Lists saved microphone recordings, newest first. */
 export async function listRecordings(): Promise<SavedRecording[]> {
-  let index = readIndex();
-  const migrated = await migrateOrphans(index);
-  if (migrated.changed) {
-    index = migrated.index;
-    writeIndex(index);
+  const notes = await listNotes();
+  return notes.map(toSavedRecording);
+}
+
+/**
+ * Opens one note by id. Looks up `{id}.json` / `{id}.m4a` directly instead
+ * of scanning the library.
+ */
+export function loadNote(id: string | undefined): NoteRecord | undefined {
+  if (!id?.trim()) {
+    return undefined;
   }
 
-  const recordings: SavedRecording[] = [];
-  let dirty = migrated.changed;
-  const named = [
-    ...Object.keys(index),
-    ...Object.values(index).map((entry) => entry.name),
-  ];
-  const seenIds = new Set<string>();
-
-  for (const file of listFiles({
-    path: RECORDINGS_DIR,
-    extensions: [AUDIO_EXTENSION],
-  })) {
-    const id = recordingIdFromName(file.name);
-    seenIds.add(id);
-
-    let entry = index[id];
-    if (!entry) {
-      const name = recordingNumberFromName(id) != null ? id : nextRecordingStem(named);
-      named.push(id, name);
-      entry = fallbackEntry(file.createdAt, name);
-      index[id] = entry;
-      dirty = true;
-    }
-
-    recordings.push(toSavedRecording(file, id, entry));
+  const recordingId = requireRecordingId(id);
+  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
+  const meta = findRecordingFile(recordingId, META_EXTENSION);
+  if (audio == null && meta == null) {
+    return undefined;
   }
 
-  for (const id of Object.keys(index)) {
-    if (!seenIds.has(id)) {
-      delete index[id];
-      dirty = true;
-    }
+  const pair: NotePair = { id: recordingId, audio, meta };
+  const createdAt = createdAtForPair(pair, Date.now());
+  const linked = {
+    id: recordingId,
+    audioFileName: linkedAudioName(pair),
+    recordingFileName: formatRecordingLabel(recordingId),
+    createdAt,
+  };
+
+  let parsed: unknown = null;
+  if (meta) {
+    parsed = readJson<unknown>(
+      { path: RECORDINGS_DIR, name: metaFileName(recordingId) },
+      null,
+    );
   }
 
-  if (dirty) {
-    writeIndex(index);
+  const { record, repaired } = parseNoteRecord(parsed, linked);
+  if (!meta || repaired) {
+    writeNoteFile(record);
   }
 
-  recordings.sort((a, b) => b.createdAt - a.createdAt);
-  return recordings;
+  return toNoteRecord(record, audio?.uri ?? null);
 }
 
 /** Persists a finished take into the recordings library and returns its catalog entry. */
@@ -251,83 +385,102 @@ export async function persistRecording(input: {
     throw new Error("Recording source is missing");
   }
 
-  const durationMillis = Number.isFinite(input.durationMillis)
-    ? Math.max(0, input.durationMillis)
-    : 0;
-
-  const index = readIndex();
-  const id = allocateRecordingId(index);
-  const name = input.name?.trim() ? requireDisplayName(input.name) : id;
+  const id = allocateRecordingId();
   const file = await moveFile(input.sourceUri, {
     path: RECORDINGS_DIR,
-    name: `${id}${AUDIO_EXTENSION}`,
+    name: audioFileName(id),
   });
+  const createdAt = input.createdAt ?? file.createdAt ?? Date.now();
+  const record = createNoteRecord({
+    id,
+    createdAt,
+    recordingFileName: input.name?.trim()
+      ? requireDisplayName(input.name)
+      : formatRecordingLabel(id),
+    audioFileName: audioFileName(id),
+  });
+  writeNoteFile(record);
 
-  const entry: RecordingIndexEntry = {
-    name,
-    durationMillis,
-    createdAt: input.createdAt ?? Date.now(),
-  };
-
-  index[id] = entry;
-  writeIndex(index);
-
-  return toSavedRecording(file, id, entry);
+  return toSavedRecording(
+    toNoteSummary(record, {
+      audioUri: file.uri,
+      createdAt,
+      sizeBytes: file.sizeBytes,
+    }),
+  );
 }
 
-/** Deletes a saved recording file and removes it from the catalog. */
+/** Updates title, markdown, or emoji without touching the linked audio file. */
+export function updateNote(
+  id: string,
+  patch: Partial<Pick<NoteRecord, "title" | "markdown" | "emoji">>,
+): NoteRecord {
+  const current = loadNote(id);
+  if (!current) {
+    throw new Error("Note is missing");
+  }
+
+  const recordingId = requireRecordingId(id);
+  const onDisk: NoteRecord = {
+    ...current,
+    ...patch,
+    id: recordingId,
+    audio: findRecordingFile(recordingId, AUDIO_EXTENSION)
+      ? audioFileName(recordingId)
+      : null,
+  };
+  writeNoteFile(onDisk);
+  return toNoteRecord(
+    onDisk,
+    findRecordingFile(recordingId, AUDIO_EXTENSION)?.uri ?? null,
+  );
+}
+
+/** Deletes a saved recording and its sidecar together. */
 export function deleteRecording(id: string): void {
   const recordingId = requireRecordingId(id);
-  const file = findFile({
-    path: RECORDINGS_DIR,
-    name: `${recordingId}${AUDIO_EXTENSION}`,
-  });
-  if (file != null) {
-    deleteFile(file.uri);
-  }
+  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
+  const meta = findRecordingFile(recordingId, META_EXTENSION);
 
-  const index = readIndex();
-  if (!(recordingId in index)) {
-    return;
+  if (audio != null) {
+    deleteFile(audio.uri);
   }
-
-  delete index[recordingId];
-  writeIndex(index);
+  if (meta != null) {
+    deleteFile(meta.uri);
+  }
 }
 
 /** Sets a custom display name for a saved recording. */
 export function renameRecording(id: string, name: string): SavedRecording {
   const recordingId = requireRecordingId(id);
   const trimmed = requireDisplayName(name);
-
-  const file = findFile({
-    path: RECORDINGS_DIR,
-    name: `${recordingId}${AUDIO_EXTENSION}`,
-  });
-  if (file == null) {
-    throw new Error("Recording file is missing");
-  }
-
-  const index = readIndex();
-  const entry = index[recordingId];
-  if (!entry) {
+  const current = loadNote(recordingId);
+  if (!current) {
     throw new Error("Recording is not in the catalog");
   }
 
-  const next: RecordingIndexEntry = {
-    ...entry,
-    name: trimmed,
+  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
+  const onDisk: NoteRecord = {
+    ...current,
+    id: recordingId,
+    "recording-file-name": trimmed,
+    audio: audio ? audioFileName(recordingId) : null,
   };
-  index[recordingId] = next;
-  writeIndex(index);
+  writeNoteFile(onDisk);
 
-  return toSavedRecording(file, recordingId, next);
+  return toSavedRecording(
+    toNoteSummary(onDisk, {
+      audioUri: audio?.uri ?? null,
+      createdAt: audio?.createdAt ?? Date.now(),
+      sizeBytes: audio?.sizeBytes ?? 0,
+    }),
+  );
 }
 
 export function nextRecordingName(
   recordings: readonly Pick<SavedRecording, "id" | "name">[],
 ): string {
-  return nextRecordingStem(
-    recordings.flatMap((recording) => [recording.id, recording.name]),
+  return formatRecordingLabel(
+    nextRecordingStem(recordings.flatMap((recording) => [recording.id, recording.name])),
   );
 }

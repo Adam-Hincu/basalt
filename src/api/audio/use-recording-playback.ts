@@ -1,24 +1,32 @@
-import { useAudioPlayer } from "expo-audio";
-import { useCallback, useRef } from "react";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { configureAudioForPlayback } from "./permissions";
 import type { RecordingPlayback } from "./types";
 
+const PLAYBACK_OPTIONS = { updateInterval: 100 } as const;
+
+function isAtEnd(currentTime: number, duration: number): boolean {
+  return duration > 0 && currentTime >= duration - 0.05;
+}
+
 export function useRecordingPlayback(source: string | null): RecordingPlayback {
-  const player = useAudioPlayer(null);
-  const loadedSource = useRef<string | null>(null);
-
-  const ensureLoaded = useCallback(
-    (uri: string) => {
-      if (loadedSource.current === uri) {
-        return;
-      }
-
-      player.replace(uri);
-      loadedSource.current = uri;
-    },
-    [player],
+  const audioSource = useMemo(
+    () => (source ? { uri: source } : null),
+    [source],
   );
+  const player = useAudioPlayer(audioSource, PLAYBACK_OPTIONS);
+  const status = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    if (!source) {
+      return;
+    }
+
+    void configureAudioForPlayback().catch((error) => {
+      console.warn("[recording] Failed to prepare playback audio mode", error);
+    });
+  }, [source]);
 
   const play = useCallback(
     (uri?: string) => {
@@ -30,10 +38,10 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
       void (async () => {
         try {
           await configureAudioForPlayback();
-
-          const switched = loadedSource.current !== target;
-          ensureLoaded(target);
-          if (uri != null || switched) {
+          if (uri != null && uri !== source) {
+            player.replace({ uri });
+          }
+          if (isAtEnd(player.currentTime, player.duration)) {
             await player.seekTo(0);
           }
           player.play();
@@ -42,7 +50,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
         }
       })();
     },
-    [ensureLoaded, player, source],
+    [player, source],
   );
 
   const pause = useCallback(() => {
@@ -57,28 +65,27 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     void (async () => {
       try {
         await configureAudioForPlayback();
-        ensureLoaded(source);
         await player.seekTo(0);
         player.play();
       } catch (replayError) {
         console.error("[recording] Failed to replay take", replayError);
       }
     })();
-  }, [ensureLoaded, player, source]);
+  }, [player, source]);
 
   const seek = useCallback(
     (seconds: number) => {
-      void player.seekTo(seconds);
+      void player.seekTo(Math.max(0, seconds));
     },
     [player],
   );
 
   return {
     status: {
-      playing: player.playing,
-      currentTime: player.currentTime,
-      duration: player.duration,
-      isLoaded: loadedSource.current === source,
+      playing: status.playing,
+      currentTime: status.currentTime,
+      duration: status.duration,
+      isLoaded: status.isLoaded,
     },
     isReady: source != null,
     play,

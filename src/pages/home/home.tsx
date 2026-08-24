@@ -1,46 +1,71 @@
+import { useRecording } from "@/api/audio";
 import { RecordSheet } from "@/components/record/sheet";
-import { hostStyle, stackTitle } from "@/constants/tokens";
+import { fg, fontStyle, hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { PLACEHOLDER_NOTE_ID, loadNote } from "@/pages/note/notes";
-import { Alert, Button, Host, List, Overlay, Section } from "@expo/ui/swift-ui";
-import { listStyle } from "@expo/ui/swift-ui/modifiers";
-import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { Alert, Button, Host, List, Overlay, Section, Text } from "@expo/ui/swift-ui";
+import { listStyle, refreshable } from "@expo/ui/swift-ui/modifiers";
+import { Stack, useNavigation, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { HomeListItem } from "./components/list-item";
 import { HomeToolbar } from "./components/toolbar";
 
 export function Home() {
   const { t } = useTranslation();
   const router = useRouter();
-  const [showNote, setShowNote] = useState(true);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const note = loadNote(PLACEHOLDER_NOTE_ID);
+  const navigation = useNavigation();
+  const { notes, deleteRecording, refreshRecordings } = useRecording();
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("focus", () => {
+      void refreshRecordings();
+    });
+    return unsubscribe;
+  }, [navigation, refreshRecordings]);
 
   return (
     <>
       <Host style={hostStyle.screen}>
         <Alert
           title={t("home.deleteConfirm")}
-          isPresented={confirmDelete}
-          onIsPresentedChange={setConfirmDelete}
+          isPresented={pendingId != null}
+          onIsPresentedChange={(presented) => {
+            if (!presented) {
+              setPendingId(null);
+            }
+          }}
         >
           <Alert.Trigger>
             <Overlay alignment="bottom">
-              <List modifiers={[listStyle("insetGrouped")]}>
-                {showNote && note ? (
+              <List
+                modifiers={[
+                  listStyle("insetGrouped"),
+                  refreshable(refreshRecordings),
+                ]}
+              >
+                {notes.length === 0 ? (
                   <Section>
-                    <HomeListItem
-                      note={note}
-                      onPress={() => {
-                        router.push({
-                          pathname: "/note/[id]",
-                          params: { id: note.id },
-                        });
-                      }}
-                      onDelete={() => setConfirmDelete(true)}
-                    />
+                    <Text modifiers={[fontStyle("body"), fg.secondary]}>
+                      {t("home.empty")}
+                    </Text>
                   </Section>
-                ) : null}
+                ) : (
+                  <Section>
+                    {notes.map((note) => (
+                      <HomeListItem
+                        key={note.id}
+                        note={note}
+                        onPress={() => {
+                          router.push({
+                            pathname: "/note/[id]",
+                            params: { id: note.id },
+                          });
+                        }}
+                        onDelete={() => setPendingId(note.id)}
+                      />
+                    ))}
+                  </Section>
+                )}
               </List>
               <Overlay.Content>
                 <RecordSheet />
@@ -52,8 +77,11 @@ export function Home() {
               label={t("home.delete")}
               role="destructive"
               onPress={() => {
-                setConfirmDelete(false);
-                setShowNote(false);
+                const id = pendingId;
+                setPendingId(null);
+                if (id) {
+                  void deleteRecording(id);
+                }
               }}
             />
             <Button label={t("home.cancel")} role="cancel" />
