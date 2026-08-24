@@ -42,6 +42,12 @@ export function RecordSheet() {
     void start();
   }, [isPresented, start, status.isBusy, status.isRecording]);
 
+  const dismissSheet = () => {
+    dismissAfterStop.current = true;
+    setHasRecorded(false);
+    setIsPresented(false);
+  };
+
   useEffect(() => {
     if (status.isRecording) {
       setHasRecorded(true);
@@ -52,8 +58,7 @@ export function RecordSheet() {
       return;
     }
 
-    setHasRecorded(false);
-    setIsPresented(false);
+    dismissSheet();
   }, [hasRecorded, isPresented, status.isBusy, status.isRecording]);
 
   useEffect(() => {
@@ -68,7 +73,7 @@ export function RecordSheet() {
     }
 
     if (status.permission === "denied" || status.error != null) {
-      setIsPresented(false);
+      dismissSheet();
     }
   }, [
     isPresented,
@@ -125,9 +130,8 @@ export function RecordSheet() {
               }
 
               void (async () => {
+                dismissSheet();
                 const uri = await stop();
-                dismissAfterStop.current = true;
-                setIsPresented(false);
                 if (uri != null) {
                   void Haptics.notificationAsync(
                     Haptics.NotificationFeedbackType.Success,
