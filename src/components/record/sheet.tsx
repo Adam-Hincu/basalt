@@ -6,6 +6,7 @@ import {
   presentationBackground,
   presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
+import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { RecordButton } from "./record-button";
 import { StopButton } from "./stop-button";
@@ -19,21 +20,29 @@ import { Waveform } from "./waveform";
 export function RecordSheet() {
   const { status, start, stop } = useRecording();
   const [isPresented, setIsPresented] = useState(false);
-  const hadRecording = useRef(false);
+  const [hasRecorded, setHasRecorded] = useState(false);
+  const dismissAfterStop = useRef(false);
+  const isSaving = status.isBusy && hasRecorded;
 
   useEffect(() => {
     if (status.isRecording) {
-      hadRecording.current = true;
+      setHasRecorded(true);
       return;
     }
 
-    if (!hadRecording.current || !isPresented || status.isBusy) {
+    if (!hasRecorded || !isPresented || status.isBusy) {
       return;
     }
 
-    hadRecording.current = false;
+    setHasRecorded(false);
     setIsPresented(false);
-  }, [isPresented, status.isBusy, status.isRecording]);
+  }, [hasRecorded, isPresented, status.isBusy, status.isRecording]);
+
+  useEffect(() => {
+    if (!isPresented) {
+      setHasRecorded(false);
+    }
+  }, [isPresented]);
 
   useEffect(() => {
     if (!isPresented || status.isBusy || status.isRecording) {
@@ -56,18 +65,27 @@ export function RecordSheet() {
       isPresented={isPresented}
       onIsPresentedChange={(presented) => {
         setIsPresented(presented);
-        if (!presented) {
-          void stop();
+        if (!presented && !dismissAfterStop.current) {
+          void (async () => {
+            const uri = await stop();
+            if (uri != null) {
+              void Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
+            }
+          })();
         }
+        dismissAfterStop.current = false;
       }}
       fitToContents
       anchor={
         <RecordButton
           onPress={() => {
-            if (status.isBusy) {
+            if (status.isBusy || status.isRecording) {
               return;
             }
 
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setIsPresented(true);
             void start();
           }}
@@ -82,14 +100,27 @@ export function RecordSheet() {
       >
         <VStack
           alignment="center"
-          spacing={space.lg}
-          modifiers={[pad.y("lg"), pad.x("lg"), frame({ maxWidth: Infinity })]}
+          spacing={space.xxxl}
+          modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
         >
           <Waveform />
           <StopButton
+            saving={isSaving}
             onPress={() => {
-              setIsPresented(false);
-              void stop();
+              if (status.isBusy || isSaving) {
+                return;
+              }
+
+              void (async () => {
+                const uri = await stop();
+                dismissAfterStop.current = true;
+                setIsPresented(false);
+                if (uri != null) {
+                  void Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                }
+              })();
             }}
           />
         </VStack>

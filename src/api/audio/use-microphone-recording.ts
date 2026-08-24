@@ -49,6 +49,7 @@ export function useMicrophoneRecording(
   const [isRecording, setIsRecording] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [savedUri, setSavedUri] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const [durationMillis, setDurationMillis] = useState(0);
   const [savedDurationMillis, setSavedDurationMillis] = useState(0);
   const [error, setError] = useState<RecordingFailure | null>(null);
@@ -109,16 +110,18 @@ export function useMicrophoneRecording(
   }, [recorder]);
 
   useEffect(() => {
-    if (!isRecording || recordingStartedAt.current == null) {
+    if (!isRecording || startedAt == null) {
       return;
     }
 
     const syncDuration = () => {
-      if (recordingStartedAt.current == null) {
-        return;
-      }
+      const wall = Date.now() - startedAt;
+      const native = recorder.getStatus().durationMillis;
+      const elapsed = Math.min(
+        MAX_RECORDING_DURATION_MILLIS,
+        Math.max(wall, Number.isFinite(native) ? native : 0),
+      );
 
-      const elapsed = Date.now() - recordingStartedAt.current;
       if (elapsed >= MAX_RECORDING_DURATION_MILLIS) {
         setDurationMillis(MAX_RECORDING_DURATION_MILLIS);
         void stopRef.current();
@@ -131,7 +134,7 @@ export function useMicrophoneRecording(
     syncDuration();
     void ensureRecordingLiveActivity();
 
-    const durationId = setInterval(syncDuration, 250);
+    const durationId = setInterval(syncDuration, 100);
     const ensureId = setInterval(() => {
       void ensureRecordingLiveActivity();
     }, 1000);
@@ -147,7 +150,7 @@ export function useMicrophoneRecording(
       clearInterval(ensureId);
       appStateSubscription.remove();
     };
-  }, [isRecording]);
+  }, [isRecording, recorder, startedAt]);
 
   const requestPermission = useCallback(async () => {
     const granted = await requestMicrophonePermission();
@@ -156,7 +159,7 @@ export function useMicrophoneRecording(
   }, []);
 
   const start = useCallback(async () => {
-    if (isBusyRef.current || isRecordingRef.current || recorder.isRecording) {
+    if (isBusyRef.current || isRecordingRef.current) {
       return;
     }
 
@@ -167,6 +170,7 @@ export function useMicrophoneRecording(
       if (permission !== "granted") {
         const granted = await requestPermission();
         if (!granted) {
+          setError("start");
           return;
         }
       }
@@ -183,6 +187,15 @@ export function useMicrophoneRecording(
         throw new Error("Recording can only be started while the app is active");
       }
 
+      // Clear a stuck native session so prepare/record can run again.
+      if (recorder.isRecording || recorder.getStatus().isRecording) {
+        try {
+          await recorder.stop();
+        } catch (resetError) {
+          console.warn("[recording] Failed to reset stuck recorder", resetError);
+        }
+      }
+
       await configureAudioForRecording();
       await recorder.prepareToRecordAsync({
         ...options,
@@ -190,19 +203,30 @@ export function useMicrophoneRecording(
       });
       recorder.record();
 
-      if (!recorder.isRecording) {
+      let ready =
+        recorder.isRecording || recorder.getStatus().isRecording;
+      if (!ready) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 75);
+        });
+        ready =
+          recorder.isRecording || recorder.getStatus().isRecording;
+      }
+
+      if (!ready) {
         throw new Error("Recorder did not enter the recording state");
       }
 
-      const startedAt = Date.now();
-      recordingStartedAt.current = startedAt;
+      const beganAt = Date.now();
+      recordingStartedAt.current = beganAt;
       isRecordingRef.current = true;
+      setStartedAt(beganAt);
       setIsRecording(true);
       setDurationMillis(0);
 
       try {
         await presentRecordingLiveActivity({
-          startedAt,
+          startedAt: beganAt,
           title: liveActivityTitle,
           stopLabel,
         });
@@ -216,8 +240,16 @@ export function useMicrophoneRecording(
       console.error("[recording] Failed to start recorder", startError);
       isRecordingRef.current = false;
       recordingStartedAt.current = null;
+      setStartedAt(null);
       setIsRecording(false);
       setError("start");
+      try {
+        if (recorder.isRecording || recorder.getStatus().isRecording) {
+          await recorder.stop();
+        }
+      } catch {
+        // Best-effort cleanup after a failed start.
+      }
     } finally {
       isBusyRef.current = false;
       setIsBusy(false);
@@ -262,6 +294,7 @@ export function useMicrophoneRecording(
       setIsRecording(false);
       setDurationMillis(0);
       recordingStartedAt.current = null;
+      setStartedAt(null);
       setSavedDurationMillis(elapsed);
 
       let preservedUri: string | null = null;
@@ -299,6 +332,8 @@ export function useMicrophoneRecording(
       setError("stop");
       if (!recorder.isRecording) {
         isRecordingRef.current = false;
+        recordingStartedAt.current = null;
+        setStartedAt(null);
         setIsRecording(false);
         await dismissRecordingLiveActivities();
       }
@@ -352,6 +387,7 @@ export function useMicrophoneRecording(
       permission,
       isRecording,
       isBusy,
+      startedAt: isRecording ? startedAt : null,
       durationMillis: isRecording ? durationMillis : savedDurationMillis,
       uri: savedUri,
       canRecord: permission === "granted" || permission === "undetermined",
@@ -361,6 +397,7 @@ export function useMicrophoneRecording(
       permission,
       isRecording,
       isBusy,
+      startedAt,
       durationMillis,
       savedDurationMillis,
       savedUri,

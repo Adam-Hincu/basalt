@@ -6,7 +6,8 @@ export type { RecordingLiveActivityProps };
 
 export const RECORDING_STOP_TARGET = "basalt-recording.stop";
 
-const RECORDING_ACTIVITY_URL = "basalt://record";
+// Must match an Expo Router path. `/record` does not exist — home is `/`.
+const RECORDING_ACTIVITY_URL = "basalt://";
 
 let activeProps: RecordingLiveActivityProps | null = null;
 let presenting = false;

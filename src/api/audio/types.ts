@@ -22,6 +22,8 @@ export type MicrophoneRecordingStatus = {
   permission: RecordingPermissionStatus;
   isRecording: boolean;
   isBusy: boolean;
+  /** Epoch ms when the active take began; null when not recording. */
+  startedAt: number | null;
   durationMillis: number;
   uri: string | null;
   canRecord: boolean;

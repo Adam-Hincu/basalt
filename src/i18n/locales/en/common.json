@@ -35,8 +35,10 @@
     "statusStorageFailed": "Not enough storage to record. Free up space and try again.",
     "liveActivityTitle": "basalt Recording",
     "waveform": "Recording waveform",
+    "timer": "Recording time",
     "record": "Record",
     "stop": "Stop",
+    "saving": "Saving recording",
     "play": "Play",
     "libraryTitle": "Recordings",
     "emptyLibrary": "Recordings you save will appear here."

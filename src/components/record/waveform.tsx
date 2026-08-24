@@ -1,11 +1,13 @@
 import { useRecording } from "@/api/audio";
-import { color, cornerStyle, space } from "@/constants/tokens";
+import { color, cornerStyle, fg, fontStyle, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
   Capsule,
   Group,
   HStack,
   Rectangle,
+  Text,
+  VStack,
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
@@ -14,9 +16,11 @@ import {
   animation,
   Animation,
   clipped,
+  contentTransition,
   foregroundStyle,
   frame,
   geometryGroup,
+  monospacedDigit,
   onGeometryChange,
   offset,
   opacity,
@@ -25,7 +29,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const BAR_WIDTH = space.xs;
 const MIN_GAP = space.xxs;
-const WAVEFORM_HEIGHT = space.xxxl + space.lg;
+/** Taller than the control chrome so levels read clearly. */
+const WAVEFORM_HEIGHT = space.xxxl * 2 + space.xl;
 const RECORDED_RATIO = 0.6;
 const STEP_MS = 80;
 const GROW_SECONDS = 0.22;
@@ -103,6 +108,21 @@ function shiftBars(bars: readonly WaveBar[], nextId: { current: number }): WaveB
   return [...bars.slice(1), { id: nextId.current, amplitude: null }];
 }
 
+function formatTimer(durationMillis: number): string {
+  const totalSec = Math.max(0, Math.floor(durationMillis / 1000));
+  const hours = Math.floor(totalSec / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+
+  if (hours > 0) {
+    return `${hours}:${minutes.toString().padStart(2, "0")}:${seconds
+      .toString()
+      .padStart(2, "0")}`;
+  }
+
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
 function WaveBarSlot({ bar }: { bar: WaveBar }) {
   const height = barHeight(bar.amplitude);
   const recorded = bar.amplitude != null;
@@ -127,6 +147,34 @@ function WaveBarSlot({ bar }: { bar: WaveBar }) {
   );
 }
 
+function RecordingTimer({
+  durationMillis,
+  active,
+  label,
+}: {
+  durationMillis: number;
+  active: boolean;
+  label: string;
+}) {
+  const elapsedSec = Math.floor(durationMillis / 1000);
+
+  return (
+    <Text
+      modifiers={[
+        fontStyle("title2", { weight: "semibold" }),
+        fg.primary,
+        monospacedDigit(),
+        contentTransition("numericText"),
+        animation(Animation.default, elapsedSec),
+        accessibilityLabel(label),
+        accessibilityAddTraits(active ? ["updatesFrequently"] : []),
+      ]}
+    >
+      {formatTimer(durationMillis)}
+    </Text>
+  );
+}
+
 /**
  * Live microphone waveform. Bars fill the available width and scroll
  * right-to-left. A bar only grows in height when it crosses the record head;
@@ -144,6 +192,7 @@ export function Waveform() {
   getLevelRef.current = getLevel;
 
   const layout = useMemo(() => layoutFor(width), [width]);
+  const timerMillis = active ? status.durationMillis : 0;
 
   useEffect(() => {
     if (layout == null) {
@@ -203,42 +252,53 @@ export function Waveform() {
   }, [active, layout]);
 
   return (
-    <ZStack
-      alignment="leading"
-      modifiers={[
-        frame({ maxWidth: Infinity, height: WAVEFORM_HEIGHT }),
-        accessibilityLabel(t("record.waveform")),
-        accessibilityAddTraits(active ? ["updatesFrequently"] : ["isImage"]),
-      ]}
+    <VStack
+      alignment="center"
+      spacing={space.xxl}
+      modifiers={[frame({ maxWidth: Infinity })]}
     >
-      <Rectangle
+      <RecordingTimer
+        durationMillis={timerMillis}
+        active={active}
+        label={t("record.timer")}
+      />
+      <ZStack
+        alignment="leading"
         modifiers={[
           frame({ maxWidth: Infinity, height: WAVEFORM_HEIGHT }),
-          opacity(0),
-          onGeometryChange((geometry) => {
-            const next = Math.round(geometry.width);
-            setWidth((current) => (current === next ? current : next));
-          }),
+          accessibilityLabel(t("record.waveform")),
+          accessibilityAddTraits(active ? ["updatesFrequently"] : ["isImage"]),
         ]}
-      />
-      {width > 0 && layout != null && bars.length > 0 ? (
-        <Group
+      >
+        <Rectangle
           modifiers={[
-            frame({ width, height: WAVEFORM_HEIGHT }),
-            clipped(),
+            frame({ maxWidth: Infinity, height: WAVEFORM_HEIGHT }),
+            opacity(0),
+            onGeometryChange((geometry) => {
+              const next = Math.round(geometry.width);
+              setWidth((current) => (current === next ? current : next));
+            }),
           ]}
-        >
-          <HStack
-            alignment="center"
-            spacing={layout.gap}
-            modifiers={[offset({ x: scrollX })]}
+        />
+        {width > 0 && layout != null && bars.length > 0 ? (
+          <Group
+            modifiers={[
+              frame({ width, height: WAVEFORM_HEIGHT }),
+              clipped(),
+            ]}
           >
-            {bars.map((bar) => (
-              <WaveBarSlot key={bar.id} bar={bar} />
-            ))}
-          </HStack>
-        </Group>
-      ) : null}
-    </ZStack>
+            <HStack
+              alignment="center"
+              spacing={layout.gap}
+              modifiers={[offset({ x: scrollX })]}
+            >
+              {bars.map((bar) => (
+                <WaveBarSlot key={bar.id} bar={bar} />
+              ))}
+            </HStack>
+          </Group>
+        ) : null}
+      </ZStack>
+    </VStack>
   );
 }
