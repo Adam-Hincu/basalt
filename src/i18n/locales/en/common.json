@@ -9,6 +9,7 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
     "cancel": "Cancel",
+    "emptyTitle": "No Notes",
     "empty": "Notes you record will appear here."
   },
   "note": {
@@ -16,6 +17,7 @@
     "share": "Share",
     "play": "Play",
     "pause": "Pause",
+    "loading": "Loading recording",
     "skipBack": "Skip back 10 seconds",
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",

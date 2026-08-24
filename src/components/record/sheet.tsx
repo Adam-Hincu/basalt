@@ -3,6 +3,7 @@ import { color, pad, space } from "@/constants/tokens";
 import { BottomSheet, Group, VStack } from "@expo/ui/swift-ui";
 import {
     frame,
+    interactiveDismissDisabled,
     presentationBackground,
     presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
@@ -14,8 +15,9 @@ import { Waveform } from "./waveform";
 
 /**
  * Recording sheet. Fitted to content — a single detent, so it cannot
- * expand or collapse. Drag indicator is hidden. Solid background opts
- * the sheet out of Liquid Glass.
+ * expand or collapse. Drag indicator is hidden and interactive dismiss
+ * is disabled; only the stop button closes the sheet. Solid background
+ * opts the sheet out of Liquid Glass.
  */
 export function RecordSheet() {
   const { status, start, stop } = useRecording();
@@ -64,17 +66,12 @@ export function RecordSheet() {
     <BottomSheet
       isPresented={isPresented}
       onIsPresentedChange={(presented) => {
-        setIsPresented(presented);
         if (!presented && !dismissAfterStop.current) {
-          void (async () => {
-            const uri = await stop();
-            if (uri != null) {
-              void Haptics.notificationAsync(
-                Haptics.NotificationFeedbackType.Success,
-              );
-            }
-          })();
+          setIsPresented(true);
+          return;
         }
+
+        setIsPresented(presented);
         dismissAfterStop.current = false;
       }}
       fitToContents
@@ -94,6 +91,7 @@ export function RecordSheet() {
     >
       <Group
         modifiers={[
+          interactiveDismissDisabled(),
           presentationDragIndicator("hidden"),
           presentationBackground(color.background as string),
         ]}

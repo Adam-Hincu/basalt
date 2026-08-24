@@ -55,6 +55,7 @@ export type RecordingPlaybackStatus = {
   currentTime: number;
   duration: number;
   isLoaded: boolean;
+  isBusy: boolean;
 };
 
 export type RecordingPlaybackControls = {

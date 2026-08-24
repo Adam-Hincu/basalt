@@ -1,6 +1,8 @@
 import { useRecordingPlayback } from "@/api/audio";
 import {
   buttonBorder,
+  color,
+  fontStyle,
   insetGroupedSurface,
   pad,
   space,
@@ -9,14 +11,26 @@ import { useTranslation } from "@/i18n";
 import {
   Button,
   HStack,
+  Image,
+  ProgressView,
   VStack,
+  ZStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel,
+  animation,
+  Animation,
   buttonStyle,
+  contentShape,
   controlSize,
+  disabled,
   frame,
+  glassEffect,
   labelStyle,
+  opacity,
+  progressViewStyle,
   scaleEffect,
+  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { ProgressBar } from "./progress-bar";
 
@@ -24,6 +38,9 @@ const SKIP_SEC = 10;
 /** Relative to `extraLarge` glass circle — play slightly up, skips a bit down. */
 const PLAY_SCALE = 1.08;
 const SKIP_SCALE = 0.86;
+const playControl = space.xxxl + space.lg;
+const playGlyph = space.xxxl;
+const glyphCrossfade = Animation.easeInOut({ duration: 0.22 });
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
@@ -40,11 +57,13 @@ export function NotePlayer({ uri, onScrubbingChange }: NotePlayerProps) {
   const durationSec = status.duration;
   const positionSec = status.currentTime;
   const progress = durationSec > 0 ? clamp01(positionSec / durationSec) : 0;
-  const circularButtonModifiers = [
+  const skipModifiers = [
     buttonStyle("glass"),
     buttonBorder.circle,
     controlSize("extraLarge"),
     labelStyle("iconOnly"),
+    scaleEffect(SKIP_SCALE),
+    disabled(status.isBusy),
   ];
 
   return (
@@ -79,36 +98,73 @@ export function NotePlayer({ uri, onScrubbingChange }: NotePlayerProps) {
           <Button
             label={t("note.skipBack")}
             systemImage="gobackward.10"
-            modifiers={[
-              ...circularButtonModifiers,
-              scaleEffect(SKIP_SCALE),
-            ]}
+            modifiers={skipModifiers}
             onPress={() => {
               seek(Math.max(0, positionSec - SKIP_SEC));
             }}
           />
           <Button
-            label={status.playing ? t("note.pause") : t("note.play")}
-            systemImage={status.playing ? "pause.fill" : "play.fill"}
-            modifiers={[
-              ...circularButtonModifiers,
-              scaleEffect(PLAY_SCALE),
-            ]}
             onPress={() => {
+              if (status.isBusy) {
+                return;
+              }
               if (status.playing) {
                 pause();
                 return;
               }
               play();
             }}
-          />
+            modifiers={[
+              buttonStyle("plain"),
+              buttonBorder.circle,
+              frame({ width: playControl, height: playControl }),
+              contentShape(shapes.circle()),
+              scaleEffect(PLAY_SCALE),
+              disabled(status.isBusy),
+              accessibilityLabel(
+                status.isBusy
+                  ? t("note.loading")
+                  : status.playing
+                    ? t("note.pause")
+                    : t("note.play"),
+              ),
+            ]}
+          >
+            <ZStack
+              modifiers={[
+                frame({ width: playControl, height: playControl }),
+                glassEffect({
+                  glass: {
+                    variant: "regular",
+                    interactive: !status.isBusy,
+                  },
+                  shape: "circle",
+                }),
+              ]}
+            >
+              <Image
+                systemName={status.playing ? "pause.fill" : "play.fill"}
+                color={color.label}
+                modifiers={[
+                  fontStyle("title2"),
+                  opacity(status.isBusy ? 0 : 1),
+                  animation(glyphCrossfade, status.isBusy),
+                ]}
+              />
+              <ProgressView
+                modifiers={[
+                  progressViewStyle("circular"),
+                  frame({ width: playGlyph, height: playGlyph }),
+                  opacity(status.isBusy ? 1 : 0),
+                  animation(glyphCrossfade, status.isBusy),
+                ]}
+              />
+            </ZStack>
+          </Button>
           <Button
             label={t("note.skipForward")}
             systemImage="goforward.10"
-            modifiers={[
-              ...circularButtonModifiers,
-              scaleEffect(SKIP_SCALE),
-            ]}
+            modifiers={skipModifiers}
             onPress={() => {
               seek(Math.min(durationSec, positionSec + SKIP_SEC));
             }}
