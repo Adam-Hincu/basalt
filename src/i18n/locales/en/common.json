@@ -40,6 +40,18 @@
     "emptyLibrary": "Recordings you save will appear here.",
     "untitled": "Recording"
   },
+  "generate": {
+    "uploadInterrupted": "The upload was interrupted. Keep the app open and try again.",
+    "uploadFailed": "Couldn't upload the file. Try again.",
+    "inferenceFailed": "Couldn't generate a response. Try again.",
+    "fileTooLarge": "This file is too large to send.",
+    "unsupportedType": "This file type isn't supported.",
+    "timeout": "This is taking too long. Try again.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "processingFailed": "The file couldn't be processed. Try a different file.",
+    "unauthorized": "Couldn't reach the note service. Check the API key and try again.",
+    "network": "Couldn't reach the note service. Check your connection and try again."
+  },
   "markdown": {
     "title": "Markdown",
     "h1": "Markdown",

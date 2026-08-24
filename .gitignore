@@ -28,7 +28,13 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
+
+# Separate Vercel API repository
+/vercel-api/
 
 # typescript
 *.tsbuildinfo
