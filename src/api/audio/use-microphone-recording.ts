@@ -22,6 +22,7 @@ import {
     configureAudioForRecording,
     getMicrophonePermission,
     requestMicrophonePermission,
+    waitForActiveAppState,
 } from "./permissions";
 import {
     hasEnoughRecordingDiskSpace,
@@ -61,9 +62,15 @@ export function useMicrophoneRecording(
   const isRecordingRef = useRef(false);
   const isBusyRef = useRef(false);
   const stoppingRef = useRef(false);
+  const refreshGenerationRef = useRef(0);
 
   const refreshRecordings = useCallback(async () => {
+    const generation = ++refreshGenerationRef.current;
     const nextNotes = await listNotes();
+    if (generation !== refreshGenerationRef.current) {
+      return;
+    }
+
     setNotes(nextNotes);
     setRecordings(
       nextNotes.map((note) => ({
@@ -197,9 +204,7 @@ export function useMicrophoneRecording(
         return;
       }
 
-      if (AppState.currentState !== "active") {
-        throw new Error("Recording can only be started while the app is active");
-      }
+      await waitForActiveAppState();
 
       // Clear a stuck native session so prepare/record can run again.
       if (recorder.isRecording || recorder.getStatus().isRecording) {

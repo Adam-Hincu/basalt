@@ -23,6 +23,28 @@ function toPermissionStatus(status: PermissionStatus): RecordingPermissionStatus
   }
 }
 
+/** Resolves once the app is active, or rejects after `timeoutMs`. */
+export function waitForActiveAppState(timeoutMs = 3000): Promise<void> {
+  if (AppState.currentState === "active") {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      subscription.remove();
+      reject(new Error("Timed out waiting for app to become active"));
+    }, timeoutMs);
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        clearTimeout(timeoutId);
+        subscription.remove();
+        resolve();
+      }
+    });
+  });
+}
+
 function ensurePlaybackModeFlushOnActive(): void {
   if (playbackModeFlushSubscribed) {
     return;

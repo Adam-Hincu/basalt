@@ -8,8 +8,10 @@
     "record": "Record",
     "delete": "Delete",
     "deleteConfirm": "Delete this note?",
+    "deleteConfirmMessage": "This note and its recording will be deleted and can't be recovered.",
     "cancel": "Cancel",
-    "empty": "Notes you record will appear here."
+    "emptyTitle": "No Notes",
+    "emptyDescription": "Notes you record will appear here."
   },
   "note": {
     "back": "Back",

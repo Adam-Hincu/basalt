@@ -22,6 +22,7 @@ import {
     onTapGesture,
     shapes,
     tag,
+    tint,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type HomeListItemProps = {
@@ -62,12 +63,11 @@ export function HomeListItem({ note, onPress, onDelete }: HomeListItemProps) {
         />
       </HStack>
 
-      <SwipeActions.Actions edge="trailing">
+      <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
         <Button
           label={t("home.delete")}
           systemImage="trash"
-          role="destructive"
-          modifiers={[labelStyle("iconOnly")]}
+          modifiers={[labelStyle("iconOnly"), tint(color.destructive)]}
           onPress={onDelete}
         />
       </SwipeActions.Actions>

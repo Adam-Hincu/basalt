@@ -24,7 +24,23 @@ export function RecordSheet() {
   const [isPresented, setIsPresented] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
   const dismissAfterStop = useRef(false);
+  const wasPresentedRef = useRef(false);
   const isSaving = status.isBusy && hasRecorded;
+
+  useEffect(() => {
+    const justPresented = isPresented && !wasPresentedRef.current;
+    wasPresentedRef.current = isPresented;
+
+    if (
+      !justPresented ||
+      status.isBusy ||
+      status.isRecording
+    ) {
+      return;
+    }
+
+    void start();
+  }, [isPresented, start, status.isBusy, status.isRecording]);
 
   useEffect(() => {
     if (status.isRecording) {
@@ -84,7 +100,6 @@ export function RecordSheet() {
 
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setIsPresented(true);
-            void start();
           }}
         />
       }
