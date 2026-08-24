@@ -15,7 +15,7 @@ import {
     recoverIdleLiveActivities,
 } from "./live-activity";
 import { meteringToLevel } from "./metering";
-import type { NoteSummary } from "./note-meta";
+import { compareNoteSummaries, type NoteSummary } from "./note-meta";
 import { defaultRecordingOptions } from "./options";
 import {
     configureAudioForPlayback,
@@ -33,6 +33,7 @@ import {
     persistRecording,
     deleteRecording as removeRecordingFile,
     renameRecording as renameRecordingFile,
+    updateNote,
 } from "./recordings";
 import type {
     MicrophoneRecording,
@@ -438,6 +439,30 @@ export function useMicrophoneRecording(
     [refreshRecordings],
   );
 
+  const toggleNotePinned = useCallback(
+    async (id: string) => {
+      const current = notes.find((note) => note.id === id);
+      if (!current) {
+        return;
+      }
+
+      const pinned = !current.pinned;
+      applyNotes(
+        [...notes]
+          .map((note) => (note.id === id ? { ...note, pinned } : note))
+          .sort(compareNoteSummaries),
+      );
+
+      try {
+        updateNote(id, { pinned });
+      } catch (error) {
+        console.warn("[recording] Failed to pin note", error);
+        await refreshRecordings();
+      }
+    },
+    [applyNotes, notes, refreshRecordings],
+  );
+
   const status = useMemo(
     (): MicrophoneRecordingStatus => ({
       permission,
@@ -473,6 +498,7 @@ export function useMicrophoneRecording(
     getLevel,
     deleteRecording,
     renameRecording,
+    toggleNotePinned,
     refreshRecordings,
   };
 }

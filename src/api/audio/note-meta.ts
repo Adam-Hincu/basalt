@@ -16,6 +16,7 @@ export type NoteRecord = {
   "recording-file-name": string;
   audio: string | null;
   durationMillis: number;
+  pinned: boolean;
 };
 
 /** List row. Omits markdown so the home catalog stays small. */
@@ -29,6 +30,7 @@ export type NoteSummary = {
   durationMillis: number;
   createdAt: number;
   sizeBytes: number;
+  pinned: boolean;
 };
 
 const NOTE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
@@ -61,7 +63,16 @@ export function createNoteRecord(input: {
     "recording-file-name": input.recordingFileName,
     audio: input.audioFileName,
     durationMillis: Math.max(0, Math.round(input.durationMillis ?? 0)),
+    pinned: false,
   };
+}
+
+/** Pinned notes stay at the top; within each group, newest first. */
+export function compareNoteSummaries(left: NoteSummary, right: NoteSummary): number {
+  if (left.pinned !== right.pinned) {
+    return left.pinned ? -1 : 1;
+  }
+  return right.createdAt - left.createdAt;
 }
 
 function nullableString(value: unknown): string | null | undefined {
@@ -125,6 +136,7 @@ export function parseNoteRecord(
     "recording-file-name": recordingFileName ?? linked.recordingFileName,
     audio: linked.audioFileName,
     durationMillis,
+    pinned: raw.pinned === true,
   };
 
   const repaired =
@@ -157,6 +169,7 @@ export function toNoteSummary(
     durationMillis: record.durationMillis,
     createdAt: linked.createdAt,
     sizeBytes: linked.sizeBytes,
+    pinned: record.pinned,
   };
 }
 

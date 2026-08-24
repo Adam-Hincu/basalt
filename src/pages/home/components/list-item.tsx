@@ -27,14 +27,19 @@ import {
 import { memo } from "react";
 
 export type HomeListItemProps = {
-  note: Pick<Note, "id" | "emoji" | "title" | "date" | "recording-file-name">;
+  note: Pick<
+    Note,
+    "id" | "emoji" | "title" | "date" | "recording-file-name" | "pinned"
+  >;
   onPress: (id: string) => void;
+  onPin: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
 export const HomeListItem = memo(function HomeListItem({
   note,
   onPress,
+  onPin,
   onDelete,
 }: HomeListItemProps) {
   const { t } = useTranslation();
@@ -65,6 +70,14 @@ export const HomeListItem = memo(function HomeListItem({
         />
       </HStack>
 
+      <SwipeActions.Actions edge="leading">
+        <Button
+          label={note.pinned ? t("home.unpin") : t("home.pin")}
+          systemImage={note.pinned ? "pin.slash" : "pin"}
+          modifiers={[labelStyle("iconOnly"), tint(color.warning)]}
+          onPress={() => onPin(note.id)}
+        />
+      </SwipeActions.Actions>
       <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
         <Button
           label={t("home.delete")}

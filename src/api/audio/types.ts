@@ -41,6 +41,7 @@ export type MicrophoneRecordingControls = {
   getLevel: () => number;
   deleteRecording: (id: string) => Promise<void>;
   renameRecording: (id: string, name: string) => Promise<void>;
+  toggleNotePinned: (id: string) => Promise<void>;
   refreshRecordings: () => Promise<void>;
 };
 

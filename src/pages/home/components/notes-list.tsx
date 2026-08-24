@@ -1,35 +1,55 @@
 import { NOTES_LIST_PAGE_SIZE, type NoteSummary } from "@/api/audio";
 import { recordButtonClearance } from "@/components/record/record-button";
-import { color, pad } from "@/constants/tokens";
+import { color, fontStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { List, ProgressView, Rectangle, Section } from "@expo/ui/swift-ui";
+import { HStack, Image, List, ProgressView, Rectangle, Section, Text } from "@expo/ui/swift-ui";
 import {
-    accessibilityLabel,
-    frame,
-    listRowBackground,
-    listRowInsets,
-    listRowSeparator,
-    listStyle,
-    onAppear,
-    opacity,
-    progressViewStyle,
-    refreshable,
+  accessibilityLabel,
+  frame,
+  listRowBackground,
+  listRowInsets,
+  listRowSeparator,
+  listStyle,
+  onAppear,
+  opacity,
+  progressViewStyle,
+  refreshable,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useVisibleListWindow } from "../hooks/use-visible-list-window";
 import { HomeListItem } from "./list-item";
 
+type SectionHeaderProps = {
+  label: string;
+  systemName: "pin.fill" | "note.text";
+};
+
+function SectionHeader({ label, systemName }: SectionHeaderProps) {
+  return (
+    <HStack
+      spacing={space.xs}
+      alignment="center"
+      modifiers={[accessibilityLabel(label)]}
+    >
+      <Image systemName={systemName} modifiers={[fontStyle("footnote")]} />
+      <Text>{label}</Text>
+    </HStack>
+  );
+}
+
 export type HomeNotesListProps = {
   notes: readonly NoteSummary[];
   onRefresh: () => Promise<void>;
+  onPin: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
 export function HomeNotesList({
   notes,
   onRefresh,
+  onPin,
   onDelete,
 }: HomeNotesListProps) {
   const { t } = useTranslation();
@@ -37,6 +57,14 @@ export function HomeNotesList({
   const { visibleItems, hasMore, revealMore } = useVisibleListWindow(
     notes,
     NOTES_LIST_PAGE_SIZE,
+  );
+  const pinned = useMemo(
+    () => visibleItems.filter((note) => note.pinned),
+    [visibleItems],
+  );
+  const rest = useMemo(
+    () => visibleItems.filter((note) => !note.pinned),
+    [visibleItems],
   );
 
   const openNote = useCallback(
@@ -49,32 +77,55 @@ export function HomeNotesList({
     [router],
   );
 
+  const renderNote = (note: NoteSummary) => (
+    <HomeListItem
+      key={note.id}
+      note={note}
+      onPress={openNote}
+      onPin={onPin}
+      onDelete={onDelete}
+    />
+  );
+
+  const loadingMore = hasMore ? (
+    <ProgressView
+      key={visibleItems.length}
+      modifiers={[
+        progressViewStyle("circular"),
+        frame({ maxWidth: Infinity, alignment: "center" }),
+        pad.y("lg"),
+        listRowSeparator("hidden"),
+        listRowBackground(color.groupedBackground),
+        onAppear(revealMore),
+        accessibilityLabel(t("home.loadingMore")),
+      ]}
+    />
+  ) : null;
+
   return (
     <List modifiers={[listStyle("insetGrouped"), refreshable(onRefresh)]}>
-      <Section>
-        {visibleItems.map((note) => (
-          <HomeListItem
-            key={note.id}
-            note={note}
-            onPress={openNote}
-            onDelete={onDelete}
-          />
-        ))}
-        {hasMore ? (
-          <ProgressView
-            key={visibleItems.length}
-            modifiers={[
-              progressViewStyle("circular"),
-              frame({ maxWidth: Infinity, alignment: "center" }),
-              pad.y("lg"),
-              listRowSeparator("hidden"),
-              listRowBackground(color.groupedBackground),
-              onAppear(revealMore),
-              accessibilityLabel(t("home.loadingMore")),
-            ]}
-          />
-        ) : null}
-      </Section>
+      {pinned.length > 0 ? (
+        <Section
+          header={
+            <SectionHeader label={t("home.pinned")} systemName="pin.fill" />
+          }
+        >
+          {pinned.map(renderNote)}
+          {rest.length === 0 ? loadingMore : null}
+        </Section>
+      ) : null}
+      {rest.length > 0 || pinned.length === 0 ? (
+        <Section
+          header={
+            pinned.length > 0 ? (
+              <SectionHeader label={t("home.notes")} systemName="note.text" />
+            ) : undefined
+          }
+        >
+          {rest.map(renderNote)}
+          {loadingMore}
+        </Section>
+      ) : null}
       <Rectangle
         modifiers={[
           frame({ height: recordButtonClearance, maxWidth: Infinity }),

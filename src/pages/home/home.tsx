@@ -27,7 +27,7 @@ import { HomeToolbar } from "./components/toolbar";
 export function Home() {
   const { t } = useTranslation();
   const navigation = useNavigation();
-  const { notes, notesReady, deleteRecording, refreshRecordings } =
+  const { notes, notesReady, deleteRecording, refreshRecordings, toggleNotePinned } =
     useRecording();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const confirmedDeleteIdRef = useRef<string | null>(null);
@@ -78,6 +78,9 @@ export function Home() {
               <HomeNotesList
                 notes={notes}
                 onRefresh={refreshRecordings}
+                onPin={(id) => {
+                  void toggleNotePinned(id);
+                }}
                 onDelete={setPendingId}
               />
             )}

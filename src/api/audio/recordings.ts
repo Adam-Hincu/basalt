@@ -13,6 +13,7 @@ import {
 } from "../files";
 import type { StoredFile } from "../files";
 import {
+  compareNoteSummaries,
   createNoteRecord,
   parseNoteRecord,
   toNoteRecord,
@@ -174,6 +175,7 @@ function requireDisplayName(name: string): string {
 
 function writeNoteFile(record: NoteRecord): void {
   writeJson({ path: RECORDINGS_DIR, name: metaFileName(record.id) }, record);
+  summaryCache.delete(record.id);
 }
 
 function createdAtForPair(pair: NotePair, fallback: number): number {
@@ -376,7 +378,7 @@ export async function listNotes(): Promise<NoteSummary[]> {
   const pairs = sortedPairs();
   const notes = await summariesForPairs(pairs);
   pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
-  notes.sort((a, b) => b.createdAt - a.createdAt);
+  notes.sort(compareNoteSummaries);
   return notes;
 }
 
@@ -391,6 +393,7 @@ export async function listNotesPage(limit: number): Promise<{
   await ensureCatalogMigrated();
   const pairs = sortedPairs();
   const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
+  notes.sort(compareNoteSummaries);
   pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
   return { notes, total: pairs.length };
 }
@@ -482,7 +485,7 @@ export async function persistRecording(input: {
 /** Updates title, markdown, or emoji without touching the linked audio file. */
 export function updateNote(
   id: string,
-  patch: Partial<Pick<NoteRecord, "title" | "markdown" | "emoji">>,
+  patch: Partial<Pick<NoteRecord, "title" | "markdown" | "emoji" | "pinned">>,
 ): NoteRecord {
   const current = loadNote(id);
   if (!current) {
