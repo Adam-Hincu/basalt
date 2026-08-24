@@ -70,7 +70,7 @@ export function HomeNotesList({
     () => visibleItems.filter((note) => !note.pinned),
     [visibleItems],
   );
-  const layoutEpoch = useListLayoutEpoch(visibleItems);
+  const layoutEpoch = useListLayoutEpoch(notes);
 
   const openNote = useCallback(
     (id: string) => {

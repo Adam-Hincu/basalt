@@ -2,8 +2,9 @@ import { animation, Animation } from "@expo/ui/swift-ui/modifiers";
 import { useRef } from "react";
 
 /**
- * Shared list layout animation for any row insert, removal, reorder, or
- * section change (pin/unpin, pagination, new recording, delete, refresh).
+ * Shared list layout animation for catalog changes: add, delete, pin/unpin,
+ * and reorder. Scroll pagination is excluded — drive the epoch from `notes`,
+ * not the visible window.
  *
  * Keep this on `List` / `List.ForEach` only — never on the home `Host`
  * (`useViewportSizeMeasurement`). Animating that layout runs Auto Layout from
@@ -23,14 +24,14 @@ type ListLayoutItem = {
   pinned: boolean;
 };
 
-/** Ordered row identity — pinned first, then newest, matching `visibleItems`. */
+/** Ordered row identity — pinned first, then newest, matching the catalog. */
 export function listLayoutSignature(items: readonly ListLayoutItem[]): string {
   return items.map((note) => `${note.id}:${note.pinned ? "1" : "0"}`).join("|");
 }
 
 /**
- * Bumps when rendered rows change. Skips the first snapshot so mount does not
- * animate in from a loading spinner or empty → list swap.
+ * Bumps when the note catalog changes. Skips the first snapshot so mount does
+ * not animate in from a loading spinner or empty → list swap.
  */
 export function useListLayoutEpoch(items: readonly ListLayoutItem[]): number {
   const signature = listLayoutSignature(items);
