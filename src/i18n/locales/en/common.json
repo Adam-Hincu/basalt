@@ -20,6 +20,8 @@
     "share": "Share",
     "play": "Play",
     "pause": "Pause",
+    "skipBack": "Skip back 10 seconds",
+    "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",
     "notFoundTitle": "Note Not Found",
     "notFoundBody": "This note may have been deleted or is no longer available.",

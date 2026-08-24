@@ -1,7 +1,5 @@
 import {
   buttonBorder,
-  fg,
-  fontStyle,
   insetGroupedSurface,
   pad,
   space,
@@ -10,15 +8,10 @@ import { useTranslation } from "@/i18n";
 import {
   Button,
   HStack,
-  Spacer,
-  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
-  animation,
-  Animation,
   buttonStyle,
-  contentTransition,
   controlSize,
   frame,
   labelStyle,
@@ -28,20 +21,18 @@ import { ProgressBar } from "./progress-bar";
 
 /** Placeholder duration — no audio wired yet. */
 const DURATION_SEC = 3 * 60 + 24;
+const SKIP_SEC = 10;
 const TICK_MS = 100;
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
 }
 
-function formatClock(seconds: number) {
-  const total = Math.max(0, Math.min(DURATION_SEC, Math.floor(seconds)));
-  const minutes = Math.floor(total / 60);
-  const remainder = total % 60;
-  return `${minutes}:${remainder.toString().padStart(2, "0")}`;
-}
+export type NotePlayerProps = {
+  onScrubbingChange?: (scrubbing: boolean) => void;
+};
 
-export function NotePlayer() {
+export function NotePlayer({ onScrubbingChange }: NotePlayerProps) {
   const { t } = useTranslation();
   const [playing, setPlaying] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
@@ -71,9 +62,6 @@ export function NotePlayer() {
   }, [playing, positionSec]);
 
   const progress = clamp01(positionSec / DURATION_SEC);
-  const elapsedSec = Math.floor(positionSec);
-  const elapsedLabel = formatClock(positionSec);
-  const durationLabel = formatClock(DURATION_SEC);
 
   return (
     <VStack
@@ -89,12 +77,15 @@ export function NotePlayer() {
       >
         <ProgressBar
           progress={progress}
+          positionSec={positionSec}
+          durationSec={DURATION_SEC}
           label={t("note.scrubber")}
           onProgressChange={(next) => {
             setPositionSec(next * DURATION_SEC);
           }}
           onInteractionChange={(active) => {
             setScrubbing(active);
+            onScrubbingChange?.(active);
             if (active) {
               setPlaying(false);
             }
@@ -102,48 +93,58 @@ export function NotePlayer() {
         />
         <HStack
           alignment="center"
+          spacing={space.xl}
           modifiers={[frame({ maxWidth: Infinity })]}
         >
-          <Text
+          <Button
+            label={t("note.skipBack")}
+            systemImage="gobackward.10"
             modifiers={[
-              fontStyle("caption2", { design: "monospaced" }),
-              fg.secondary,
-              contentTransition("numericText"),
-              animation(Animation.default, elapsedSec),
+              buttonStyle("glass"),
+              buttonBorder.circle,
+              controlSize("large"),
+              labelStyle("iconOnly"),
             ]}
-          >
-            {elapsedLabel}
-          </Text>
-          <Spacer />
-          <Text
+            onPress={() => {
+              setPositionSec((current) => Math.max(0, current - SKIP_SEC));
+            }}
+          />
+          <Button
+            label={playing ? t("note.pause") : t("note.play")}
+            systemImage={playing ? "pause.fill" : "play.fill"}
             modifiers={[
-              fontStyle("caption2", { design: "monospaced" }),
-              fg.secondary,
+              buttonStyle("glass"),
+              buttonBorder.circle,
+              controlSize("extraLarge"),
+              labelStyle("iconOnly"),
             ]}
-          >
-            {durationLabel}
-          </Text>
+            onPress={() => {
+              if (playing) {
+                setPlaying(false);
+                return;
+              }
+              if (positionSec >= DURATION_SEC) {
+                setPositionSec(0);
+              }
+              setPlaying(true);
+            }}
+          />
+          <Button
+            label={t("note.skipForward")}
+            systemImage="goforward.10"
+            modifiers={[
+              buttonStyle("glass"),
+              buttonBorder.circle,
+              controlSize("large"),
+              labelStyle("iconOnly"),
+            ]}
+            onPress={() => {
+              setPositionSec((current) =>
+                Math.min(DURATION_SEC, current + SKIP_SEC),
+              );
+            }}
+          />
         </HStack>
-        <Button
-          label={playing ? t("note.pause") : t("note.play")}
-          systemImage={playing ? "pause.fill" : "play.fill"}
-          modifiers={[
-            buttonStyle("glass"),
-            buttonBorder.circle,
-            controlSize("extraLarge"),
-            labelStyle("iconOnly"),
-          ]}
-          onPress={() => {
-            if (playing) {
-              setPlaying(false);
-              return;
-            }
-            if (positionSec >= DURATION_SEC) {
-              setPositionSec(0);
-            }
-            setPlaying(true);
-          }}
-        />
       </VStack>
     </VStack>
   );
