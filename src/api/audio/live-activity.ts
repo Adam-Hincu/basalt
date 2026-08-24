@@ -33,7 +33,18 @@ async function endLiveActivities(
 }
 
 function startLiveActivity(props: RecordingLiveActivityProps): void {
-  RecordingLiveActivity.start(props, RECORDING_ACTIVITY_URL);
+  // JS `start(props, url, staleDate)` always forwards 3 args, but the native
+  // module currently accepts only `(props, url?)`.
+  const factory = RecordingLiveActivity as unknown as {
+    nativeLiveActivityFactory: {
+      start: (serializedProps: string, url?: string) => unknown;
+    };
+  };
+
+  factory.nativeLiveActivityFactory.start(
+    JSON.stringify(props),
+    RECORDING_ACTIVITY_URL,
+  );
 }
 
 export async function dismissRecordingLiveActivities(): Promise<void> {

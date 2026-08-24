@@ -13,6 +13,7 @@ import {
   presentRecordingLiveActivity,
   recoverIdleLiveActivities,
 } from "./live-activity";
+import { meteringToLevel } from "./metering";
 import { defaultRecordingOptions } from "./options";
 import {
   configureAudioForPlayback,
@@ -183,7 +184,10 @@ export function useMicrophoneRecording(
       }
 
       await configureAudioForRecording();
-      await recorder.prepareToRecordAsync();
+      await recorder.prepareToRecordAsync({
+        ...options,
+        isMeteringEnabled: true,
+      });
       recorder.record();
 
       if (!recorder.isRecording) {
@@ -218,7 +222,7 @@ export function useMicrophoneRecording(
       isBusyRef.current = false;
       setIsBusy(false);
     }
-  }, [liveActivityTitle, permission, recorder, requestPermission, stopLabel]);
+  }, [liveActivityTitle, options, permission, recorder, requestPermission, stopLabel]);
 
   const stop = useCallback(async () => {
     if (stoppingRef.current) {
@@ -312,6 +316,14 @@ export function useMicrophoneRecording(
     recorder.pause();
   }, [recorder]);
 
+  const getLevel = useCallback(() => {
+    if (!isRecordingRef.current) {
+      return 0;
+    }
+
+    return meteringToLevel(recorder.getStatus().metering);
+  }, [recorder]);
+
   const deleteRecording = useCallback(
     async (id: string) => {
       const target = recordings.find((recording) => recording.id === id);
@@ -363,6 +375,7 @@ export function useMicrophoneRecording(
     start,
     stop,
     pause,
+    getLevel,
     deleteRecording,
     renameRecording,
     refreshRecordings,

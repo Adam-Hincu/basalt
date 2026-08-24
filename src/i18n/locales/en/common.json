@@ -34,6 +34,7 @@
     "statusStopFailed": "Couldn't stop recording. Try again.",
     "statusStorageFailed": "Not enough storage to record. Free up space and try again.",
     "liveActivityTitle": "basalt Recording",
+    "waveform": "Recording waveform",
     "record": "Record",
     "stop": "Stop",
     "play": "Play",

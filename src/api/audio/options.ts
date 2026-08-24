@@ -11,6 +11,7 @@ export const defaultRecordingOptions: RecordingOptions = {
   numberOfChannels: 2,
   bitRate: 128_000,
   directory: "document",
+  isMeteringEnabled: true,
   ios: {
     extension: ".m4a",
     sampleRate: 44_100,
