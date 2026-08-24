@@ -15,6 +15,7 @@ export type NoteRecord = {
   markdown: string | null;
   "recording-file-name": string;
   audio: string | null;
+  durationMillis: number;
 };
 
 /** List row. Omits markdown so the home catalog stays small. */
@@ -25,6 +26,7 @@ export type NoteSummary = {
   date: string;
   "recording-file-name": string;
   audio: string | null;
+  durationMillis: number;
   createdAt: number;
   sizeBytes: number;
 };
@@ -48,6 +50,7 @@ export function createNoteRecord(input: {
   createdAt: number;
   recordingFileName: string;
   audioFileName: string | null;
+  durationMillis?: number;
 }): NoteRecord {
   return {
     id: input.id,
@@ -57,6 +60,7 @@ export function createNoteRecord(input: {
     markdown: null,
     "recording-file-name": input.recordingFileName,
     audio: input.audioFileName,
+    durationMillis: Math.max(0, Math.round(input.durationMillis ?? 0)),
   };
 }
 
@@ -107,6 +111,10 @@ export function parseNoteRecord(
       ? raw["recording-file-name"].trim()
       : null;
   const rawId = typeof raw.id === "string" ? raw.id.trim() : "";
+  const durationMillis =
+    typeof raw.durationMillis === "number" && Number.isFinite(raw.durationMillis)
+      ? Math.max(0, Math.round(raw.durationMillis))
+      : 0;
 
   const record: NoteRecord = {
     id: linked.id,
@@ -116,6 +124,7 @@ export function parseNoteRecord(
     markdown: markdown === undefined ? null : markdown,
     "recording-file-name": recordingFileName ?? linked.recordingFileName,
     audio: linked.audioFileName,
+    durationMillis,
   };
 
   const repaired =
@@ -145,6 +154,7 @@ export function toNoteSummary(
     date: record.date,
     "recording-file-name": record["recording-file-name"],
     audio: linked.audioUri,
+    durationMillis: record.durationMillis,
     createdAt: linked.createdAt,
     sizeBytes: linked.sizeBytes,
   };

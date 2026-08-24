@@ -58,7 +58,11 @@ export function Note({ note }: NoteProps) {
               </Text>
             </VStack>
             {audioUri ? (
-              <NotePlayer uri={audioUri} onScrubbingChange={setScrubbing} />
+              <NotePlayer
+                uri={audioUri}
+                durationMillis={note.durationMillis}
+                onScrubbingChange={setScrubbing}
+              />
             ) : null}
             {markdown ? (
               <Rectangle

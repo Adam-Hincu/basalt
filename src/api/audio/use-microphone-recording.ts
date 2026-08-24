@@ -77,7 +77,7 @@ export function useMicrophoneRecording(
         id: note.id,
         uri: note.audio ?? "",
         name: note["recording-file-name"],
-        durationMillis: 0,
+        durationMillis: note.durationMillis,
         sizeBytes: note.sizeBytes,
         createdAt: note.createdAt,
       })),

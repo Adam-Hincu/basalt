@@ -217,7 +217,7 @@ function toSavedRecording(summary: NoteSummary): SavedRecording {
     id: summary.id,
     uri: summary.audio ?? "",
     name: summary["recording-file-name"],
-    durationMillis: 0,
+    durationMillis: summary.durationMillis,
     sizeBytes: summary.sizeBytes,
     createdAt: summary.createdAt,
   };
@@ -261,6 +261,7 @@ function migrateLegacyIndex(): void {
         createdAt: entry.createdAt,
         recordingFileName: entry.name?.trim() || formatRecordingLabel(id),
         audioFileName: audio ? audioFileName(id) : null,
+        durationMillis: entry.durationMillis,
       }),
     );
   }
@@ -398,6 +399,7 @@ export async function persistRecording(input: {
       ? requireDisplayName(input.name)
       : formatRecordingLabel(id),
     audioFileName: audioFileName(id),
+    durationMillis: input.durationMillis,
   });
   writeNoteFile(record);
 

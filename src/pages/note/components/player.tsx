@@ -48,14 +48,21 @@ function clamp01(value: number) {
 
 export type NotePlayerProps = {
   uri: string;
+  durationMillis: number;
   onScrubbingChange?: (scrubbing: boolean) => void;
 };
 
-export function NotePlayer({ uri, onScrubbingChange }: NotePlayerProps) {
+export function NotePlayer({
+  uri,
+  durationMillis,
+  onScrubbingChange,
+}: NotePlayerProps) {
   const { t } = useTranslation();
   const { status, play, pause, seek } = useRecordingPlayback(uri);
-  const durationSec = status.duration;
-  const positionSec = status.currentTime;
+  const previewDurationSec = Math.max(0, durationMillis / 1000);
+  const durationSec =
+    status.isLoaded && status.duration > 0 ? status.duration : previewDurationSec;
+  const positionSec = status.isLoaded ? status.currentTime : 0;
   const progress = durationSec > 0 ? clamp01(positionSec / durationSec) : 0;
   const skipModifiers = [
     buttonStyle("glass"),
