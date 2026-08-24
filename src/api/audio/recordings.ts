@@ -5,7 +5,6 @@ import {
   listFiles,
   MIN_FREE_DISK_BYTES,
   moveFile,
-  nextNumberedName,
   readJson,
   writeJson,
 } from "../files";
@@ -14,7 +13,9 @@ import type { SavedRecording } from "./types";
 const RECORDINGS_DIR = "recordings";
 const INDEX_NAME = "index.json";
 const AUDIO_EXTENSION = ".m4a";
-const DEFAULT_UNTITLED = "Recording";
+const AUTO_RECORDING_PREFIX = "recording";
+const AUTO_RECORDING_PAD = 3;
+const AUTO_RECORDING_PATTERN = /^recording-(\d+)$/i;
 
 /** Minimum free disk space required before starting a recording. */
 export const MIN_RECORDING_FREE_DISK_BYTES = MIN_FREE_DISK_BYTES;
@@ -45,12 +46,65 @@ function writeIndex(index: RecordingIndex): void {
   writeJson({ path: RECORDINGS_DIR, name: INDEX_NAME }, index);
 }
 
-function newRecordingId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 function recordingIdFromName(name: string): string {
   return name.replace(/\.m4a$/i, "");
+}
+
+function recordingNumberFromName(name: string): number | null {
+  const match = AUTO_RECORDING_PATTERN.exec(recordingIdFromName(name).trim());
+  if (!match) {
+    return null;
+  }
+  return Number(match[1]);
+}
+
+function formatRecordingName(index: number): string {
+  return `${AUTO_RECORDING_PREFIX}-${String(index).padStart(AUTO_RECORDING_PAD, "0")}`;
+}
+
+function nextRecordingStem(existingNames: readonly string[]): string {
+  let max = 0;
+  for (const name of existingNames) {
+    const number = recordingNumberFromName(name);
+    if (number != null) {
+      max = Math.max(max, number);
+    }
+  }
+  return formatRecordingName(max + 1);
+}
+
+function collectRecordingLabels(index: RecordingIndex): string[] {
+  const labels: string[] = [];
+  for (const [id, entry] of Object.entries(index)) {
+    labels.push(id, entry.name);
+  }
+  for (const file of listFiles({
+    path: RECORDINGS_DIR,
+    extensions: [AUDIO_EXTENSION],
+  })) {
+    labels.push(recordingIdFromName(file.name));
+  }
+  return labels;
+}
+
+function allocateRecordingId(index: RecordingIndex, extraNames: readonly string[] = []): string {
+  const existing = [...collectRecordingLabels(index), ...extraNames];
+  const taken = new Set(
+    existing.map((name) => recordingIdFromName(name).trim().toLowerCase()),
+  );
+  let id = nextRecordingStem(existing);
+  while (
+    taken.has(id.toLowerCase()) ||
+    id in index ||
+    findFile({
+      path: RECORDINGS_DIR,
+      name: `${id}${AUDIO_EXTENSION}`,
+    }) != null
+  ) {
+    const number = recordingNumberFromName(id) ?? 0;
+    id = formatRecordingName(number + 1);
+  }
+  return id;
 }
 
 function requireRecordingId(id: string): string {
@@ -102,23 +156,20 @@ function toSavedRecording(
 
 async function migrateOrphans(
   index: RecordingIndex,
-  untitled: string,
 ): Promise<{ index: RecordingIndex; changed: boolean }> {
   const next = { ...index };
-  const existingNames = Object.values(next).map((entry) => entry.name);
+  const claimed = [...collectRecordingLabels(next)];
   let changed = false;
 
   for (const orphan of listFiles({ extensions: [AUDIO_EXTENSION] })) {
     try {
-      const id = newRecordingId();
+      const id = allocateRecordingId(next, claimed);
       const moved = await moveFile(orphan.uri, {
         path: RECORDINGS_DIR,
         name: `${id}${AUDIO_EXTENSION}`,
-        overwrite: true,
       });
-      const name = nextNumberedName(existingNames, untitled);
-      existingNames.push(name);
-      next[id] = fallbackEntry(moved.createdAt, name);
+      claimed.push(id);
+      next[id] = fallbackEntry(moved.createdAt, id);
       changed = true;
     } catch (error) {
       console.warn("[recordings] Failed to migrate orphan take", orphan.uri, error);
@@ -139,12 +190,9 @@ export function hasEnoughRecordingDiskSpace(): boolean {
  * so takes captured before this catalog existed still appear.
  * Also drops catalog entries whose files are gone.
  */
-export async function listRecordings(
-  untitled: string = DEFAULT_UNTITLED,
-): Promise<SavedRecording[]> {
-  const label = untitled.trim() || DEFAULT_UNTITLED;
+export async function listRecordings(): Promise<SavedRecording[]> {
   let index = readIndex();
-  const migrated = await migrateOrphans(index, label);
+  const migrated = await migrateOrphans(index);
   if (migrated.changed) {
     index = migrated.index;
     writeIndex(index);
@@ -152,7 +200,10 @@ export async function listRecordings(
 
   const recordings: SavedRecording[] = [];
   let dirty = migrated.changed;
-  const named = Object.values(index).map((entry) => entry.name);
+  const named = [
+    ...Object.keys(index),
+    ...Object.values(index).map((entry) => entry.name),
+  ];
   const seenIds = new Set<string>();
 
   for (const file of listFiles({
@@ -164,8 +215,8 @@ export async function listRecordings(
 
     let entry = index[id];
     if (!entry) {
-      const name = nextNumberedName(named, label);
-      named.push(name);
+      const name = recordingNumberFromName(id) != null ? id : nextRecordingStem(named);
+      named.push(id, name);
       entry = fallbackEntry(file.createdAt, name);
       index[id] = entry;
       dirty = true;
@@ -193,23 +244,23 @@ export async function listRecordings(
 export async function persistRecording(input: {
   sourceUri: string;
   durationMillis: number;
-  name: string;
+  name?: string;
   createdAt?: number;
 }): Promise<SavedRecording> {
   if (!input.sourceUri) {
     throw new Error("Recording source is missing");
   }
 
-  const name = requireDisplayName(input.name);
   const durationMillis = Number.isFinite(input.durationMillis)
     ? Math.max(0, input.durationMillis)
     : 0;
 
-  const id = newRecordingId();
+  const index = readIndex();
+  const id = allocateRecordingId(index);
+  const name = input.name?.trim() ? requireDisplayName(input.name) : id;
   const file = await moveFile(input.sourceUri, {
     path: RECORDINGS_DIR,
     name: `${id}${AUDIO_EXTENSION}`,
-    overwrite: true,
   });
 
   const entry: RecordingIndexEntry = {
@@ -218,7 +269,6 @@ export async function persistRecording(input: {
     createdAt: input.createdAt ?? Date.now(),
   };
 
-  const index = readIndex();
   index[id] = entry;
   writeIndex(index);
 
@@ -275,11 +325,9 @@ export function renameRecording(id: string, name: string): SavedRecording {
 }
 
 export function nextRecordingName(
-  recordings: readonly Pick<SavedRecording, "name">[],
-  untitled: string = DEFAULT_UNTITLED,
+  recordings: readonly Pick<SavedRecording, "id" | "name">[],
 ): string {
-  return nextNumberedName(
-    recordings.map((recording) => recording.name),
-    untitled.trim() || DEFAULT_UNTITLED,
+  return nextRecordingStem(
+    recordings.flatMap((recording) => [recording.id, recording.name]),
   );
 }

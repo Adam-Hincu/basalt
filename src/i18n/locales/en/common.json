@@ -18,6 +18,7 @@
     "skipBack": "Skip back 10 seconds",
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",
+    "summarize": "Summarize",
     "notFoundTitle": "Note Not Found",
     "notFoundBody": "This note may have been deleted or is no longer available."
   },
@@ -37,8 +38,7 @@
     "stop": "Stop",
     "play": "Play",
     "libraryTitle": "Recordings",
-    "emptyLibrary": "Recordings you save will appear here.",
-    "untitled": "Recording"
+    "emptyLibrary": "Recordings you save will appear here."
   },
   "generate": {
     "uploadInterrupted": "The upload was cancelled.",

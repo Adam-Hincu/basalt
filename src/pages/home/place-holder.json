@@ -1,8 +1,9 @@
 {
   "id": "weekend-plans",
   "emoji": "📝",
-  "title": "Weekend plans",
+  "title": null,
   "date": "Aug 21, 2026",
-  "markdown": "## Summary\n\nYour weekend looks **busy** but doable. Keep one *focused* work block before dinner, and travel light.\n\n### Plan\n\n- Farmers market in the morning\n- Finish the basalt note list\n- Dinner with friends at `7:00 PM`\n\n> Bring a jacket — evenings are cooler now.\n\nInline styles: **bold**, *italic*, ~~strikethrough~~, and a [link](https://expo.dev).",
+  "markdown": null,
+  "recording-file-name": "Recording-001",
   "audio": null
 }

@@ -1,26 +1,26 @@
 import {
-  color,
-  fg,
-  fontStyle,
-  space,
+    color,
+    fg,
+    fontStyle,
+    space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import type { Note } from "@/pages/note/types";
+import { noteTitle, type Note } from "@/pages/note/types";
 import {
-  Button,
-  HStack,
-  Image,
-  Spacer,
-  SwipeActions,
-  Text,
-  VStack,
+    Button,
+    HStack,
+    Image,
+    Spacer,
+    SwipeActions,
+    Text,
+    VStack,
 } from "@expo/ui/swift-ui";
 import {
-  contentShape,
-  frame,
-  labelStyle,
-  onTapGesture,
-  shapes,
+    contentShape,
+    frame,
+    labelStyle,
+    onTapGesture,
+    shapes,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type HomeListItemProps = {
@@ -45,7 +45,9 @@ export function HomeListItem({ note, onPress, onDelete }: HomeListItemProps) {
       >
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>
         <VStack alignment="leading" spacing={space.xxs}>
-          <Text modifiers={[fontStyle("body"), fg.primary]}>{note.title}</Text>
+          <Text modifiers={[fontStyle("body"), fg.primary]}>
+            {noteTitle(note)}
+          </Text>
           <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
             {note.date}
           </Text>

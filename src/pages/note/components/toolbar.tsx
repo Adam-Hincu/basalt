@@ -1,7 +1,7 @@
 import { useTranslation } from "@/i18n";
 import { Stack, useRouter } from "expo-router";
 import { Share } from "react-native";
-import type { Note } from "../types";
+import { noteTitle, type Note } from "../types";
 
 export type NoteToolbarProps = {
   note: Note;
@@ -28,7 +28,9 @@ export function NoteToolbar({ note }: NoteToolbarProps) {
           accessibilityLabel={t("note.share")}
           onPress={() => {
             void Share.share({
-              message: `${note.title}\n\n${note.markdown}`,
+              message: [noteTitle(note), note.markdown]
+                .filter(Boolean)
+                .join("\n\n"),
             });
           }}
         />

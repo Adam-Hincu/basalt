@@ -1,25 +1,40 @@
 import { Markdown } from "@/components/markdown";
-import { color, fg, fontStyle, hostStyle, pad, space, stackTitle } from "@/constants/tokens";
-import { useTranslation } from "@/i18n";
-import { Host, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
 import {
-  foregroundStyle,
-  frame,
-  scrollDisabled,
-  textSelection,
+    capsule,
+    color,
+    fg,
+    fontStyle,
+    hostStyle,
+    pad,
+    space,
+    stackTitle,
+} from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
+import { Button, HStack, Host, Image, Rectangle, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
+import {
+    accessibilityLabel,
+    buttonStyle,
+    contentShape,
+    foregroundStyle,
+    frame,
+    glassEffect,
+    scrollDisabled,
+    textSelection,
 } from "@expo/ui/swift-ui/modifiers";
-import { Stack, useRouter } from "expo-router";
+import { Color, Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { NotePlayer } from "./components/player";
 import { NoteToolbar } from "./components/toolbar";
-import type { Note as NoteModel } from "./types";
+import { noteTitle, type Note as NoteModel } from "./types";
 
 export type NoteProps = {
   note: NoteModel;
 };
 
 export function Note({ note }: NoteProps) {
+  const { t } = useTranslation();
   const [scrubbing, setScrubbing] = useState(false);
+  const markdown = note.markdown?.trim() || null;
 
   return (
     <>
@@ -37,7 +52,7 @@ export function Note({ note }: NoteProps) {
           >
             <VStack alignment="leading" spacing={space.xxs}>
               <Text modifiers={[fontStyle("largeTitle", { weight: "bold" }), fg.primary]}>
-                {note.title}
+                {noteTitle(note)}
               </Text>
               <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
                 {note.date}
@@ -46,13 +61,55 @@ export function Note({ note }: NoteProps) {
             {note.audio ? (
               <NotePlayer uri={note.audio} onScrubbingChange={setScrubbing} />
             ) : null}
-            <Rectangle
-              modifiers={[
-                frame({ height: space.xxs / 2, maxWidth: Infinity }),
-                foregroundStyle({ type: "color", color: color.separator }),
-              ]}
-            />
-            <Markdown source={note.markdown} embedded />
+            {markdown ? (
+              <Rectangle
+                modifiers={[
+                  frame({ height: space.xxs / 2, maxWidth: Infinity }),
+                  foregroundStyle({ type: "color", color: color.separator }),
+                ]}
+              />
+            ) : (
+              <Button
+                modifiers={[
+                  buttonStyle("plain"),
+                  frame({ maxWidth: Infinity }),
+                  contentShape(capsule),
+                  accessibilityLabel(t("note.summarize")),
+                ]}
+              >
+                <HStack
+                  spacing={space.sm}
+                  alignment="center"
+                  modifiers={[
+                    frame({ maxWidth: Infinity }),
+                    pad.y("md"),
+                    glassEffect({
+                      glass: {
+                        variant: "regular",
+                        interactive: true,
+                        tint: color.tint,
+                      },
+                      shape: "capsule",
+                    }),
+                  ]}
+                >
+                  <Image
+                    systemName="sparkles"
+                    color={Color.ios.white}
+                    modifiers={[fontStyle("headline")]}
+                  />
+                  <Text
+                    modifiers={[
+                      fontStyle("headline"),
+                      foregroundStyle({ type: "color", color: Color.ios.white }),
+                    ]}
+                  >
+                    {t("note.summarize")}
+                  </Text>
+                </HStack>
+              </Button>
+            )}
+            {markdown ? <Markdown source={markdown} embedded /> : null}
           </VStack>
         </ScrollView>
       </Host>

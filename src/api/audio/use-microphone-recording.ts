@@ -25,7 +25,6 @@ import {
   hasEnoughRecordingDiskSpace,
   listRecordings,
   MAX_RECORDING_DURATION_MILLIS,
-  nextRecordingName,
   persistRecording,
   renameRecording as renameRecordingFile,
 } from "./recordings";
@@ -40,7 +39,6 @@ export function useMicrophoneRecording(
   options: RecordingOptions = defaultRecordingOptions,
 ): MicrophoneRecording {
   const { t } = useTranslation();
-  const untitled = t("record.untitled");
   const liveActivityTitle = t("record.liveActivityTitle");
   const stopLabel = t("record.stop");
   const recorder = useAudioRecorder(options);
@@ -60,8 +58,8 @@ export function useMicrophoneRecording(
   const stoppingRef = useRef(false);
 
   const refreshRecordings = useCallback(async () => {
-    setRecordings(await listRecordings(untitled));
-  }, [untitled]);
+    setRecordings(await listRecordings());
+  }, []);
 
   useEffect(() => {
     void refreshRecordings();
@@ -271,11 +269,10 @@ export function useMicrophoneRecording(
           const saved = await persistRecording({
             sourceUri: uri,
             durationMillis: elapsed,
-            name: nextRecordingName(recordings, untitled),
           });
           preservedUri = saved.uri;
           setSavedUri(saved.uri);
-          setRecordings(await listRecordings(untitled));
+          setRecordings(await listRecordings());
         } catch (persistError) {
           console.warn("[recording] Failed to catalog take; keeping file", persistError);
           preservedUri = uri;
@@ -307,7 +304,7 @@ export function useMicrophoneRecording(
       isBusyRef.current = false;
       setIsBusy(false);
     }
-  }, [durationMillis, recorder, recordings, refreshRecordings, untitled]);
+  }, [durationMillis, recorder, refreshRecordings]);
 
   stopRef.current = stop;
 
@@ -325,17 +322,17 @@ export function useMicrophoneRecording(
         setSavedDurationMillis(0);
       }
 
-      setRecordings(await listRecordings(untitled));
+      setRecordings(await listRecordings());
     },
-    [recordings, savedUri, untitled],
+    [recordings, savedUri],
   );
 
   const renameRecording = useCallback(
     async (id: string, name: string) => {
       renameRecordingFile(id, name);
-      setRecordings(await listRecordings(untitled));
+      setRecordings(await listRecordings());
     },
-    [untitled],
+    [],
   );
 
   const status = useMemo(
