@@ -1,4 +1,4 @@
-import { buttonBorder, color, fg, fontStyle, space } from "@/constants/tokens";
+import { capsule, color, fg, fontStyle, pad, space } from "@/constants/tokens";
 import {
   Button,
   HStack,
@@ -9,18 +9,14 @@ import {
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
-  animation,
-  Animation,
   buttonStyle,
-  controlSize,
+  contentShape,
   disabled,
   frame,
+  glassEffect,
   opacity,
   progressViewStyle,
 } from "@expo/ui/swift-ui/modifiers";
-
-const glyphCrossfade = Animation.easeInOut({ duration: 0.22 });
-const glyph = space.lg;
 
 export type RecordSheetButtonProps = {
   label: string;
@@ -33,8 +29,7 @@ export type RecordSheetButtonProps = {
 };
 
 /**
- * Glass capsule used on the recording sheet. The glyph crossfades to a
- * spinner while pause, resume, or stop is in flight.
+ * Glass capsule used on the recording sheet. Spinner matches SummarizeButton.
  */
 export function RecordSheetButton({
   label,
@@ -54,31 +49,38 @@ export function RecordSheetButton({
         onPress();
       }}
       modifiers={[
-        buttonStyle("glass"),
-        buttonBorder.capsule,
-        controlSize("large"),
+        buttonStyle("plain"),
+        contentShape(capsule),
         disabled(!enabled && !pending),
         accessibilityLabel(pending ? pendingLabel : label),
       ]}
     >
-      <HStack spacing={space.sm} alignment="center">
-        <ZStack modifiers={[frame({ width: glyph, height: glyph })]}>
+      <HStack
+        spacing={space.sm}
+        alignment="center"
+        modifiers={[
+          pad.x("lg"),
+          pad.y("md"),
+          glassEffect({
+            glass: {
+              variant: "regular",
+              interactive: enabled && !pending,
+            },
+            shape: "capsule",
+          }),
+        ]}
+      >
+        <ZStack modifiers={[frame({ width: space.lg, height: space.lg })]}>
           <Image
             systemName={systemImage}
             color={destructive ? color.destructive : color.label}
-            modifiers={[
-              fontStyle("body"),
-              opacity(pending ? 0 : 1),
-              animation(glyphCrossfade, pending),
-            ]}
+            modifiers={[fontStyle("body"), opacity(pending ? 0 : 1)]}
           />
           <ProgressView
             modifiers={[
               progressViewStyle("circular"),
-              controlSize("small"),
-              frame({ width: glyph, height: glyph }),
+              frame({ width: space.lg, height: space.lg }),
               opacity(pending ? 1 : 0),
-              animation(glyphCrossfade, pending),
             ]}
           />
         </ZStack>
