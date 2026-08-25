@@ -33,7 +33,7 @@
     "generatingNotes": "Analyzing with AI…",
     "notFoundTitle": "Note Not Found",
     "notFoundBody": "This note may have been deleted or is no longer available.",
-    "shareHeader": "This note was created with Basalt: structured notes from your class or meeting recording, powered by AI.",
+    "shareHeader": "This note was created with Basalt: structured notes from your class or meeting audio recording, powered by AI.",
     "shareFooter": "Create notes like this from lectures and meetings with Basalt AI. Download Now!"
   },
   "record": {
