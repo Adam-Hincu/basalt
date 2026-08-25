@@ -73,10 +73,10 @@ export function HomeNotesList({
   const layoutEpoch = useListLayoutEpoch(notes);
 
   const openNote = useCallback(
-    (id: string) => {
+    (id: string, emoji: string) => {
       router.push({
         pathname: "/note/[id]",
-        params: { id },
+        params: { id, emoji },
       });
     },
     [router],

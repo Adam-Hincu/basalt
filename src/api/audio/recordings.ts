@@ -1,25 +1,26 @@
 import { File } from "expo-file-system";
 
-import {
-  deleteFile,
-  fileIdFromName,
-  findFile,
-  hasMinimumFreeDiskSpace,
-  listFiles,
-  MIN_FREE_DISK_BYTES,
-  moveFile,
-  readJson,
-  writeJson,
-} from "../files";
 import type { StoredFile } from "../files";
 import {
-  compareNoteSummaries,
-  createNoteRecord,
-  parseNoteRecord,
-  toNoteRecord,
-  toNoteSummary,
-  type NoteRecord,
-  type NoteSummary,
+    deleteFile,
+    fileIdFromName,
+    findFile,
+    hasMinimumFreeDiskSpace,
+    listFiles,
+    MIN_FREE_DISK_BYTES,
+    moveFile,
+    readJson,
+    resolveDirectory,
+    writeJson,
+} from "../files";
+import {
+    compareNoteSummaries,
+    createNoteRecord,
+    parseNoteRecord,
+    toNoteRecord,
+    toNoteSummary,
+    type NoteRecord,
+    type NoteSummary,
 } from "./note-meta";
 import type { SavedRecording } from "./types";
 
@@ -404,11 +405,7 @@ export async function listRecordings(): Promise<SavedRecording[]> {
   return notes.map(toSavedRecording);
 }
 
-/**
- * Opens one note by id. Looks up `{id}.json` / `{id}.m4a` directly instead
- * of scanning the library.
- */
-export function loadNote(id: string | undefined): NoteRecord | undefined {
+function resolveNotePair(id: string | undefined): NotePair | undefined {
   if (!id?.trim()) {
     return undefined;
   }
@@ -420,29 +417,103 @@ export function loadNote(id: string | undefined): NoteRecord | undefined {
     return undefined;
   }
 
-  const pair: NotePair = { id: recordingId, audio, meta };
+  return { id: recordingId, audio, meta };
+}
+
+function materializeNote(
+  parsed: unknown,
+  pair: NotePair,
+  writeRepairs: boolean,
+): NoteRecord {
   const createdAt = createdAtForPair(pair, Date.now());
-  const linked = {
-    id: recordingId,
+  const { record, repaired } = parseNoteRecord(parsed, {
+    id: pair.id,
     audioFileName: linkedAudioName(pair),
-    recordingFileName: formatRecordingLabel(recordingId),
+    recordingFileName: formatRecordingLabel(pair.id),
     createdAt,
-  };
+  });
+  if (writeRepairs && (!pair.meta || repaired)) {
+    writeNoteFile(record);
+  }
+  summaryCache.set(pair.id, {
+    stamp: pairStamp(pair),
+    summary: hydrateSummary(pair, record, createdAt),
+  });
+  return toNoteRecord(record, pair.audio?.uri ?? null);
+}
+
+/** In-memory list row, if this sidecar was already parsed for the home catalog. */
+export function getCachedNoteSummary(
+  id: string | undefined,
+): NoteSummary | undefined {
+  if (!id?.trim()) {
+    return undefined;
+  }
+
+  return summaryCache.get(id.trim())?.summary;
+}
+
+/**
+ * Opens one note by id. Looks up `{id}.json` / `{id}.m4a` directly instead
+ * of scanning the library.
+ */
+export function loadNote(id: string | undefined): NoteRecord | undefined {
+  const pair = resolveNotePair(id);
+  if (!pair) {
+    return undefined;
+  }
 
   let parsed: unknown = null;
-  if (meta) {
+  if (pair.meta) {
     parsed = readJson<unknown>(
-      { path: RECORDINGS_DIR, name: metaFileName(recordingId) },
+      { path: RECORDINGS_DIR, name: metaFileName(pair.id) },
       null,
     );
   }
 
-  const { record, repaired } = parseNoteRecord(parsed, linked);
-  if (!meta || repaired) {
-    writeNoteFile(record);
+  return materializeNote(parsed, pair, true);
+}
+
+function recordingFileUri(id: string, extension: string): string | null {
+  const file = new File(resolveDirectory(RECORDINGS_DIR), `${id}${extension}`);
+  return file.exists ? file.uri : null;
+}
+
+/**
+ * Same lookup as `loadNote`, but reads the sidecar with `File.json()`.
+ * Call only after the note screen has appeared — the JSON includes markdown.
+ */
+export async function loadNoteAsync(
+  id: string | undefined,
+): Promise<NoteRecord | undefined> {
+  if (!id?.trim()) {
+    return undefined;
   }
 
-  return toNoteRecord(record, audio?.uri ?? null);
+  const recordingId = requireRecordingId(id);
+  const metaUri = recordingFileUri(recordingId, META_EXTENSION);
+  const audioUri = recordingFileUri(recordingId, AUDIO_EXTENSION);
+  if (metaUri == null && audioUri == null) {
+    return undefined;
+  }
+
+  let parsed: unknown = null;
+  if (metaUri) {
+    try {
+      parsed = await new File(metaUri).json();
+    } catch {
+      parsed = null;
+    }
+  }
+
+  const { record } = parseNoteRecord(parsed, {
+    id: recordingId,
+    audioFileName: audioUri ? audioFileName(recordingId) : null,
+    recordingFileName: formatRecordingLabel(recordingId),
+    createdAt: Date.now(),
+  });
+
+  return toNoteRecord(record, audioUri);
 }
 
 /** Persists a finished take into the recordings library and returns its catalog entry. */

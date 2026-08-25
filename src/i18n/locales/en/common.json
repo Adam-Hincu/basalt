@@ -25,6 +25,7 @@
     "play": "Play",
     "pause": "Pause",
     "loading": "Loading recording",
+    "loadingContent": "Loading note",
     "skipBack": "Skip back 10 seconds",
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",

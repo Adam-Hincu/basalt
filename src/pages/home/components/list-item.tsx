@@ -31,7 +31,7 @@ export type HomeListItemProps = {
     Note,
     "id" | "emoji" | "title" | "date" | "recording-file-name" | "pinned"
   >;
-  onPress: (id: string) => void;
+  onPress: (id: string, emoji: string) => void;
   onPin: (id: string) => void;
   onDelete: (id: string) => void;
 };
@@ -52,7 +52,7 @@ export const HomeListItem = memo(function HomeListItem({
         modifiers={[
           frame({ maxWidth: Infinity, alignment: "leading" as const }),
           contentShape(shapes.rectangle()),
-          onTapGesture(() => onPress(note.id)),
+          onTapGesture(() => onPress(note.id, note.emoji)),
         ]}
       >
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>

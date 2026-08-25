@@ -4,7 +4,7 @@ import { Share } from "react-native";
 import { noteTitle, type Note } from "../types";
 
 export type NoteToolbarProps = {
-  note: Note;
+  note?: Note;
 };
 
 export function NoteToolbar({ note }: NoteToolbarProps) {
@@ -26,7 +26,12 @@ export function NoteToolbar({ note }: NoteToolbarProps) {
         <Stack.Toolbar.Button
           icon="square.and.arrow.up"
           accessibilityLabel={t("note.share")}
+          disabled={!note}
           onPress={() => {
+            if (!note) {
+              return;
+            }
+
             void Share.share({
               message: [noteTitle(note), note.markdown]
                 .filter(Boolean)

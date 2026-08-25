@@ -1,38 +1,149 @@
-import { Note, NoteNotFound } from "@/pages/note/note";
-import { loadNote } from "@/pages/note/notes";
-import { subscribeNoteCatalog } from "@/api/audio/note-catalog-events";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { subscribeNoteCatalog } from "@/api/audio";
+import { stackTitle } from "@/constants/tokens";
+import { NoteToolbar } from "@/pages/note/components/toolbar";
+import { NoteLoading, NoteNotFound } from "@/pages/note/loading";
+import { loadNoteAsync } from "@/pages/note/notes";
+import type { Note as NoteModel } from "@/pages/note/types";
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+} from "expo-router";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
+
+type NoteView = ComponentType<{ note: NoteModel }>;
+
+const PUSH_FALLBACK_MS = 350;
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value;
+}
 
 export default function NoteScreen() {
-  const { id: rawId } = useLocalSearchParams<{ id: string }>();
-  const id = Array.isArray(rawId) ? rawId[0] : rawId;
+  const { id: rawId, emoji: rawEmoji } = useLocalSearchParams<{
+    id: string;
+    emoji?: string;
+  }>();
+  const id = firstParam(rawId);
+  const emojiParam = firstParam(rawEmoji);
+  const navigation = useNavigation();
 
-  const [note, setNote] = useState(() => (id ? loadNote(id) : undefined));
+  const [note, setNote] = useState<NoteModel | undefined>();
+  const [NoteView, setNoteView] = useState<NoteView | null>(null);
+  const [missing, setMissing] = useState(false);
+  const appearedRef = useRef(false);
 
-  const reload = useCallback(() => {
+  useEffect(() => {
+    setNote(undefined);
+    setNoteView(null);
+    setMissing(!id);
+    appearedRef.current = false;
+
     if (!id) {
-      setNote(undefined);
       return;
     }
-    setNote(loadNote(id));
-  }, [id]);
+
+    let cancelled = false;
+    let started = false;
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+
+    const start = () => {
+      if (cancelled || started) {
+        return;
+      }
+
+      started = true;
+      appearedRef.current = true;
+      if (fallback != null) {
+        clearTimeout(fallback);
+      }
+
+      requestAnimationFrame(() => {
+        if (cancelled) {
+          return;
+        }
+
+        void Promise.all([loadNoteAsync(id), import("@/pages/note/note")]).then(
+          ([loaded, mod]) => {
+            if (cancelled) {
+              return;
+            }
+
+            if (!loaded) {
+              setNote(undefined);
+              setNoteView(null);
+              setMissing(true);
+              return;
+            }
+
+            setNoteView(() => mod.Note);
+            setNote(loaded);
+            setMissing(false);
+          },
+        );
+      });
+    };
+
+    const unsubscribe = navigation.addListener("transitionEnd", (event) => {
+      if ((event as { data?: { closing?: boolean } }).data?.closing) {
+        return;
+      }
+      start();
+    });
+
+    fallback = setTimeout(start, PUSH_FALLBACK_MS);
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      if (fallback != null) {
+        clearTimeout(fallback);
+      }
+    };
+  }, [id, navigation]);
 
   useFocusEffect(
     useCallback(() => {
-      reload();
-    }, [reload]),
+      if (!id) {
+        return;
+      }
+
+      return subscribeNoteCatalog(() => {
+        if (!appearedRef.current) {
+          return;
+        }
+
+        void loadNoteAsync(id).then((loaded) => {
+          if (loaded) {
+            setNote(loaded);
+            setMissing(false);
+          }
+        });
+      });
+    }, [id]),
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      return subscribeNoteCatalog(reload);
-    }, [reload]),
-  );
-
-  if (!note) {
+  if (missing && !note) {
     return <NoteNotFound />;
   }
 
-  return <Note note={note} />;
+  const emoji = note?.emoji?.trim() || emojiParam?.trim() || " ";
+
+  return (
+    <>
+      {!note || !NoteView ? <NoteLoading /> : <NoteView note={note} />}
+      <Stack.Title style={stackTitle.style}>{emoji}</Stack.Title>
+      <NoteToolbar note={note} />
+    </>
+  );
 }

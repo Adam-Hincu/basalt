@@ -4,7 +4,7 @@ import type { Note } from "./types";
 const RECORDINGS_DIR = "recordings";
 const AUDIO_EXTENSION = ".m4a";
 
-export { listNotes, loadNote, updateNote } from "@/api/audio";
+export { loadNoteAsync } from "@/api/audio";
 
 function looksLikeUri(value: string): boolean {
   return (

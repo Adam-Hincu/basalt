@@ -24,24 +24,89 @@ import { View } from "react-native";
 import { HomeNotesList } from "./components/notes-list";
 import { HomeToolbar } from "./components/toolbar";
 
+const POP_FALLBACK_MS = 350;
+
 export function Home() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { notes, notesReady, deleteRecording, refreshRecordings, toggleNotePinned } =
     useRecording();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [listActive, setListActive] = useState(true);
   const confirmedDeleteIdRef = useRef<string | null>(null);
-  const skipFocusRefreshRef = useRef(true);
+  const hasLeftHomeRef = useRef(false);
+  const listVisibleRef = useRef(true);
 
   useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", () => {
-      if (skipFocusRefreshRef.current) {
-        skipFocusRefreshRef.current = false;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    let showTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const clearTimers = () => {
+      if (hideTimer != null) {
+        clearTimeout(hideTimer);
+        hideTimer = undefined;
+      }
+      if (showTimer != null) {
+        clearTimeout(showTimer);
+        showTimer = undefined;
+      }
+    };
+
+    const hideList = () => {
+      hasLeftHomeRef.current = true;
+      if (!listVisibleRef.current) {
         return;
       }
-      void refreshRecordings();
+      listVisibleRef.current = false;
+      setListActive(false);
+    };
+
+    const showList = () => {
+      if (listVisibleRef.current) {
+        return;
+      }
+      listVisibleRef.current = true;
+      setListActive(true);
+      if (hasLeftHomeRef.current) {
+        void refreshRecordings();
+      }
+    };
+
+    const unsubBlur = navigation.addListener("blur", () => {
+      clearTimers();
+      hasLeftHomeRef.current = true;
+      hideTimer = setTimeout(hideList, POP_FALLBACK_MS);
     });
-    return unsubscribe;
+
+    const unsubFocus = navigation.addListener("focus", () => {
+      clearTimers();
+      if (!hasLeftHomeRef.current) {
+        listVisibleRef.current = true;
+        setListActive(true);
+        return;
+      }
+      showTimer = setTimeout(showList, POP_FALLBACK_MS);
+    });
+
+    const unsubEnd = navigation.addListener("transitionEnd", (event) => {
+      if ((event as { data?: { closing?: boolean } }).data?.closing) {
+        clearTimers();
+        hideList();
+        return;
+      }
+      if (!hasLeftHomeRef.current) {
+        return;
+      }
+      clearTimers();
+      showList();
+    });
+
+    return () => {
+      unsubBlur();
+      unsubFocus();
+      unsubEnd();
+      clearTimers();
+    };
   }, [navigation, refreshRecordings]);
 
   return (
@@ -53,7 +118,7 @@ export function Home() {
       <View collapsable={false} style={hostStyle.screen}>
         <Host style={hostStyle.screen} useViewportSizeMeasurement>
           <ZStack alignment="bottom">
-            {!notesReady ? (
+            {!notesReady || !listActive ? (
               <ProgressView
                 modifiers={[
                   progressViewStyle("circular"),
