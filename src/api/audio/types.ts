@@ -15,15 +15,27 @@ export type RecordingPermissionStatus = "undetermined" | "granted" | "denied";
 export const recordingFailureMessageKey = {
   start: "record.statusStartFailed",
   stop: "record.statusStopFailed",
+  resume: "record.statusResumeFailed",
   storage: "record.statusStorageFailed",
 } as const;
 
 export type RecordingFailure = keyof typeof recordingFailureMessageKey;
 
+export type StopRecordingResult = {
+  /** False when the native recorder is still capturing. */
+  ended: boolean;
+  uri: string | null;
+};
+
+export type RecordingPendingControl = "pause" | "resume" | "stop";
+
 export type MicrophoneRecordingStatus = {
   permission: RecordingPermissionStatus;
   isRecording: boolean;
+  isPaused: boolean;
   isBusy: boolean;
+  /** In-flight pause, resume, or stop — used to keep the matching control on a spinner. */
+  pendingControl: RecordingPendingControl | null;
   /** Epoch ms when the active take began; null when not recording. */
   startedAt: number | null;
   durationMillis: number;
@@ -35,8 +47,9 @@ export type MicrophoneRecordingStatus = {
 export type MicrophoneRecordingControls = {
   requestPermission: () => Promise<boolean>;
   start: () => Promise<void>;
-  stop: () => Promise<string | null>;
-  pause: () => void;
+  stop: () => Promise<StopRecordingResult>;
+  pause: () => Promise<boolean>;
+  resume: () => Promise<boolean>;
   /** Current microphone amplitude 0…1. Samples native metering at call time. */
   getLevel: () => number;
   deleteRecording: (id: string) => Promise<void>;

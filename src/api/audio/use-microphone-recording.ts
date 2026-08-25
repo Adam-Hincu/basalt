@@ -39,8 +39,22 @@ import type {
     MicrophoneRecording,
     MicrophoneRecordingStatus,
     RecordingFailure,
+    RecordingPendingControl,
     SavedRecording,
+    StopRecordingResult,
 } from "./types";
+
+function nativeIsRecording(
+  recorder: ReturnType<typeof useAudioRecorder>,
+): boolean {
+  return recorder.isRecording || recorder.getStatus().isRecording;
+}
+
+function waitForPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+}
 
 export function useMicrophoneRecording(
   options: RecordingOptions = defaultRecordingOptions,
@@ -53,7 +67,10 @@ export function useMicrophoneRecording(
     "undetermined",
   );
   const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [pendingControl, setPendingControl] =
+    useState<RecordingPendingControl | null>(null);
   const [savedUri, setSavedUri] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [durationMillis, setDurationMillis] = useState(0);
@@ -63,9 +80,12 @@ export function useMicrophoneRecording(
   const [notes, setNotes] = useState<readonly NoteSummary[]>([]);
   const [notesReady, setNotesReady] = useState(false);
   const recordingStartedAt = useRef<number | null>(null);
+  const elapsedMillisRef = useRef(0);
   const isRecordingRef = useRef(false);
+  const isPausedRef = useRef(false);
   const isBusyRef = useRef(false);
   const stoppingRef = useRef(false);
+  const pendingControlRef = useRef<RecordingPendingControl | null>(null);
   const refreshGenerationRef = useRef(0);
   const catalogLoadedRef = useRef(false);
 
@@ -133,7 +153,10 @@ export function useMicrophoneRecording(
       });
   }, []);
 
-  const stopRef = useRef<() => Promise<string | null>>(async () => null);
+  const stopRef = useRef<() => Promise<StopRecordingResult>>(async () => ({
+    ended: true,
+    uri: null,
+  }));
 
   useEffect(() => {
     void recoverIdleLiveActivities();
@@ -145,7 +168,8 @@ export function useMicrophoneRecording(
 
       if (
         isRecordingRef.current &&
-        !recorder.isRecording &&
+        !isPausedRef.current &&
+        !nativeIsRecording(recorder) &&
         !stoppingRef.current
       ) {
         void stopRef.current();
@@ -157,7 +181,7 @@ export function useMicrophoneRecording(
         return;
       }
 
-      if (!recorder.isRecording && !isBusyRef.current) {
+      if (!nativeIsRecording(recorder) && !isBusyRef.current) {
         void recoverIdleLiveActivities();
       }
     });
@@ -168,17 +192,34 @@ export function useMicrophoneRecording(
   }, [recorder]);
 
   useEffect(() => {
-    if (!isRecording || startedAt == null) {
+    if (!isRecording || isPaused || startedAt == null) {
       return;
     }
 
     const syncDuration = () => {
-      const wall = Date.now() - startedAt;
+      if (
+        isPausedRef.current ||
+        stoppingRef.current ||
+        !isRecordingRef.current
+      ) {
+        return;
+      }
+
+      const wall =
+        recordingStartedAt.current != null
+          ? Date.now() - recordingStartedAt.current
+          : elapsedMillisRef.current;
       const native = recorder.getStatus().durationMillis;
       const elapsed = Math.min(
         MAX_RECORDING_DURATION_MILLIS,
-        Math.max(wall, Number.isFinite(native) ? native : 0),
+        Math.max(
+          wall,
+          Number.isFinite(native) ? native : 0,
+          elapsedMillisRef.current,
+        ),
       );
+
+      elapsedMillisRef.current = elapsed;
 
       if (elapsed >= MAX_RECORDING_DURATION_MILLIS) {
         setDurationMillis(MAX_RECORDING_DURATION_MILLIS);
@@ -208,7 +249,7 @@ export function useMicrophoneRecording(
       clearInterval(ensureId);
       appStateSubscription.remove();
     };
-  }, [isRecording, recorder, startedAt]);
+  }, [isPaused, isRecording, recorder, startedAt]);
 
   const requestPermission = useCallback(async () => {
     const granted = await requestMicrophonePermission();
@@ -275,9 +316,14 @@ export function useMicrophoneRecording(
 
       const beganAt = Date.now();
       recordingStartedAt.current = beganAt;
+      elapsedMillisRef.current = 0;
       isRecordingRef.current = true;
+      isPausedRef.current = false;
+      pendingControlRef.current = null;
       setStartedAt(beganAt);
       setIsRecording(true);
+      setIsPaused(false);
+      setPendingControl(null);
       setDurationMillis(0);
 
       try {
@@ -295,9 +341,14 @@ export function useMicrophoneRecording(
     } catch (startError) {
       console.error("[recording] Failed to start recorder", startError);
       isRecordingRef.current = false;
+      isPausedRef.current = false;
+      pendingControlRef.current = null;
+      elapsedMillisRef.current = 0;
       recordingStartedAt.current = null;
       setStartedAt(null);
       setIsRecording(false);
+      setIsPaused(false);
+      setPendingControl(null);
       setError("start");
       try {
         if (recorder.isRecording || recorder.getStatus().isRecording) {
@@ -312,42 +363,55 @@ export function useMicrophoneRecording(
     }
   }, [liveActivityTitle, options, permission, recorder, requestPermission, stopLabel]);
 
-  const stop = useCallback(async () => {
+  const stop = useCallback(async (): Promise<StopRecordingResult> => {
     if (stoppingRef.current) {
-      return null;
+      return { ended: false, uri: null };
     }
 
-    if (!isRecordingRef.current && !recorder.isRecording) {
+    if (!isRecordingRef.current && !nativeIsRecording(recorder)) {
       await dismissRecordingLiveActivities();
-      return null;
+      return { ended: true, uri: null };
     }
 
     stoppingRef.current = true;
+    pendingControlRef.current = "stop";
     isBusyRef.current = true;
+    setPendingControl("stop");
     setIsBusy(true);
     setError(null);
 
+    const elapsed = Math.min(
+      MAX_RECORDING_DURATION_MILLIS,
+      isPausedRef.current
+        ? elapsedMillisRef.current
+        : Math.max(
+            recordingStartedAt.current != null
+              ? Date.now() - recordingStartedAt.current
+              : elapsedMillisRef.current,
+            elapsedMillisRef.current,
+          ),
+    );
+
     try {
+      await waitForPaint();
+
       try {
         await recorder.stop();
       } catch (stopError) {
         console.error("[recording] Failed to stop recorder", stopError);
-        if (recorder.isRecording) {
+        if (nativeIsRecording(recorder)) {
           setError("stop");
-          return null;
+          return { ended: false, uri: null };
         }
       }
 
       const uri = recorder.uri;
-      const elapsed = Math.min(
-        MAX_RECORDING_DURATION_MILLIS,
-        recordingStartedAt.current != null
-          ? Date.now() - recordingStartedAt.current
-          : durationMillis,
-      );
 
       isRecordingRef.current = false;
+      isPausedRef.current = false;
+      elapsedMillisRef.current = 0;
       setIsRecording(false);
+      setIsPaused(false);
       setDurationMillis(0);
       recordingStartedAt.current = null;
       setStartedAt(null);
@@ -382,33 +446,190 @@ export function useMicrophoneRecording(
         console.warn("[recording] Failed to reset audio mode after stop", playbackModeError);
       }
 
-      return preservedUri;
+      return { ended: true, uri: preservedUri };
     } catch (stopError) {
       console.error("[recording] Failed to finalize recording", stopError);
       setError("stop");
-      if (!recorder.isRecording) {
-        isRecordingRef.current = false;
-        recordingStartedAt.current = null;
-        setStartedAt(null);
-        setIsRecording(false);
-        await dismissRecordingLiveActivities();
+      if (nativeIsRecording(recorder)) {
+        return { ended: false, uri: null };
       }
-      return null;
+
+      isRecordingRef.current = false;
+      isPausedRef.current = false;
+      elapsedMillisRef.current = 0;
+      recordingStartedAt.current = null;
+      setStartedAt(null);
+      setIsRecording(false);
+      setIsPaused(false);
+      await dismissRecordingLiveActivities();
+      return { ended: true, uri: null };
     } finally {
       stoppingRef.current = false;
       isBusyRef.current = false;
+      if (pendingControlRef.current === "stop") {
+        pendingControlRef.current = null;
+        setPendingControl(null);
+      }
       setIsBusy(false);
     }
-  }, [durationMillis, recorder, refreshRecordings]);
+  }, [recorder, refreshRecordings]);
 
   stopRef.current = stop;
 
-  const pause = useCallback(() => {
-    recorder.pause();
+  const pause = useCallback(async (): Promise<boolean> => {
+    if (
+      !isRecordingRef.current ||
+      isPausedRef.current ||
+      isBusyRef.current ||
+      stoppingRef.current ||
+      pendingControlRef.current != null
+    ) {
+      return false;
+    }
+
+    pendingControlRef.current = "pause";
+    setPendingControl("pause");
+
+    try {
+      await waitForPaint();
+
+      if (stoppingRef.current || pendingControlRef.current !== "pause") {
+        return false;
+      }
+
+      const wall =
+        recordingStartedAt.current != null
+          ? Date.now() - recordingStartedAt.current
+          : elapsedMillisRef.current;
+      const native = recorder.getStatus().durationMillis;
+      const elapsed = Math.min(
+        MAX_RECORDING_DURATION_MILLIS,
+        Math.max(
+          wall,
+          Number.isFinite(native) ? native : 0,
+          elapsedMillisRef.current,
+        ),
+      );
+
+      if (nativeIsRecording(recorder)) {
+        try {
+          recorder.pause();
+        } catch (pauseError) {
+          console.warn("[recording] Failed to pause recorder", pauseError);
+          return false;
+        }
+
+        if (nativeIsRecording(recorder)) {
+          console.warn("[recording] Pause did not leave the recording state");
+          return false;
+        }
+      }
+
+      elapsedMillisRef.current = elapsed;
+      isPausedRef.current = true;
+      setDurationMillis(elapsed);
+      setIsPaused(true);
+      return true;
+    } finally {
+      if (pendingControlRef.current === "pause") {
+        pendingControlRef.current = null;
+        setPendingControl(null);
+      }
+    }
+  }, [recorder]);
+
+  const resume = useCallback(async (): Promise<boolean> => {
+    if (
+      !isRecordingRef.current ||
+      !isPausedRef.current ||
+      isBusyRef.current ||
+      stoppingRef.current ||
+      pendingControlRef.current != null
+    ) {
+      return false;
+    }
+
+    pendingControlRef.current = "resume";
+    setPendingControl("resume");
+    setError(null);
+
+    try {
+      await waitForPaint();
+
+      if (stoppingRef.current || pendingControlRef.current !== "resume") {
+        return false;
+      }
+
+      if (nativeIsRecording(recorder)) {
+        const resumedAt = Date.now() - elapsedMillisRef.current;
+        recordingStartedAt.current = resumedAt;
+        isPausedRef.current = false;
+        setStartedAt(resumedAt);
+        setIsPaused(false);
+        return true;
+      }
+
+      await waitForActiveAppState();
+
+      if (
+        stoppingRef.current ||
+        !isRecordingRef.current ||
+        !isPausedRef.current ||
+        pendingControlRef.current !== "resume"
+      ) {
+        return false;
+      }
+
+      await configureAudioForRecording();
+
+      if (
+        stoppingRef.current ||
+        !isRecordingRef.current ||
+        !isPausedRef.current ||
+        pendingControlRef.current !== "resume"
+      ) {
+        return false;
+      }
+
+      recorder.record();
+
+      let ready = nativeIsRecording(recorder);
+      if (!ready) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 75);
+        });
+        ready = nativeIsRecording(recorder);
+      }
+
+      if (!ready) {
+        throw new Error("Recorder did not resume");
+      }
+
+      const resumedAt = Date.now() - elapsedMillisRef.current;
+      recordingStartedAt.current = resumedAt;
+      isPausedRef.current = false;
+      setStartedAt(resumedAt);
+      setIsPaused(false);
+      return true;
+    } catch (resumeError) {
+      console.error("[recording] Failed to resume recorder", resumeError);
+      setError("resume");
+      return false;
+    } finally {
+      if (pendingControlRef.current === "resume") {
+        pendingControlRef.current = null;
+        setPendingControl(null);
+      }
+    }
   }, [recorder]);
 
   const getLevel = useCallback(() => {
-    if (!isRecordingRef.current) {
+    if (
+      !isRecordingRef.current ||
+      isPausedRef.current ||
+      pendingControlRef.current === "pause" ||
+      pendingControlRef.current === "stop"
+    ) {
       return 0;
     }
 
@@ -472,7 +693,9 @@ export function useMicrophoneRecording(
     (): MicrophoneRecordingStatus => ({
       permission,
       isRecording,
+      isPaused,
       isBusy,
+      pendingControl,
       startedAt: isRecording ? startedAt : null,
       durationMillis: isRecording ? durationMillis : savedDurationMillis,
       uri: savedUri,
@@ -482,7 +705,9 @@ export function useMicrophoneRecording(
     [
       permission,
       isRecording,
+      isPaused,
       isBusy,
+      pendingControl,
       startedAt,
       durationMillis,
       savedDurationMillis,
@@ -500,6 +725,7 @@ export function useMicrophoneRecording(
     start,
     stop,
     pause,
+    resume,
     getLevel,
     deleteRecording,
     renameRecording,

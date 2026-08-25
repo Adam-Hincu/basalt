@@ -1,6 +1,7 @@
 import { useRecording } from "@/api/audio";
 import { color, pad, space } from "@/constants/tokens";
-import { BottomSheet, Group, VStack } from "@expo/ui/swift-ui";
+import { useTranslation } from "@/i18n";
+import { BottomSheet, Group, HStack, VStack } from "@expo/ui/swift-ui";
 import {
     frame,
     interactiveDismissDisabled,
@@ -9,8 +10,8 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
+import { RecordSheetButton } from "./controls";
 import { RecordButton } from "./record-button";
-import { StopButton } from "./stop-button";
 import { Waveform } from "./waveform";
 
 /**
@@ -20,12 +21,18 @@ import { Waveform } from "./waveform";
  * opts the sheet out of Liquid Glass.
  */
 export function RecordSheet() {
-  const { status, start, stop } = useRecording();
+  const { t } = useTranslation();
+  const { status, start, stop, pause, resume } = useRecording();
   const [isPresented, setIsPresented] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
   const dismissAfterStop = useRef(false);
   const wasPresentedRef = useRef(false);
-  const isSaving = status.isBusy && hasRecorded;
+  const pending = status.pendingControl;
+  const pausePending = pending === "pause" || pending === "resume";
+  const stopPending = pending === "stop";
+  const pauseEnabled = status.isRecording && !status.isBusy && pending == null;
+  const stopEnabled =
+    status.isRecording && !status.isBusy && pending !== "stop";
 
   useEffect(() => {
     const justPresented = isPresented && !wasPresentedRef.current;
@@ -72,7 +79,7 @@ export function RecordSheet() {
       return;
     }
 
-    if (status.permission === "denied" || status.error != null) {
+    if (status.permission === "denied" || (status.error != null && status.error !== "resume")) {
       dismissSheet();
     }
   }, [
@@ -122,24 +129,55 @@ export function RecordSheet() {
           modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
         >
           <Waveform />
-          <StopButton
-            saving={isSaving}
-            onPress={() => {
-              if (status.isBusy || isSaving) {
-                return;
+          <HStack spacing={space.sm}>
+            <RecordSheetButton
+              label={status.isPaused ? t("record.resume") : t("record.pause")}
+              pendingLabel={
+                status.isPaused ? t("record.resuming") : t("record.pausing")
               }
+              systemImage={status.isPaused ? "play.fill" : "pause.fill"}
+              pending={pausePending}
+              enabled={pauseEnabled}
+              onPress={() => {
+                void (async () => {
+                  const ok = status.isPaused ? await resume() : await pause();
+                  if (!ok) {
+                    void Haptics.notificationAsync(
+                      Haptics.NotificationFeedbackType.Warning,
+                    );
+                    return;
+                  }
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                })();
+              }}
+            />
+            <RecordSheetButton
+              label={t("record.stop")}
+              pendingLabel={t("record.saving")}
+              systemImage="stop.fill"
+              pending={stopPending}
+              enabled={stopEnabled}
+              destructive
+              onPress={() => {
+                void (async () => {
+                  const result = await stop();
+                  if (!result.ended) {
+                    void Haptics.notificationAsync(
+                      Haptics.NotificationFeedbackType.Warning,
+                    );
+                    return;
+                  }
 
-              void (async () => {
-                dismissSheet();
-                const uri = await stop();
-                if (uri != null) {
-                  void Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                }
-              })();
-            }}
-          />
+                  dismissSheet();
+                  if (result.uri != null) {
+                    void Haptics.notificationAsync(
+                      Haptics.NotificationFeedbackType.Success,
+                    );
+                  }
+                })();
+              }}
+            />
+          </HStack>
         </VStack>
       </Group>
     </BottomSheet>

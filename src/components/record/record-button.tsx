@@ -1,19 +1,19 @@
 import { buttonBorder, color, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  Button,
-  Circle,
-  ZStack,
-  type CommonViewModifierProps,
+    Button,
+    Circle,
+    ZStack,
+    type CommonViewModifierProps,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
-  buttonStyle,
-  contentShape,
-  foregroundStyle,
-  frame,
-  glassEffect,
-  shapes,
+    accessibilityLabel,
+    buttonStyle,
+    contentShape,
+    foregroundStyle,
+    frame,
+    glassEffect,
+    shapes,
 } from "@expo/ui/swift-ui/modifiers";
 
 /** Home-screen shutter. Built from the 8-pt grid. */

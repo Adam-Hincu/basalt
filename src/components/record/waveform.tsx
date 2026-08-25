@@ -2,28 +2,28 @@ import { useRecording } from "@/api/audio";
 import { color, cornerStyle, fg, fontStyle, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  Capsule,
-  Group,
-  HStack,
-  Rectangle,
-  Text,
-  VStack,
-  ZStack,
+    Capsule,
+    Group,
+    HStack,
+    Rectangle,
+    Text,
+    VStack,
+    ZStack,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityAddTraits,
-  accessibilityLabel,
-  animation,
-  Animation,
-  clipped,
-  contentTransition,
-  foregroundStyle,
-  frame,
-  geometryGroup,
-  monospacedDigit,
-  onGeometryChange,
-  offset,
-  opacity,
+    accessibilityAddTraits,
+    accessibilityLabel,
+    animation,
+    Animation,
+    clipped,
+    contentTransition,
+    foregroundStyle,
+    frame,
+    geometryGroup,
+    monospacedDigit,
+    offset,
+    onGeometryChange,
+    opacity,
 } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -34,6 +34,7 @@ const WAVEFORM_HEIGHT = space.xxxl * 2 + space.xl;
 const RECORDED_RATIO = 0.6;
 const STEP_MS = 80;
 const GROW_SECONDS = 0.22;
+const SETTLE_SECONDS = 0.32;
 const MAX_BAR_HEIGHT = WAVEFORM_HEIGHT;
 const UPCOMING_OPACITY = 0.45;
 
@@ -183,73 +184,110 @@ function RecordingTimer({
 export function Waveform() {
   const { t } = useTranslation();
   const { status, getLevel } = useRecording();
-  const active = status.isRecording;
+  const capturing =
+    status.isRecording &&
+    !status.isPaused &&
+    status.pendingControl !== "pause" &&
+    status.pendingControl !== "stop";
   const [width, setWidth] = useState(0);
   const [bars, setBars] = useState<WaveBar[]>([]);
   const [scrollX, setScrollX] = useState(0);
   const nextId = useRef(0);
   const getLevelRef = useRef(getLevel);
+  const capturingRef = useRef(capturing);
+  const scrollXRef = useRef(0);
+  const velocityRef = useRef(0);
   getLevelRef.current = getLevel;
+  capturingRef.current = capturing;
 
   const layout = useMemo(() => layoutFor(width), [width]);
-  const timerMillis = active ? status.durationMillis : 0;
+  const timerMillis = status.isRecording ? status.durationMillis : 0;
 
   useEffect(() => {
     if (layout == null) {
+      nextId.current = 0;
+      scrollXRef.current = 0;
+      velocityRef.current = 0;
       setBars([]);
       setScrollX(0);
       return;
     }
 
+    if (!status.isRecording) {
+      return;
+    }
+
     nextId.current = 0;
+    scrollXRef.current = 0;
+    velocityRef.current = 0;
     setBars(createBars(layout, nextId));
     setScrollX(0);
-  }, [layout]);
+  }, [layout, status.isRecording]);
 
   useEffect(() => {
-    if (!active || layout == null) {
+    if (layout == null) {
+      return;
+    }
+
+    if (!capturing && velocityRef.current <= 0) {
       return;
     }
 
     let frame = 0;
-    let x = 0;
     let previous = performance.now();
     const pixelsPerMs = layout.pitch / STEP_MS;
+    const settleMs = SETTLE_SECONDS * 1000;
 
     const step = (now: number) => {
       const dt = Math.min(now - previous, 32);
       previous = now;
-      x -= pixelsPerMs * dt;
 
-      let wraps = 0;
-      while (x <= -layout.pitch) {
-        x += layout.pitch;
-        wraps += 1;
+      const target = capturingRef.current ? 1 : 0;
+      const alpha = 1 - Math.exp(-dt / (settleMs / 3));
+      velocityRef.current += (target - velocityRef.current) * alpha;
+
+      if (velocityRef.current < 0.002) {
+        velocityRef.current = 0;
       }
 
-      if (wraps > 0) {
-        setBars((current) => {
-          let next = current;
-          for (let i = 0; i < wraps; i += 1) {
-            next = commitIncomingBar(
-              next,
-              layout.recordedCount,
-              getLevelRef.current(),
-            );
-            next = shiftBars(next, nextId);
-          }
-          return next;
-        });
+      if (velocityRef.current > 0) {
+        let x = scrollXRef.current;
+        x -= pixelsPerMs * dt * velocityRef.current;
+
+        let wraps = 0;
+        while (x <= -layout.pitch) {
+          x += layout.pitch;
+          wraps += 1;
+        }
+
+        if (wraps > 0) {
+          const live = capturingRef.current;
+          setBars((current) => {
+            let next = current;
+            for (let i = 0; i < wraps; i += 1) {
+              next = commitIncomingBar(
+                next,
+                layout.recordedCount,
+                live ? getLevelRef.current() : 0,
+              );
+              next = shiftBars(next, nextId);
+            }
+            return next;
+          });
+        }
+
+        scrollXRef.current = x;
+        setScrollX(x);
       }
 
-      setScrollX(x);
-      frame = requestAnimationFrame(step);
+      if (capturingRef.current || velocityRef.current > 0) {
+        frame = requestAnimationFrame(step);
+      }
     };
 
-    setScrollX(0);
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [active, layout]);
+  }, [capturing, layout]);
 
   return (
     <VStack
@@ -259,7 +297,7 @@ export function Waveform() {
     >
       <RecordingTimer
         durationMillis={timerMillis}
-        active={active}
+        active={capturing}
         label={t("record.timer")}
       />
       <ZStack
@@ -267,7 +305,7 @@ export function Waveform() {
         modifiers={[
           frame({ maxWidth: Infinity, height: WAVEFORM_HEIGHT }),
           accessibilityLabel(t("record.waveform")),
-          accessibilityAddTraits(active ? ["updatesFrequently"] : ["isImage"]),
+          accessibilityAddTraits(capturing ? ["updatesFrequently"] : ["isImage"]),
         ]}
       >
         <Rectangle
