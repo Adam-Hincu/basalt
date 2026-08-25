@@ -16,6 +16,7 @@ import {
   glassEffect,
   opacity,
   progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type RecordSheetButtonProps = {
@@ -80,6 +81,7 @@ export function RecordSheetButton({
             modifiers={[
               progressViewStyle("circular"),
               frame({ width: space.lg, height: space.lg }),
+              ...(destructive ? [tint(color.destructive)] : []),
               opacity(pending ? 1 : 0),
             ]}
           />
