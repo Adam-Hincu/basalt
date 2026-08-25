@@ -1,4 +1,4 @@
-import { RecordingProvider, bootstrapNoteGeneration } from "@/api";
+import { RecordingProvider, bootstrapNoteGeneration, bootstrapNoteRetention } from "@/api";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,7 +13,14 @@ SplashScreen.setOptions({
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
-  useEffect(() => bootstrapNoteGeneration(), []);
+  useEffect(() => {
+    const stopGeneration = bootstrapNoteGeneration();
+    const stopRetention = bootstrapNoteRetention();
+    return () => {
+      stopGeneration();
+      stopRetention();
+    };
+  }, []);
 
   return (
     <ThemeProvider value={navigationTheme(colorScheme)}>

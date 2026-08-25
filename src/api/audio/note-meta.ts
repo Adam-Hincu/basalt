@@ -17,6 +17,10 @@ export type NoteRecord = {
   audio: string | null;
   durationMillis: number;
   pinned: boolean;
+  /** Epoch ms of the last time the note screen was opened. Null if never opened. */
+  lastOpenedAt: number | null;
+  /** Epoch ms when the note entered trash. Null while it is in the library. */
+  trashedAt: number | null;
 };
 
 /** List row. Omits markdown so the home catalog stays small. */
@@ -64,6 +68,8 @@ export function createNoteRecord(input: {
     audio: input.audioFileName,
     durationMillis: Math.max(0, Math.round(input.durationMillis ?? 0)),
     pinned: false,
+    lastOpenedAt: null,
+    trashedAt: null,
   };
 }
 
@@ -83,6 +89,13 @@ function nullableString(value: unknown): string | null | undefined {
     return value;
   }
   return undefined;
+}
+
+function nullableEpoch(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return Math.round(value);
+  }
+  return null;
 }
 
 /**
@@ -126,6 +139,10 @@ export function parseNoteRecord(
     typeof raw.durationMillis === "number" && Number.isFinite(raw.durationMillis)
       ? Math.max(0, Math.round(raw.durationMillis))
       : 0;
+  const hasLastOpenedAt = Object.prototype.hasOwnProperty.call(
+    raw,
+    "lastOpenedAt",
+  );
 
   const record: NoteRecord = {
     id: linked.id,
@@ -137,6 +154,10 @@ export function parseNoteRecord(
     audio: linked.audioFileName,
     durationMillis,
     pinned: raw.pinned === true,
+    lastOpenedAt: hasLastOpenedAt
+      ? nullableEpoch(raw.lastOpenedAt)
+      : Date.now(),
+    trashedAt: nullableEpoch(raw.trashedAt),
   };
 
   const repaired =
@@ -146,7 +167,8 @@ export function parseNoteRecord(
     date == null ||
     recordingFileName == null ||
     title === undefined ||
-    markdown === undefined;
+    markdown === undefined ||
+    !hasLastOpenedAt;
 
   return { record, repaired };
 }

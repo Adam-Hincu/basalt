@@ -1,4 +1,4 @@
-import { subscribeNoteCatalog } from "@/api/audio";
+import { subscribeNoteCatalog, touchNoteOpened } from "@/api/audio";
 import { stackTitle } from "@/constants/tokens";
 import { NoteToolbar } from "@/pages/note/components/toolbar";
 import { NoteLoading, NoteNotFound } from "@/pages/note/loading";
@@ -89,6 +89,7 @@ export default function NoteScreen() {
             setNoteView(() => mod.Note);
             setNote(loaded);
             setMissing(false);
+            touchNoteOpened(id);
           },
         );
       });
@@ -116,6 +117,10 @@ export default function NoteScreen() {
     useCallback(() => {
       if (!id) {
         return;
+      }
+
+      if (appearedRef.current) {
+        touchNoteOpened(id);
       }
 
       return subscribeNoteCatalog(() => {

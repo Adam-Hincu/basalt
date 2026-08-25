@@ -22,6 +22,7 @@ import {
     type NoteRecord,
     type NoteSummary,
 } from "./note-meta";
+import { shouldAutoTrash, shouldPermanentlyDelete } from "./retention";
 import type { SavedRecording } from "./types";
 
 const RECORDINGS_DIR = "recordings";
@@ -189,6 +190,20 @@ function requireDisplayName(name: string): string {
 function writeNoteFile(record: NoteRecord, path: string): void {
   writeJson({ path, name: metaFileName(record.id) }, record);
   summaryCache.delete(record.id);
+}
+
+function storedNote(
+  record: NoteRecord,
+  id: string,
+  audioFile: string | null,
+  extra?: Partial<NoteRecord>,
+): NoteRecord {
+  return {
+    ...record,
+    ...extra,
+    id,
+    audio: audioFile,
+  };
 }
 
 function createdAtForPair(pair: NotePair, fallback: number): number {
@@ -372,8 +387,186 @@ export function hasEnoughRecordingDiskSpace(): boolean {
   return hasMinimumFreeDiskSpace();
 }
 
+export type NoteRetentionResult = {
+  trashedIds: string[];
+  deletedIds: string[];
+};
+
+const OPEN_TOUCH_DEBOUNCE_MS = 5000;
+
+let retentionInFlight: Promise<NoteRetentionResult> | null = null;
+let startupRetention: Promise<void> | null = null;
+
+type PairRecord = {
+  pair: NotePair;
+  record: NoteRecord;
+  createdAt: number;
+};
+
+async function readPairRecord(
+  pair: NotePair,
+  path: string,
+): Promise<PairRecord | null> {
+  try {
+    let parsed: unknown = null;
+    if (pair.meta) {
+      try {
+        parsed = await new File(pair.meta.uri).json();
+      } catch {
+        parsed = null;
+      }
+    }
+
+    const createdAt = createdAtForPair(pair, Date.now());
+    const { record, repaired } = parseNoteRecord(parsed, {
+      id: pair.id,
+      audioFileName: linkedAudioName(pair),
+      recordingFileName: formatRecordingLabel(pair.id),
+      createdAt,
+    });
+    const stamped = stampTrashTime(record, path, pair, createdAt);
+    if (repaired || stamped.repaired) {
+      writeNoteFile(
+        storedNote(stamped.record, pair.id, linkedAudioName(pair)),
+        path,
+      );
+    }
+    return { pair, record: stamped.record, createdAt };
+  } catch (error) {
+    console.warn("[recordings] Failed to read note for retention", pair.id, error);
+    return null;
+  }
+}
+
+function resolvedTrashedAt(entry: PairRecord): number {
+  return (
+    entry.record.trashedAt ??
+    entry.pair.meta?.modifiedAt ??
+    entry.pair.audio?.modifiedAt ??
+    entry.createdAt
+  );
+}
+
+async function cancelGenerationsForNotes(
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
+
+  try {
+    const { cancelGenerationForNote } = await import(
+      "@/api/gemini/generate-with-media"
+    );
+    await Promise.all(ids.map((id) => cancelGenerationForNote(id)));
+  } catch (error) {
+    console.warn(
+      "[recordings] Failed to cancel generation for retained notes",
+      error,
+    );
+  }
+}
+
+async function sweepNoteRetention(now: number): Promise<NoteRetentionResult> {
+  const trashedIds: string[] = [];
+  const deletedIds: string[] = [];
+
+  const libraryEntries = (
+    await Promise.all(
+      collectPairs(RECORDINGS_DIR).map((pair) =>
+        readPairRecord(pair, RECORDINGS_DIR),
+      ),
+    )
+  ).filter((entry): entry is PairRecord => entry != null);
+
+  for (const entry of libraryEntries) {
+    if (
+      !shouldAutoTrash({
+        pinned: entry.record.pinned,
+        markdown: entry.record.markdown,
+        hasAudio: entry.pair.audio != null,
+        lastOpenedAt: entry.record.lastOpenedAt,
+        createdAt: entry.createdAt,
+        now,
+      })
+    ) {
+      continue;
+    }
+
+    try {
+      await moveRecordingToTrash(entry.pair.id);
+      trashedIds.push(entry.pair.id);
+    } catch (error) {
+      console.warn("[recordings] Failed to auto-trash note", entry.pair.id, error);
+    }
+  }
+
+  const trashEntries = (
+    await Promise.all(
+      collectPairs(TRASH_DIR).map((pair) => readPairRecord(pair, TRASH_DIR)),
+    )
+  ).filter((entry): entry is PairRecord => entry != null);
+
+  for (const entry of trashEntries) {
+    const trashedAt = resolvedTrashedAt(entry);
+    if (!shouldPermanentlyDelete({ trashedAt, now })) {
+      continue;
+    }
+
+    try {
+      deleteRecording(entry.pair.id);
+      deletedIds.push(entry.pair.id);
+    } catch (error) {
+      console.warn(
+        "[recordings] Failed to permanently delete note",
+        entry.pair.id,
+        error,
+      );
+    }
+  }
+
+  await cancelGenerationsForNotes([...trashedIds, ...deletedIds]);
+  return { trashedIds, deletedIds };
+}
+
+/** Moves expired library notes to trash and permanently deletes expired trash. */
+export async function enforceNoteRetention(
+  now = Date.now(),
+): Promise<NoteRetentionResult> {
+  if (retentionInFlight) {
+    return retentionInFlight;
+  }
+
+  const run = (async () => {
+    await ensureCatalogMigrated();
+    return sweepNoteRetention(now);
+  })();
+
+  retentionInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (retentionInFlight === run) {
+      retentionInFlight = null;
+    }
+  }
+}
+
+async function ensureStartupRetention(): Promise<void> {
+  if (!startupRetention) {
+    startupRetention = enforceNoteRetention()
+      .then(() => undefined)
+      .catch((error) => {
+        console.warn("[recordings] Startup retention failed", error);
+        startupRetention = null;
+      });
+  }
+  await startupRetention;
+}
+
 async function listNotesIn(path: string): Promise<NoteSummary[]> {
   await ensureCatalogMigrated();
+  await ensureStartupRetention();
   const pairs = sortedPairs(path);
   const notes = await summariesForPairs(pairs);
   notes.sort(compareNoteSummaries);
@@ -388,6 +581,7 @@ async function listNotesPageIn(
   total: number;
 }> {
   await ensureCatalogMigrated();
+  await ensureStartupRetention();
   const pairs = sortedPairs(path);
   const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
   notes.sort(compareNoteSummaries);
@@ -468,14 +662,36 @@ function materializeNote(
     recordingFileName: formatRecordingLabel(pair.id),
     createdAt,
   });
-  if (writeRepairs && (!pair.meta || repaired)) {
-    writeNoteFile(record, path);
+  const stamped = stampTrashTime(record, path, pair, createdAt);
+  const needsWrite = repaired || stamped.repaired || !pair.meta;
+  if (writeRepairs && needsWrite) {
+    writeNoteFile(stamped.record, path);
   }
   summaryCache.set(pair.id, {
     stamp: pairStamp(pair),
-    summary: hydrateSummary(pair, record, createdAt),
+    summary: hydrateSummary(pair, stamped.record, createdAt),
   });
-  return toNoteRecord(record, pair.audio?.uri ?? null);
+  return toNoteRecord(stamped.record, pair.audio?.uri ?? null);
+}
+
+function stampTrashTime(
+  record: NoteRecord,
+  path: string,
+  pair: NotePair,
+  createdAt: number,
+): { record: NoteRecord; repaired: boolean } {
+  if (path !== TRASH_DIR || record.trashedAt != null) {
+    return { record, repaired: false };
+  }
+
+  return {
+    record: {
+      ...record,
+      trashedAt:
+        pair.meta?.modifiedAt ?? pair.audio?.modifiedAt ?? createdAt,
+    },
+    repaired: true,
+  };
 }
 
 /** In-memory list row, if this sidecar was already parsed for the home catalog. */
@@ -634,19 +850,68 @@ export function updateNote(
     AUDIO_EXTENSION,
     location.path,
   );
-  const onDisk: NoteRecord = {
-    ...current,
-    ...patch,
-    id: recordingId,
-    audio: audio ? audioFileName(recordingId) : null,
-  };
+  const onDisk = storedNote(
+    current,
+    recordingId,
+    audio ? audioFileName(recordingId) : null,
+    patch,
+  );
   writeNoteFile(onDisk, location.path);
   return toNoteRecord(onDisk, audio?.uri ?? null);
+}
+
+/** Marks a note as opened. Does not reset the trash countdown. */
+export function touchNoteOpened(id: string): void {
+  const location = resolveNoteLocation(id);
+  const current = location ? loadNote(id) : undefined;
+  if (!location || !current) {
+    return;
+  }
+
+  const now = Date.now();
+  if (
+    current.lastOpenedAt != null &&
+    now - current.lastOpenedAt < OPEN_TOUCH_DEBOUNCE_MS
+  ) {
+    return;
+  }
+
+  try {
+    writeNoteFile(
+      storedNote(
+        current,
+        location.pair.id,
+        linkedAudioName(location.pair),
+        { lastOpenedAt: now },
+      ),
+      location.path,
+    );
+  } catch (error) {
+    console.warn("[recordings] Failed to record note open", id, error);
+  }
 }
 
 /** Moves a library note into trash without deleting its files. */
 export async function moveRecordingToTrash(id: string): Promise<void> {
   const recordingId = requireRecordingId(id);
+  const location = resolveNoteLocation(recordingId);
+  if (!location || location.path !== RECORDINGS_DIR) {
+    throw new Error("Note is missing");
+  }
+
+  const current = loadNote(recordingId);
+  if (current) {
+    writeNoteFile(
+      storedNote(
+        current,
+        recordingId,
+        linkedAudioName(location.pair),
+        { trashedAt: Date.now() },
+      ),
+      RECORDINGS_DIR,
+    );
+  }
+
   const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, RECORDINGS_DIR);
   const meta = findRecordingFile(recordingId, META_EXTENSION, RECORDINGS_DIR);
   if (audio == null && meta == null) {
@@ -704,12 +969,12 @@ export function renameRecording(id: string, name: string): SavedRecording {
     AUDIO_EXTENSION,
     location.path,
   );
-  const onDisk: NoteRecord = {
-    ...current,
-    id: recordingId,
-    "recording-file-name": trimmed,
-    audio: audio ? audioFileName(recordingId) : null,
-  };
+  const onDisk = storedNote(
+    current,
+    recordingId,
+    audio ? audioFileName(recordingId) : null,
+    { "recording-file-name": trimmed },
+  );
   writeNoteFile(onDisk, location.path);
 
   return toSavedRecording(

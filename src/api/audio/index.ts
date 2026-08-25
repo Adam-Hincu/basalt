@@ -1,4 +1,5 @@
 export { subscribeNoteCatalog } from "./note-catalog-events";
+export { bootstrapNoteRetention } from "./note-retention";
 export { NOTE_EMOJIS, randomNoteEmoji } from "./note-emojis";
 export {
     createNoteRecord,
@@ -23,8 +24,11 @@ export {
     moveRecordingToTrash,
     nextRecordingName, NOTES_LIST_PAGE_SIZE, persistRecording,
     renameRecording,
+    enforceNoteRetention,
+    touchNoteOpened,
     updateNote
 } from "./recordings";
+export type { NoteRetentionResult } from "./recordings";
 export { recordingFailureMessageKey } from "./types";
 export type {
     MicrophoneRecording,
