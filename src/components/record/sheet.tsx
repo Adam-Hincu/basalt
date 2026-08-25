@@ -1,12 +1,12 @@
 import { useRecording } from "@/api/audio";
-import { color, pad, space } from "@/constants/tokens";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { BottomSheet, Group, HStack, VStack } from "@expo/ui/swift-ui";
+import { HStack, VStack } from "@expo/ui/swift-ui";
 import {
-    frame,
-    interactiveDismissDisabled,
-    presentationBackground,
-    presentationDragIndicator,
+  frame,
+  interactiveDismissDisabled,
+  presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
@@ -17,8 +17,7 @@ import { Waveform } from "./waveform";
 /**
  * Recording sheet. Fitted to content — a single detent, so it cannot
  * expand or collapse. Drag indicator is hidden and interactive dismiss
- * is disabled; only the stop button closes the sheet. Solid background
- * opts the sheet out of Liquid Glass.
+ * is disabled; only the stop button closes the sheet.
  */
 export function RecordSheet() {
   const { t } = useTranslation();
@@ -115,71 +114,67 @@ export function RecordSheet() {
           }}
         />
       }
+      modifiers={[
+        interactiveDismissDisabled(),
+        presentationDragIndicator("hidden"),
+      ]}
     >
-      <Group
-        modifiers={[
-          interactiveDismissDisabled(),
-          presentationDragIndicator("hidden"),
-          presentationBackground(color.background as string),
-        ]}
+      <VStack
+        alignment="center"
+        spacing={space.xxxl}
+        modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
       >
-        <VStack
-          alignment="center"
-          spacing={space.xxxl}
-          modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
-        >
-          <Waveform />
-          <HStack spacing={space.sm}>
-            <RecordSheetButton
-              label={status.isPaused ? t("record.resume") : t("record.pause")}
-              pendingLabel={
-                status.isPaused ? t("record.resuming") : t("record.pausing")
-              }
-              systemImage={status.isPaused ? "play.fill" : "pause.fill"}
-              pending={pausePending}
-              enabled={pauseEnabled}
-              onPress={() => {
-                void (async () => {
-                  const ok = status.isPaused ? await resume() : await pause();
-                  if (!ok) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Warning,
-                    );
-                    return;
-                  }
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                })();
-              }}
-            />
-            <RecordSheetButton
-              label={t("record.stop")}
-              pendingLabel={t("record.saving")}
-              systemImage="stop.fill"
-              pending={stopPending}
-              enabled={stopEnabled}
-              destructive
-              onPress={() => {
-                void (async () => {
-                  const result = await stop();
-                  if (!result.ended) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Warning,
-                    );
-                    return;
-                  }
+        <Waveform />
+        <HStack spacing={space.sm}>
+          <RecordSheetButton
+            label={status.isPaused ? t("record.resume") : t("record.pause")}
+            pendingLabel={
+              status.isPaused ? t("record.resuming") : t("record.pausing")
+            }
+            systemImage={status.isPaused ? "play.fill" : "pause.fill"}
+            pending={pausePending}
+            enabled={pauseEnabled}
+            onPress={() => {
+              void (async () => {
+                const ok = status.isPaused ? await resume() : await pause();
+                if (!ok) {
+                  void Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Warning,
+                  );
+                  return;
+                }
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              })();
+            }}
+          />
+          <RecordSheetButton
+            label={t("record.stop")}
+            pendingLabel={t("record.saving")}
+            systemImage="stop.fill"
+            pending={stopPending}
+            enabled={stopEnabled}
+            destructive
+            onPress={() => {
+              void (async () => {
+                const result = await stop();
+                if (!result.ended) {
+                  void Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Warning,
+                  );
+                  return;
+                }
 
-                  dismissSheet();
-                  if (result.uri != null) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Success,
-                    );
-                  }
-                })();
-              }}
-            />
-          </HStack>
-        </VStack>
-      </Group>
+                dismissSheet();
+                if (result.uri != null) {
+                  void Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                }
+              })();
+            }}
+          />
+        </HStack>
+      </VStack>
     </BottomSheet>
   );
 }

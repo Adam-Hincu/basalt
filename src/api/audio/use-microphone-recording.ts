@@ -705,6 +705,25 @@ export function useMicrophoneRecording(
     [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
   );
 
+  const clearTrash = useCallback(async () => {
+    const ids = trashNotes.map((note) => note.id);
+    if (ids.length === 0) {
+      return;
+    }
+
+    setTrashNotes([]);
+
+    try {
+      await Promise.all(ids.map((id) => cancelGenerationForNote(id)));
+      for (const id of ids) {
+        removeRecordingFile(id);
+      }
+    } catch (error) {
+      console.warn("[recording] Failed to clear trash", error);
+      await refreshTrash();
+    }
+  }, [refreshTrash, trashNotes]);
+
   const moveToTrash = useCallback(
     async (id: string) => {
       const target = notes.find((note) => note.id === id);
@@ -819,6 +838,7 @@ export function useMicrophoneRecording(
     resume,
     getLevel,
     deleteRecording,
+    clearTrash,
     moveToTrash,
     renameRecording,
     toggleNotePinned,

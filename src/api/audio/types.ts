@@ -53,6 +53,7 @@ export type MicrophoneRecordingControls = {
   /** Current microphone amplitude 0…1. Samples native metering at call time. */
   getLevel: () => number;
   deleteRecording: (id: string) => Promise<void>;
+  clearTrash: () => Promise<void>;
   moveToTrash: (id: string) => Promise<void>;
   renameRecording: (id: string, name: string) => Promise<void>;
   toggleNotePinned: (id: string) => Promise<void>;
