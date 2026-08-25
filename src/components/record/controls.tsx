@@ -29,7 +29,7 @@ export type RecordSheetButtonProps = {
 };
 
 /**
- * Glass capsule used on the recording sheet. Spinner matches SummarizeButton.
+ * Glass capsule used on the recording sheet. Spinner matches the note generate button.
  */
 export function RecordSheetButton({
   label,

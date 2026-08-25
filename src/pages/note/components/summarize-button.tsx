@@ -1,6 +1,6 @@
 import { capsule, color, fontStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, HStack, Image, ProgressView, Text } from "@expo/ui/swift-ui";
+import { Button, HStack, Image, ProgressView, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
@@ -39,7 +39,7 @@ export function SummarizeButton({
         contentShape(capsule),
         disabled(pending),
         accessibilityLabel(
-          pending ? t("note.summarizing") : t("note.summarize"),
+          pending ? t("note.generatingNotes") : t("note.generateNotes"),
         ),
       ]}
     >
@@ -47,7 +47,8 @@ export function SummarizeButton({
         spacing={space.sm}
         alignment="center"
         modifiers={[
-          frame({ maxWidth: Infinity }),
+          frame({ maxWidth: Infinity, alignment: "center" }),
+          pad.x("lg"),
           pad.y("md"),
           glassEffect({
             glass: {
@@ -59,25 +60,27 @@ export function SummarizeButton({
           }),
         ]}
       >
-        <ProgressView
-          modifiers={[
-            progressViewStyle("circular"),
-            frame({ width: space.lg, height: space.lg }),
-            opacity(pending ? 1 : 0),
-          ]}
-        />
-        <Image
-          systemName="sparkles"
-          color={Color.ios.white}
-          modifiers={[fontStyle("headline"), opacity(pending ? 0 : 1)]}
-        />
+        <ZStack modifiers={[frame({ width: space.lg, height: space.lg })]}>
+          <Image
+            systemName="sparkles"
+            color={Color.ios.white}
+            modifiers={[fontStyle("headline"), opacity(pending ? 0 : 1)]}
+          />
+          <ProgressView
+            modifiers={[
+              progressViewStyle("circular"),
+              frame({ width: space.lg, height: space.lg }),
+              opacity(pending ? 1 : 0),
+            ]}
+          />
+        </ZStack>
         <Text
           modifiers={[
             fontStyle("headline"),
             foregroundStyle({ type: "color", color: Color.ios.white }),
           ]}
         >
-          {pending ? t("note.summarizing") : t("note.summarize")}
+          {pending ? t("note.generatingNotes") : t("note.generateNotes")}
         </Text>
       </HStack>
     </Button>

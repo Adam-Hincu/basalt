@@ -1,3 +1,4 @@
+import { formatShareNoteMessage } from "@/constants/share";
 import { useTranslation } from "@/i18n";
 import { Stack, useRouter } from "expo-router";
 import { Share } from "react-native";
@@ -7,9 +8,16 @@ export type NoteToolbarProps = {
   note?: Note;
 };
 
+function shareableMarkdown(note: Note | undefined): string | null {
+  const markdown = note?.markdown?.trim();
+  return markdown || null;
+}
+
 export function NoteToolbar({ note }: NoteToolbarProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const markdown = shareableMarkdown(note);
+  const canShare = markdown != null;
 
   return (
     <>
@@ -26,16 +34,17 @@ export function NoteToolbar({ note }: NoteToolbarProps) {
         <Stack.Toolbar.Button
           icon="square.and.arrow.up"
           accessibilityLabel={t("note.share")}
-          disabled={!note}
+          disabled={!canShare}
           onPress={() => {
-            if (!note) {
+            if (!note || !markdown) {
               return;
             }
 
             void Share.share({
-              message: [noteTitle(note), note.markdown]
-                .filter(Boolean)
-                .join("\n\n"),
+              message: formatShareNoteMessage(noteTitle(note), markdown, {
+                header: t("note.shareHeader"),
+                footer: t("note.shareFooter"),
+              }),
             });
           }}
         />

@@ -29,10 +29,12 @@
     "skipBack": "Skip back 10 seconds",
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",
-    "summarize": "Summarize",
-    "summarizing": "Summarizing…",
+    "generateNotes": "Analyze with AI",
+    "generatingNotes": "Analyzing with AI…",
     "notFoundTitle": "Note Not Found",
-    "notFoundBody": "This note may have been deleted or is no longer available."
+    "notFoundBody": "This note may have been deleted or is no longer available.",
+    "shareHeader": "This note was created with Basalt: structured notes from your class or meeting recording, powered by AI.",
+    "shareFooter": "Create notes like this from lectures and meetings with Basalt AI. Download Now!"
   },
   "record": {
     "title": "Record",
