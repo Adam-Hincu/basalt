@@ -53,9 +53,11 @@ export type MicrophoneRecordingControls = {
   /** Current microphone amplitude 0…1. Samples native metering at call time. */
   getLevel: () => number;
   deleteRecording: (id: string) => Promise<void>;
+  moveToTrash: (id: string) => Promise<void>;
   renameRecording: (id: string, name: string) => Promise<void>;
   toggleNotePinned: (id: string) => Promise<void>;
   refreshRecordings: () => Promise<void>;
+  refreshTrash: () => Promise<void>;
 };
 
 export type MicrophoneRecording = {
@@ -64,6 +66,9 @@ export type MicrophoneRecording = {
   notes: readonly NoteSummary[];
   /** False until the first catalog read finishes (empty vs still loading). */
   notesReady: boolean;
+  trashNotes: readonly NoteSummary[];
+  /** False until the first trash catalog read finishes. */
+  trashNotesReady: boolean;
 } & MicrophoneRecordingControls;
 
 export type RecordingPlaybackStatus = {

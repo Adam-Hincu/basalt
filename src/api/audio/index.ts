@@ -8,15 +8,19 @@ export type { NoteRecord, NoteSummary } from "./note-meta";
 export { RecordingProvider, useRecording } from "./recording-context";
 export {
     deleteRecording,
+    findNoteAudioFile,
     hasEnoughRecordingDiskSpace,
     listNotes,
     listNotesPage,
     listRecordings,
+    listTrashNotes,
+    listTrashNotesPage,
     loadNote,
     loadNoteAsync,
     getCachedNoteSummary,
     MAX_RECORDING_DURATION_MILLIS,
     MIN_RECORDING_FREE_DISK_BYTES,
+    moveRecordingToTrash,
     nextRecordingName, NOTES_LIST_PAGE_SIZE, persistRecording,
     renameRecording,
     updateNote

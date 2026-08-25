@@ -1,7 +1,6 @@
-import { findFile } from "@/api/files";
+import { findNoteAudioFile } from "@/api/audio";
 import type { Note } from "./types";
 
-const RECORDINGS_DIR = "recordings";
 const AUDIO_EXTENSION = ".m4a";
 
 export { loadNoteAsync } from "@/api/audio";
@@ -31,8 +30,5 @@ export function noteAudioUri(note: Note): string | null {
     return audio;
   }
 
-  return findFile({
-    path: RECORDINGS_DIR,
-    name: recordingFileName(note),
-  })?.uri ?? null;
+  return findNoteAudioFile(recordingFileName(note))?.uri ?? null;
 }

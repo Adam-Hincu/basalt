@@ -25,6 +25,8 @@ import {
 import type { SavedRecording } from "./types";
 
 const RECORDINGS_DIR = "recordings";
+const TRASH_DIR = "trash";
+const CATALOG_DIRS = [RECORDINGS_DIR, TRASH_DIR] as const;
 const LEGACY_INDEX_NAME = "index.json";
 const AUDIO_EXTENSION = ".m4a";
 const META_EXTENSION = ".json";
@@ -50,6 +52,11 @@ type NotePair = {
   id: string;
   audio: StoredFile | null;
   meta: StoredFile | null;
+};
+
+type NoteLocation = {
+  pair: NotePair;
+  path: string;
 };
 
 function audioFileName(id: string): string {
@@ -95,21 +102,26 @@ function nextRecordingStem(existingIds: readonly string[]): string {
   return formatRecordingId(max + 1);
 }
 
-function findRecordingFile(id: string, extension: string): StoredFile | null {
+function findRecordingFile(
+  id: string,
+  extension: string,
+  path: string,
+): StoredFile | null {
   return findFile({
-    path: RECORDINGS_DIR,
+    path,
     name: `${id}${extension}`,
   });
 }
 
 function recordingTaken(id: string): boolean {
-  return (
-    findRecordingFile(id, AUDIO_EXTENSION) != null ||
-    findRecordingFile(id, META_EXTENSION) != null
+  return CATALOG_DIRS.some(
+    (path) =>
+      findRecordingFile(id, AUDIO_EXTENSION, path) != null ||
+      findRecordingFile(id, META_EXTENSION, path) != null,
   );
 }
 
-function collectPairs(): NotePair[] {
+function collectPairs(path: string): NotePair[] {
   const pairs = new Map<string, NotePair>();
 
   const take = (id: string): NotePair => {
@@ -121,7 +133,7 @@ function collectPairs(): NotePair[] {
     return pair;
   };
 
-  for (const file of listFiles({ path: RECORDINGS_DIR })) {
+  for (const file of listFiles({ path })) {
     if (file.name === LEGACY_INDEX_NAME) {
       continue;
     }
@@ -146,7 +158,7 @@ function collectPairs(): NotePair[] {
 
 function allocateRecordingId(extraIds: readonly string[] = []): string {
   const existing = [
-    ...collectPairs().map((pair) => pair.id),
+    ...CATALOG_DIRS.flatMap((path) => collectPairs(path).map((pair) => pair.id)),
     ...extraIds,
   ];
   const taken = new Set(existing.map((id) => id.trim().toLowerCase()));
@@ -174,8 +186,8 @@ function requireDisplayName(name: string): string {
   return trimmed;
 }
 
-function writeNoteFile(record: NoteRecord): void {
-  writeJson({ path: RECORDINGS_DIR, name: metaFileName(record.id) }, record);
+function writeNoteFile(record: NoteRecord, path: string): void {
+  writeJson({ path, name: metaFileName(record.id) }, record);
   summaryCache.delete(record.id);
 }
 
@@ -245,16 +257,8 @@ async function ensureCatalogMigrated(): Promise<void> {
   return catalogMigratePromise;
 }
 
-function pruneSummaryCache(liveIds: ReadonlySet<string>): void {
-  for (const id of summaryCache.keys()) {
-    if (!liveIds.has(id)) {
-      summaryCache.delete(id);
-    }
-  }
-}
-
-function sortedPairs(): NotePair[] {
-  const pairs = collectPairs();
+function sortedPairs(path: string): NotePair[] {
+  const pairs = collectPairs(path);
   pairs.sort(
     (left, right) => createdAtForPair(right, 0) - createdAtForPair(left, 0),
   );
@@ -318,11 +322,11 @@ function migrateLegacyIndex(): void {
   );
 
   for (const [id, entry] of Object.entries(index)) {
-    if (!id.trim() || findRecordingFile(id, META_EXTENSION) != null) {
+    if (!id.trim() || findRecordingFile(id, META_EXTENSION, RECORDINGS_DIR) != null) {
       continue;
     }
 
-    const audio = findRecordingFile(id, AUDIO_EXTENSION);
+    const audio = findRecordingFile(id, AUDIO_EXTENSION, RECORDINGS_DIR);
     writeNoteFile(
       createNoteRecord({
         id,
@@ -331,6 +335,7 @@ function migrateLegacyIndex(): void {
         audioFileName: audio ? audioFileName(id) : null,
         durationMillis: entry.durationMillis,
       }),
+      RECORDINGS_DIR,
     );
   }
 
@@ -338,7 +343,7 @@ function migrateLegacyIndex(): void {
 }
 
 async function migrateOrphans(): Promise<void> {
-  const claimed = collectPairs().map((pair) => pair.id);
+  const claimed = collectPairs(RECORDINGS_DIR).map((pair) => pair.id);
 
   for (const orphan of listFiles({ extensions: [AUDIO_EXTENSION] })) {
     try {
@@ -355,6 +360,7 @@ async function migrateOrphans(): Promise<void> {
           recordingFileName: formatRecordingLabel(id),
           audioFileName: audioFileName(id),
         }),
+        RECORDINGS_DIR,
       );
     } catch (error) {
       console.warn("[recordings] Failed to migrate orphan take", orphan.uri, error);
@@ -366,6 +372,28 @@ export function hasEnoughRecordingDiskSpace(): boolean {
   return hasMinimumFreeDiskSpace();
 }
 
+async function listNotesIn(path: string): Promise<NoteSummary[]> {
+  await ensureCatalogMigrated();
+  const pairs = sortedPairs(path);
+  const notes = await summariesForPairs(pairs);
+  notes.sort(compareNoteSummaries);
+  return notes;
+}
+
+async function listNotesPageIn(
+  path: string,
+  limit: number,
+): Promise<{
+  notes: NoteSummary[];
+  total: number;
+}> {
+  await ensureCatalogMigrated();
+  const pairs = sortedPairs(path);
+  const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
+  notes.sort(compareNoteSummaries);
+  return { notes, total: pairs.length };
+}
+
 /**
  * Lists saved notes, newest first.
  *
@@ -375,12 +403,7 @@ export function hasEnoughRecordingDiskSpace(): boolean {
  * re-parse markdown. Migrations run once per session.
  */
 export async function listNotes(): Promise<NoteSummary[]> {
-  await ensureCatalogMigrated();
-  const pairs = sortedPairs();
-  const notes = await summariesForPairs(pairs);
-  pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
-  notes.sort(compareNoteSummaries);
-  return notes;
+  return listNotesIn(RECORDINGS_DIR);
 }
 
 /**
@@ -391,12 +414,20 @@ export async function listNotesPage(limit: number): Promise<{
   notes: NoteSummary[];
   total: number;
 }> {
-  await ensureCatalogMigrated();
-  const pairs = sortedPairs();
-  const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
-  notes.sort(compareNoteSummaries);
-  pruneSummaryCache(new Set(pairs.map((pair) => pair.id)));
-  return { notes, total: pairs.length };
+  return listNotesPageIn(RECORDINGS_DIR, limit);
+}
+
+/** Lists notes in trash, newest first. Same catalog read path as `listNotes`. */
+export async function listTrashNotes(): Promise<NoteSummary[]> {
+  return listNotesIn(TRASH_DIR);
+}
+
+/** Newest `limit` trash notes only — same first-page path as home. */
+export async function listTrashNotesPage(limit: number): Promise<{
+  notes: NoteSummary[];
+  total: number;
+}> {
+  return listNotesPageIn(TRASH_DIR, limit);
 }
 
 /** Lists saved microphone recordings, newest first. */
@@ -405,26 +436,31 @@ export async function listRecordings(): Promise<SavedRecording[]> {
   return notes.map(toSavedRecording);
 }
 
-function resolveNotePair(id: string | undefined): NotePair | undefined {
+function resolveNoteLocation(id: string | undefined): NoteLocation | undefined {
   if (!id?.trim()) {
     return undefined;
   }
 
   const recordingId = requireRecordingId(id);
-  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
-  const meta = findRecordingFile(recordingId, META_EXTENSION);
-  if (audio == null && meta == null) {
-    return undefined;
+  for (const path of CATALOG_DIRS) {
+    const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, path);
+    const meta = findRecordingFile(recordingId, META_EXTENSION, path);
+    if (audio == null && meta == null) {
+      continue;
+    }
+
+    return { pair: { id: recordingId, audio, meta }, path };
   }
 
-  return { id: recordingId, audio, meta };
+  return undefined;
 }
 
 function materializeNote(
   parsed: unknown,
-  pair: NotePair,
+  location: NoteLocation,
   writeRepairs: boolean,
 ): NoteRecord {
+  const { pair, path } = location;
   const createdAt = createdAtForPair(pair, Date.now());
   const { record, repaired } = parseNoteRecord(parsed, {
     id: pair.id,
@@ -433,7 +469,7 @@ function materializeNote(
     createdAt,
   });
   if (writeRepairs && (!pair.meta || repaired)) {
-    writeNoteFile(record);
+    writeNoteFile(record, path);
   }
   summaryCache.set(pair.id, {
     stamp: pairStamp(pair),
@@ -455,27 +491,31 @@ export function getCachedNoteSummary(
 
 /**
  * Opens one note by id. Looks up `{id}.json` / `{id}.m4a` directly instead
- * of scanning the library.
+ * of scanning the library — library first, then trash.
  */
 export function loadNote(id: string | undefined): NoteRecord | undefined {
-  const pair = resolveNotePair(id);
-  if (!pair) {
+  const location = resolveNoteLocation(id);
+  if (!location) {
     return undefined;
   }
 
   let parsed: unknown = null;
-  if (pair.meta) {
+  if (location.pair.meta) {
     parsed = readJson<unknown>(
-      { path: RECORDINGS_DIR, name: metaFileName(pair.id) },
+      { path: location.path, name: metaFileName(location.pair.id) },
       null,
     );
   }
 
-  return materializeNote(parsed, pair, true);
+  return materializeNote(parsed, location, true);
 }
 
-function recordingFileUri(id: string, extension: string): string | null {
-  const file = new File(resolveDirectory(RECORDINGS_DIR), `${id}${extension}`);
+function recordingFileUri(
+  id: string,
+  extension: string,
+  path: string,
+): string | null {
+  const file = new File(resolveDirectory(path), `${id}${extension}`);
   return file.exists ? file.uri : null;
 }
 
@@ -491,8 +531,15 @@ export async function loadNoteAsync(
   }
 
   const recordingId = requireRecordingId(id);
-  const metaUri = recordingFileUri(recordingId, META_EXTENSION);
-  const audioUri = recordingFileUri(recordingId, AUDIO_EXTENSION);
+  let metaUri: string | null = null;
+  let audioUri: string | null = null;
+  for (const path of CATALOG_DIRS) {
+    metaUri = recordingFileUri(recordingId, META_EXTENSION, path);
+    audioUri = recordingFileUri(recordingId, AUDIO_EXTENSION, path);
+    if (metaUri != null || audioUri != null) {
+      break;
+    }
+  }
   if (metaUri == null && audioUri == null) {
     return undefined;
   }
@@ -514,6 +561,23 @@ export async function loadNoteAsync(
   });
 
   return toNoteRecord(record, audioUri);
+}
+
+/** Resolves a playable audio file from the library or trash. */
+export function findNoteAudioFile(name: string): StoredFile | null {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  for (const path of CATALOG_DIRS) {
+    const file = findFile({ path, name: trimmed });
+    if (file) {
+      return file;
+    }
+  }
+
+  return null;
 }
 
 /** Persists a finished take into the recordings library and returns its catalog entry. */
@@ -542,7 +606,7 @@ export async function persistRecording(input: {
     audioFileName: audioFileName(id),
     durationMillis: input.durationMillis,
   });
-  writeNoteFile(record);
+  writeNoteFile(record, RECORDINGS_DIR);
 
   return toSavedRecording(
     toNoteSummary(record, {
@@ -558,58 +622,95 @@ export function updateNote(
   id: string,
   patch: Partial<Pick<NoteRecord, "title" | "markdown" | "emoji" | "pinned">>,
 ): NoteRecord {
-  const current = loadNote(id);
-  if (!current) {
+  const location = resolveNoteLocation(id);
+  const current = location ? loadNote(id) : undefined;
+  if (!location || !current) {
     throw new Error("Note is missing");
   }
 
-  const recordingId = requireRecordingId(id);
+  const recordingId = location.pair.id;
+  const audio = findRecordingFile(
+    recordingId,
+    AUDIO_EXTENSION,
+    location.path,
+  );
   const onDisk: NoteRecord = {
     ...current,
     ...patch,
     id: recordingId,
-    audio: findRecordingFile(recordingId, AUDIO_EXTENSION)
-      ? audioFileName(recordingId)
-      : null,
+    audio: audio ? audioFileName(recordingId) : null,
   };
-  writeNoteFile(onDisk);
-  return toNoteRecord(
-    onDisk,
-    findRecordingFile(recordingId, AUDIO_EXTENSION)?.uri ?? null,
-  );
+  writeNoteFile(onDisk, location.path);
+  return toNoteRecord(onDisk, audio?.uri ?? null);
 }
 
-/** Deletes a saved recording and its sidecar together. */
-export function deleteRecording(id: string): void {
+/** Moves a library note into trash without deleting its files. */
+export async function moveRecordingToTrash(id: string): Promise<void> {
   const recordingId = requireRecordingId(id);
-  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
-  const meta = findRecordingFile(recordingId, META_EXTENSION);
+  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, RECORDINGS_DIR);
+  const meta = findRecordingFile(recordingId, META_EXTENSION, RECORDINGS_DIR);
+  if (audio == null && meta == null) {
+    throw new Error("Note is missing");
+  }
 
   if (audio != null) {
-    deleteFile(audio.uri);
+    await moveFile(audio.uri, {
+      path: TRASH_DIR,
+      name: audioFileName(recordingId),
+      overwrite: true,
+    });
   }
   if (meta != null) {
-    deleteFile(meta.uri);
+    await moveFile(meta.uri, {
+      path: TRASH_DIR,
+      name: metaFileName(recordingId),
+      overwrite: true,
+    });
   }
+  summaryCache.delete(recordingId);
+}
+
+/** Permanently deletes a note and its sidecar from the library or trash. */
+export function deleteRecording(id: string): void {
+  const recordingId = requireRecordingId(id);
+
+  for (const path of CATALOG_DIRS) {
+    const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, path);
+    const meta = findRecordingFile(recordingId, META_EXTENSION, path);
+
+    if (audio != null) {
+      deleteFile(audio.uri);
+    }
+    if (meta != null) {
+      deleteFile(meta.uri);
+    }
+  }
+
+  summaryCache.delete(recordingId);
 }
 
 /** Sets a custom display name for a saved recording. */
 export function renameRecording(id: string, name: string): SavedRecording {
   const recordingId = requireRecordingId(id);
   const trimmed = requireDisplayName(name);
-  const current = loadNote(recordingId);
-  if (!current) {
+  const location = resolveNoteLocation(recordingId);
+  const current = location ? loadNote(recordingId) : undefined;
+  if (!location || !current) {
     throw new Error("Recording is not in the catalog");
   }
 
-  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION);
+  const audio = findRecordingFile(
+    recordingId,
+    AUDIO_EXTENSION,
+    location.path,
+  );
   const onDisk: NoteRecord = {
     ...current,
     id: recordingId,
     "recording-file-name": trimmed,
     audio: audio ? audioFileName(recordingId) : null,
   };
-  writeNoteFile(onDisk);
+  writeNoteFile(onDisk, location.path);
 
   return toSavedRecording(
     toNoteSummary(onDisk, {

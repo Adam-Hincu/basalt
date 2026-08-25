@@ -16,8 +16,12 @@
     "cancel": "Cancel",
     "emptyTitle": "No Notes",
     "emptyDescription": "Notes you record will appear here.",
+    "emptyTrashTitle": "No Trash",
+    "emptyTrashDescription": "Notes you delete will appear here.",
     "loading": "Loading notes",
-    "loadingMore": "Loading more notes"
+    "loadingMore": "Loading more notes",
+    "trash": "Trash",
+    "close": "Close"
   },
   "note": {
     "back": "Back",

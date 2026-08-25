@@ -28,10 +28,13 @@ import {
     hasEnoughRecordingDiskSpace,
     listNotes,
     listNotesPage,
+    listTrashNotes,
+    listTrashNotesPage,
     MAX_RECORDING_DURATION_MILLIS,
     NOTES_LIST_PAGE_SIZE,
     persistRecording,
     deleteRecording as removeRecordingFile,
+    moveRecordingToTrash,
     renameRecording as renameRecordingFile,
     updateNote,
 } from "./recordings";
@@ -54,6 +57,51 @@ function waitForPaint(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => resolve());
   });
+}
+
+async function refreshNotesCatalog(input: {
+  generation: number;
+  currentGeneration: () => number;
+  firstLoad: boolean;
+  listPage: (limit: number) => Promise<{
+    notes: NoteSummary[];
+    total: number;
+  }>;
+  listAll: () => Promise<NoteSummary[]>;
+  apply: (notes: readonly NoteSummary[]) => void;
+  onReady: () => void;
+}): Promise<void> {
+  try {
+    if (input.firstLoad) {
+      const preview = await input.listPage(NOTES_LIST_PAGE_SIZE);
+      if (input.generation !== input.currentGeneration()) {
+        return;
+      }
+
+      input.apply(preview.notes);
+      input.onReady();
+
+      if (preview.total > preview.notes.length) {
+        const nextNotes = await input.listAll();
+        if (input.generation !== input.currentGeneration()) {
+          return;
+        }
+        input.apply(nextNotes);
+      }
+      return;
+    }
+
+    const nextNotes = await input.listAll();
+    if (input.generation !== input.currentGeneration()) {
+      return;
+    }
+    input.apply(nextNotes);
+  } catch (error) {
+    console.warn("[recording] Failed to list notes", error);
+    if (input.generation === input.currentGeneration()) {
+      input.onReady();
+    }
+  }
 }
 
 export function useMicrophoneRecording(
@@ -79,6 +127,8 @@ export function useMicrophoneRecording(
   const [recordings, setRecordings] = useState<readonly SavedRecording[]>([]);
   const [notes, setNotes] = useState<readonly NoteSummary[]>([]);
   const [notesReady, setNotesReady] = useState(false);
+  const [trashNotes, setTrashNotes] = useState<readonly NoteSummary[]>([]);
+  const [trashNotesReady, setTrashNotesReady] = useState(false);
   const recordingStartedAt = useRef<number | null>(null);
   const elapsedMillisRef = useRef(0);
   const isRecordingRef = useRef(false);
@@ -88,6 +138,8 @@ export function useMicrophoneRecording(
   const pendingControlRef = useRef<RecordingPendingControl | null>(null);
   const refreshGenerationRef = useRef(0);
   const catalogLoadedRef = useRef(false);
+  const trashRefreshGenerationRef = useRef(0);
+  const trashCatalogLoadedRef = useRef(false);
 
   const applyNotes = useCallback((nextNotes: readonly NoteSummary[]) => {
     setNotes(nextNotes);
@@ -105,41 +157,35 @@ export function useMicrophoneRecording(
 
   const refreshRecordings = useCallback(async () => {
     const generation = ++refreshGenerationRef.current;
-
-    try {
-      if (!catalogLoadedRef.current) {
-        const preview = await listNotesPage(NOTES_LIST_PAGE_SIZE);
-        if (generation !== refreshGenerationRef.current) {
-          return;
-        }
-
-        applyNotes(preview.notes);
+    await refreshNotesCatalog({
+      generation,
+      currentGeneration: () => refreshGenerationRef.current,
+      firstLoad: !catalogLoadedRef.current,
+      listPage: listNotesPage,
+      listAll: listNotes,
+      apply: applyNotes,
+      onReady: () => {
         catalogLoadedRef.current = true;
         setNotesReady(true);
-
-        if (preview.total > preview.notes.length) {
-          const nextNotes = await listNotes();
-          if (generation !== refreshGenerationRef.current) {
-            return;
-          }
-          applyNotes(nextNotes);
-        }
-        return;
-      }
-
-      const nextNotes = await listNotes();
-      if (generation !== refreshGenerationRef.current) {
-        return;
-      }
-      applyNotes(nextNotes);
-    } catch (error) {
-      console.warn("[recording] Failed to list notes", error);
-      if (generation === refreshGenerationRef.current) {
-        catalogLoadedRef.current = true;
-        setNotesReady(true);
-      }
-    }
+      },
+    });
   }, [applyNotes]);
+
+  const refreshTrash = useCallback(async () => {
+    const generation = ++trashRefreshGenerationRef.current;
+    await refreshNotesCatalog({
+      generation,
+      currentGeneration: () => trashRefreshGenerationRef.current,
+      firstLoad: !trashCatalogLoadedRef.current,
+      listPage: listTrashNotesPage,
+      listAll: listTrashNotes,
+      apply: setTrashNotes,
+      onReady: () => {
+        trashCatalogLoadedRef.current = true;
+        setTrashNotesReady(true);
+      },
+    });
+  }, []);
 
   useEffect(() => {
     void refreshRecordings();
@@ -640,6 +686,7 @@ export function useMicrophoneRecording(
     async (id: string) => {
       const target = recordings.find((recording) => recording.id === id);
       applyNotes(notes.filter((note) => note.id !== id));
+      setTrashNotes((current) => current.filter((note) => note.id !== id));
 
       try {
         await cancelGenerationForNote(id);
@@ -652,9 +699,40 @@ export function useMicrophoneRecording(
       } catch (error) {
         console.warn("[recording] Failed to delete note", error);
         await refreshRecordings();
+        await refreshTrash();
       }
     },
-    [applyNotes, notes, recordings, refreshRecordings, savedUri],
+    [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
+  );
+
+  const moveToTrash = useCallback(
+    async (id: string) => {
+      const target = notes.find((note) => note.id === id);
+      const recording = recordings.find((item) => item.id === id);
+      applyNotes(notes.filter((note) => note.id !== id));
+      if (trashCatalogLoadedRef.current && target) {
+        setTrashNotes((current) =>
+          [...current.filter((note) => note.id !== id), target].sort(
+            compareNoteSummaries,
+          ),
+        );
+      }
+
+      try {
+        await cancelGenerationForNote(id);
+        await moveRecordingToTrash(id);
+
+        if (recording != null && savedUri === recording.uri) {
+          setSavedUri(null);
+          setSavedDurationMillis(0);
+        }
+      } catch (error) {
+        console.warn("[recording] Failed to move note to trash", error);
+        await refreshRecordings();
+        await refreshTrash();
+      }
+    },
+    [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
   );
 
   const renameRecording = useCallback(
@@ -667,26 +745,37 @@ export function useMicrophoneRecording(
 
   const toggleNotePinned = useCallback(
     async (id: string) => {
-      const current = notes.find((note) => note.id === id);
+      const libraryNote = notes.find((note) => note.id === id);
+      const trashNote = trashNotes.find((note) => note.id === id);
+      const current = libraryNote ?? trashNote;
       if (!current) {
         return;
       }
 
       const pinned = !current.pinned;
-      applyNotes(
-        [...notes]
-          .map((note) => (note.id === id ? { ...note, pinned } : note))
-          .sort(compareNoteSummaries),
-      );
+      if (libraryNote) {
+        applyNotes(
+          [...notes]
+            .map((note) => (note.id === id ? { ...note, pinned } : note))
+            .sort(compareNoteSummaries),
+        );
+      } else {
+        setTrashNotes((currentTrash) =>
+          [...currentTrash]
+            .map((note) => (note.id === id ? { ...note, pinned } : note))
+            .sort(compareNoteSummaries),
+        );
+      }
 
       try {
         updateNote(id, { pinned });
       } catch (error) {
         console.warn("[recording] Failed to pin note", error);
         await refreshRecordings();
+        await refreshTrash();
       }
     },
-    [applyNotes, notes, refreshRecordings],
+    [applyNotes, notes, refreshRecordings, refreshTrash, trashNotes],
   );
 
   const status = useMemo(
@@ -721,6 +810,8 @@ export function useMicrophoneRecording(
     recordings,
     notes,
     notesReady,
+    trashNotes,
+    trashNotesReady,
     requestPermission,
     start,
     stop,
@@ -728,8 +819,10 @@ export function useMicrophoneRecording(
     resume,
     getLevel,
     deleteRecording,
+    moveToTrash,
     renameRecording,
     toggleNotePinned,
     refreshRecordings,
+    refreshTrash,
   };
 }

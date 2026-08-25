@@ -1,8 +1,18 @@
 import { NOTES_LIST_PAGE_SIZE, type NoteSummary } from "@/api/audio";
+import { EmptyState, type EmptyStateProps } from "@/components/empty-state";
 import { recordButtonClearance } from "@/components/record/record-button";
 import { color, fontStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { HStack, Image, List, ProgressView, Rectangle, Section, Text } from "@expo/ui/swift-ui";
+import {
+  HStack,
+  Image,
+  List,
+  ProgressView,
+  Rectangle,
+  ScrollView,
+  Section,
+  Text,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   frame,
@@ -14,6 +24,7 @@ import {
   opacity,
   progressViewStyle,
   refreshable,
+  scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
@@ -48,6 +59,11 @@ export type HomeNotesListProps = {
   onRefresh: () => Promise<void>;
   onPin: (id: string) => void;
   onDelete: (id: string) => void;
+  /** When false, omits the home record-button spacer. Defaults to true. */
+  showRecordClearance?: boolean;
+  /** Fill the parent — used when the list sits in the trash sheet. */
+  fillContainer?: boolean;
+  onOpenNote?: (id: string, emoji: string) => void;
 };
 
 export function HomeNotesList({
@@ -55,6 +71,9 @@ export function HomeNotesList({
   onRefresh,
   onPin,
   onDelete,
+  showRecordClearance = true,
+  fillContainer = false,
+  onOpenNote,
 }: HomeNotesListProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -74,12 +93,17 @@ export function HomeNotesList({
 
   const openNote = useCallback(
     (id: string, emoji: string) => {
+      if (onOpenNote) {
+        onOpenNote(id, emoji);
+        return;
+      }
+
       router.push({
         pathname: "/note/[id]",
         params: { id, emoji },
       });
     },
-    [router],
+    [onOpenNote, router],
   );
 
   const renderNote = (note: NoteSummary) => (
@@ -115,6 +139,12 @@ export function HomeNotesList({
         listStyle("insetGrouped"),
         refreshable(onRefresh),
         layoutAnimation,
+        ...(fillContainer
+          ? [
+              frame({ maxWidth: Infinity, maxHeight: Infinity }),
+              scrollContentBackground("hidden"),
+            ]
+          : []),
       ]}
     >
       {pinned.length > 0 ? (
@@ -147,15 +177,99 @@ export function HomeNotesList({
           {loadingMore}
         </Section>
       ) : null}
-      <Rectangle
+      {showRecordClearance ? (
+        <Rectangle
+          modifiers={[
+            frame({ height: recordButtonClearance, maxWidth: Infinity }),
+            opacity(0),
+            listRowSeparator("hidden"),
+            listRowBackground(color.groupedBackground),
+            listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
+          ]}
+        />
+      ) : null}
+    </List>
+  );
+}
+
+export type NotesCatalogProps = {
+  notes: readonly NoteSummary[];
+  ready: boolean;
+  onRefresh: () => Promise<void>;
+  onPin: (id: string) => void;
+  onDelete: (id: string) => void;
+  emptyTitle: string;
+  emptyDescription: string;
+  emptySystemImage: EmptyStateProps["systemImage"];
+  loadingLabel: string;
+  showRecordClearance?: boolean;
+  fillContainer?: boolean;
+  onOpenNote?: (id: string, emoji: string) => void;
+};
+
+/** Shared home/trash catalog: spinner, empty state, then the notes list. */
+export function NotesCatalog({
+  notes,
+  ready,
+  onRefresh,
+  onPin,
+  onDelete,
+  emptyTitle,
+  emptyDescription,
+  emptySystemImage,
+  loadingLabel,
+  showRecordClearance = true,
+  fillContainer = false,
+  onOpenNote,
+}: NotesCatalogProps) {
+  if (!ready) {
+    return (
+      <ProgressView
         modifiers={[
-          frame({ height: recordButtonClearance, maxWidth: Infinity }),
-          opacity(0),
-          listRowSeparator("hidden"),
-          listRowBackground(color.groupedBackground),
-          listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
+          progressViewStyle("circular"),
+          frame({
+            maxWidth: Infinity,
+            maxHeight: Infinity,
+            alignment: "center",
+          }),
+          accessibilityLabel(loadingLabel),
         ]}
       />
-    </List>
+    );
+  }
+
+  if (notes.length === 0) {
+    return (
+      <ScrollView
+        modifiers={[
+          refreshable(onRefresh),
+          ...(fillContainer
+            ? [
+                frame({ maxWidth: Infinity, maxHeight: Infinity }),
+                scrollContentBackground("hidden"),
+              ]
+            : []),
+        ]}
+      >
+        <EmptyState
+          embedded
+          title={emptyTitle}
+          description={emptyDescription}
+          systemImage={emptySystemImage}
+        />
+      </ScrollView>
+    );
+  }
+
+  return (
+    <HomeNotesList
+      notes={notes}
+      onRefresh={onRefresh}
+      onPin={onPin}
+      onDelete={onDelete}
+      showRecordClearance={showRecordClearance}
+      fillContainer={fillContainer}
+      onOpenNote={onOpenNote}
+    />
   );
 }

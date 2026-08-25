@@ -20,8 +20,11 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return subscribeNoteCatalog(() => {
       void recording.refreshRecordings();
+      if (recording.trashNotesReady) {
+        void recording.refreshTrash();
+      }
     });
-  }, [recording.refreshRecordings]);
+  }, [recording.refreshRecordings, recording.refreshTrash, recording.trashNotesReady]);
 
   useEffect(() => {
     const subscription = addUserInteractionListener((event) => {
