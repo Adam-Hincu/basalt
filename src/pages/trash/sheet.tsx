@@ -90,7 +90,7 @@ export function TrashSheet({
           >
             <NotesCatalog
               notes={trashNotes}
-              ready={trashNotesReady}
+              ready={trashNotesReady && isPresented}
               onPress={(note) => {
                 onIsPresentedChange(false);
                 onOpenNote(note);
@@ -105,6 +105,7 @@ export function TrashSheet({
               emptyTitle={t("trash.emptyTitle")}
               emptyDescription={t("trash.emptyDescription")}
               emptySystemImage="trash"
+              loadingLabel={t("trash.loading")}
             />
           </Group>
         </Alert.Trigger>

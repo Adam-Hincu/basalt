@@ -7,12 +7,8 @@ import {
   stackTitle,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Host, ProgressView, Text, VStack } from "@expo/ui/swift-ui";
-import {
-  accessibilityLabel,
-  frame,
-  progressViewStyle,
-} from "@expo/ui/swift-ui/modifiers";
+import { ContentLoading } from "@/pages/shared/loading";
+import { Host, Text, VStack } from "@expo/ui/swift-ui";
 import { Stack, useRouter } from "expo-router";
 
 export function NoteLoading() {
@@ -20,17 +16,7 @@ export function NoteLoading() {
 
   return (
     <Host style={hostStyle.screen}>
-      <ProgressView
-        modifiers={[
-          progressViewStyle("circular"),
-          frame({
-            maxWidth: Infinity,
-            maxHeight: Infinity,
-            alignment: "center",
-          }),
-          accessibilityLabel(t("note.loadingContent")),
-        ]}
-      />
+      <ContentLoading label={t("note.loadingContent")} />
     </Host>
   );
 }

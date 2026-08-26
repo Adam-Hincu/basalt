@@ -2,17 +2,18 @@ import { NOTES_LIST_PAGE_SIZE, type NoteSummary } from "@/api/audio";
 import { EmptyState, type EmptyStateProps } from "@/components/empty-state";
 import { color, fontStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { ContentGate, ContentLoading } from "../loading";
 import {
   HStack,
   Image,
   List,
-  ProgressView,
   Rectangle,
   ScrollView,
   Section,
   Text,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityHidden,
   accessibilityLabel,
   frame,
   listRowBackground,
@@ -21,7 +22,6 @@ import {
   listStyle,
   onAppear,
   opacity,
-  progressViewStyle,
   refreshable,
 } from "@expo/ui/swift-ui/modifiers";
 import { useMemo } from "react";
@@ -31,7 +31,6 @@ import {
   listLayoutAnimationModifier,
   useListLayoutEpoch,
 } from "./layout";
-import { NotesListLoading } from "./loading";
 import {
   useNotesListPresence,
   type NotesListNavigation,
@@ -72,6 +71,10 @@ export type NotesListProps = {
   groupPinned?: boolean;
   /** When true, a full trailing swipe performs delete. Defaults to true. */
   allowsFullSwipeDelete?: boolean;
+  /** Called from native `onAppear` once the list has entered the window. */
+  onPainted?: () => void;
+  /** Hide row chrome until the first paint — used by the shared loading gate. */
+  pending?: boolean;
 };
 
 function ListSpacer({ height }: { height: number }) {
@@ -100,6 +103,8 @@ export function NotesList({
   pageSize = NOTES_LIST_PAGE_SIZE,
   groupPinned = true,
   allowsFullSwipeDelete = true,
+  onPainted,
+  pending = false,
 }: NotesListProps) {
   const { t } = useTranslation();
   const { visibleItems, hasMore, revealMore } = useVisibleListWindow(
@@ -130,16 +135,16 @@ export function NotesList({
   );
 
   const loadingMore = hasMore ? (
-    <ProgressView
+    <ContentLoading
       key={visibleItems.length}
+      fill={false}
+      label={t("list.loadingMore")}
       modifiers={[
-        progressViewStyle("circular"),
         frame({ maxWidth: Infinity, alignment: "center" }),
         pad.y("lg"),
         listRowSeparator("hidden"),
         listRowBackground(color.groupedBackground),
         onAppear(revealMore),
-        accessibilityLabel(t("list.loadingMore")),
       ]}
     />
   ) : null;
@@ -148,8 +153,12 @@ export function NotesList({
     <List
       modifiers={[
         listStyle("insetGrouped"),
+        frame({ maxWidth: Infinity, maxHeight: Infinity }),
         ...(onRefresh ? [refreshable(onRefresh)] : []),
         layoutAnimation,
+        ...(onPainted ? [onAppear(onPainted)] : []),
+        opacity(pending ? 0 : 1),
+        accessibilityHidden(pending),
       ]}
     >
       {headerHeight > 0 ? <ListSpacer height={headerHeight} /> : null}
@@ -218,11 +227,13 @@ export type NotesCatalogProps = {
   emptyTitle?: string;
   emptyDescription?: string;
   emptySystemImage?: EmptyStateProps["systemImage"];
+  /** VoiceOver label for the catalog spinner. Defaults to `list.loading`. */
+  loadingLabel?: string;
 };
 
 /**
  * Drop-in notes catalog: loading, empty, then the inset grouped list.
- * Hosts supply data and actions. Loading copy, empty chrome, pagination,
+ * Hosts supply data and actions. Loading chrome, empty copy, pagination,
  * and stack presence are owned here.
  */
 export function NotesCatalog({
@@ -242,40 +253,54 @@ export function NotesCatalog({
   emptyTitle,
   emptyDescription,
   emptySystemImage = "waveform",
+  loadingLabel,
 }: NotesCatalogProps) {
   const { t } = useTranslation();
   const active = useNotesListPresence(navigation, onRefresh);
-
-  if (!ready || !active) {
-    return <NotesListLoading />;
-  }
-
-  if (notes.length === 0) {
-    return (
-      <ScrollView modifiers={onRefresh ? [refreshable(onRefresh)] : undefined}>
-        <EmptyState
-          embedded
-          title={emptyTitle ?? t("list.emptyTitle")}
-          description={emptyDescription ?? t("list.emptyDescription")}
-          systemImage={emptySystemImage}
-        />
-      </ScrollView>
-    );
-  }
+  const empty = notes.length === 0;
 
   return (
-    <NotesList
-      notes={notes}
-      onPress={onPress}
-      onPin={onPin}
-      onRestore={onRestore}
-      onDelete={onDelete}
-      onRefresh={onRefresh}
-      headerHeight={headerHeight}
-      footerHeight={footerHeight}
-      pageSize={pageSize}
-      groupPinned={groupPinned}
-      allowsFullSwipeDelete={allowsFullSwipeDelete}
-    />
+    <ContentGate
+      ready={ready && active}
+      resetKey={empty}
+      label={loadingLabel}
+    >
+      {({ onPainted, pending }) =>
+        empty ? (
+          <ScrollView
+            modifiers={[
+              frame({ maxWidth: Infinity, maxHeight: Infinity }),
+              ...(onRefresh ? [refreshable(onRefresh)] : []),
+              onAppear(onPainted),
+              opacity(pending ? 0 : 1),
+              accessibilityHidden(pending),
+            ]}
+          >
+            <EmptyState
+              embedded
+              title={emptyTitle ?? t("list.emptyTitle")}
+              description={emptyDescription ?? t("list.emptyDescription")}
+              systemImage={emptySystemImage}
+            />
+          </ScrollView>
+        ) : (
+          <NotesList
+            notes={notes}
+            onPress={onPress}
+            onPin={onPin}
+            onRestore={onRestore}
+            onDelete={onDelete}
+            onRefresh={onRefresh}
+            headerHeight={headerHeight}
+            footerHeight={footerHeight}
+            pageSize={pageSize}
+            groupPinned={groupPinned}
+            allowsFullSwipeDelete={allowsFullSwipeDelete}
+            onPainted={onPainted}
+            pending={pending}
+          />
+        )
+      }
+    </ContentGate>
   );
 }

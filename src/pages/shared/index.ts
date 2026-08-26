@@ -1,4 +1,14 @@
 export {
+  ContentGate,
+  ContentLoading,
+  useContentPaint,
+} from "./loading";
+export type {
+  ContentGateProps,
+  ContentLoadingProps,
+  ContentPaint,
+} from "./loading";
+export {
   NoteListItem,
   NotesCatalog,
   NotesList,

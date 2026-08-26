@@ -41,6 +41,7 @@ export default function NoteScreen() {
   const [note, setNote] = useState<NoteModel | undefined>();
   const [NoteView, setNoteView] = useState<NoteView | null>(null);
   const [missing, setMissing] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const appearedRef = useRef(false);
 
   useEffect(() => {
@@ -54,58 +55,65 @@ export default function NoteScreen() {
     }
 
     let cancelled = false;
-    let started = false;
-    let fallback: ReturnType<typeof setTimeout> | undefined;
 
-    const start = () => {
-      if (cancelled || started) {
+    requestAnimationFrame(() => {
+      if (cancelled) {
         return;
       }
 
-      started = true;
-      appearedRef.current = true;
-      if (fallback != null) {
-        clearTimeout(fallback);
+      void Promise.all([loadNoteAsync(id), import("@/pages/note/note")]).then(
+        ([loaded, mod]) => {
+          if (cancelled) {
+            return;
+          }
+
+          if (!loaded) {
+            setNote(undefined);
+            setNoteView(null);
+            setMissing(true);
+            return;
+          }
+
+          setNoteView(() => mod.Note);
+          setNote(loaded);
+          setMissing(false);
+        },
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    setRevealed(false);
+    appearedRef.current = false;
+
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+
+    const reveal = () => {
+      if (appearedRef.current) {
+        return;
       }
 
-      requestAnimationFrame(() => {
-        if (cancelled) {
-          return;
-        }
-
-        void Promise.all([loadNoteAsync(id), import("@/pages/note/note")]).then(
-          ([loaded, mod]) => {
-            if (cancelled) {
-              return;
-            }
-
-            if (!loaded) {
-              setNote(undefined);
-              setNoteView(null);
-              setMissing(true);
-              return;
-            }
-
-            setNoteView(() => mod.Note);
-            setNote(loaded);
-            setMissing(false);
-            touchNoteOpened(id);
-          },
-        );
-      });
+      appearedRef.current = true;
+      setRevealed(true);
+      if (id) {
+        touchNoteOpened(id);
+      }
     };
 
     const unsubscribe = navigation.addListener("transitionEnd", (event) => {
       if ((event as { data?: { closing?: boolean } }).data?.closing) {
         return;
       }
-      start();
+      reveal();
     });
 
-    fallback = setTimeout(start, PUSH_FALLBACK_MS);
+    fallback = setTimeout(reveal, PUSH_FALLBACK_MS);
 
     return () => {
-      cancelled = true;
       unsubscribe();
       if (fallback != null) {
         clearTimeout(fallback);
@@ -146,7 +154,11 @@ export default function NoteScreen() {
 
   return (
     <>
-      {!note || !NoteView ? <NoteLoading /> : <NoteView note={note} />}
+      {revealed && note && NoteView ? (
+        <NoteView note={note} />
+      ) : (
+        <NoteLoading />
+      )}
       <Stack.Title style={stackTitle.style}>{emoji}</Stack.Title>
       <NoteToolbar note={note} />
     </>

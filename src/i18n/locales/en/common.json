@@ -34,7 +34,8 @@
     "deleteAllConfirm": "Delete all notes?",
     "deleteAllConfirmMessage": "Every note in Recently Deleted will be permanently deleted and can't be recovered.",
     "cancel": "Cancel",
-    "recover": "Recover"
+    "recover": "Recover",
+    "loading": "Loading deleted notes"
   },
   "note": {
     "back": "Back",
