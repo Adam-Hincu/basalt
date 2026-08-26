@@ -18,7 +18,6 @@ import {
   layoutPriority,
   presentationBackground,
   tint,
-  zIndex,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack, type StackToolbarButtonProps, type StackToolbarProps } from "expo-router";
 import {
@@ -43,13 +42,6 @@ export type BottomSheetToolbarButtonProps = StackToolbarButtonProps;
 
 type SystemImage = NonNullable<ComponentProps<typeof Button>["systemImage"]>;
 
-function toolbarTitle(props: StackToolbarButtonProps): string {
-  if (typeof props.children === "string" && props.children.length > 0) {
-    return props.children;
-  }
-  return props.accessibilityLabel ?? "";
-}
-
 function toolbarIcon(icon: StackToolbarButtonProps["icon"]): SystemImage | undefined {
   return typeof icon === "string" ? (icon as SystemImage) : undefined;
 }
@@ -70,17 +62,19 @@ export function BottomSheetToolbarButton({
   }
 
   const systemImage = toolbarIcon(icon);
-  const label = toolbarTitle({ icon, children, accessibilityLabel });
+  const hasTitle = typeof children === "string" && children.length > 0;
+  const label = hasTitle
+    ? children
+    : (accessibilityLabel ?? systemImage ?? " ");
 
   return (
     <Button
-      label={label || systemImage || " "}
+      label={label}
       systemImage={systemImage}
       modifiers={[
         buttonStyle(variant === "prominent" ? "glassProminent" : "glass"),
-        // Match Stack.Toolbar.Button — compact nav-bar glass, not extraLarge sheet glass.
-        controlSize("small"),
-        ...(systemImage != null
+        controlSize("extraLarge"),
+        ...(systemImage != null && !hasTitle
           ? [labelStyle("iconOnly" as const), buttonBorder.circle]
           : [buttonBorder.capsule]),
         ...(disabled ? [disabledModifier(true)] : []),
@@ -190,10 +184,8 @@ function BottomSheetRoot({
         modifiers={[
           frame({ maxWidth: Infinity }),
           pad.all(toolbarInset),
-          controlSize("small"),
           fixedSize({ horizontal: false, vertical: true }),
           layoutPriority(1),
-          zIndex(1),
         ]}
       >
         <HStack spacing={space.sm} alignment="center">

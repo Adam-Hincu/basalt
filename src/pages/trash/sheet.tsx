@@ -64,9 +64,10 @@ export function TrashSheet({
           icon="trash"
           hidden={!canClear}
           tintColor={color.destructive}
-          accessibilityLabel={t("trash.deleteAll")}
           onPress={() => setConfirm({ kind: "all" })}
-        />
+        >
+          {t("trash.deleteAll")}
+        </BottomSheet.Toolbar.Button>
       </BottomSheet.Toolbar>
       <Alert
         title={
