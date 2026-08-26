@@ -9,9 +9,6 @@ import {
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
-  animation,
-  Animation,
-  contentTransition,
   frame,
   layoutPriority,
 } from "@expo/ui/swift-ui/modifiers";
@@ -95,7 +92,6 @@ export function ProgressBar({
   const trackHeight = useSharedValue<number>(TRACK_HEIGHT);
   const [a11yNow, setA11yNow] = useState(Math.round(clamp01(progress) * 100));
 
-  const elapsedSec = Math.floor(positionSec);
   const elapsedLabel = formatClock(positionSec, durationSec);
   const durationLabel = formatClock(durationSec, durationSec);
 
@@ -295,8 +291,6 @@ export function ProgressBar({
             modifiers={[
               fontStyle("caption2", { design: "monospaced" }),
               fg.secondary,
-              contentTransition("numericText"),
-              animation(Animation.default, elapsedSec),
             ]}
           >
             {elapsedLabel}
