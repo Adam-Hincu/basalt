@@ -44,6 +44,13 @@
     "languageNames": {
       "en": "English"
     },
+    "theme": "Theme",
+    "themeOptions": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "themeFooter": "System matches Light and Dark Mode from your device settings.",
     "invite": "Invite a friend",
     "about": "About"
   },
@@ -78,6 +85,7 @@
     "permissionDeniedTitle": "Microphone Access Off",
     "permissionDeniedDescription": "Turn on Microphone in Settings to record.",
     "permissionOpenSettings": "Open Settings",
+    "cancel": "Cancel",
     "statusStartFailed": "Couldn't start recording. Try again.",
     "statusStopFailed": "Couldn't stop recording. Try again.",
     "statusResumeFailed": "Couldn't resume recording. Try again.",

@@ -1,13 +1,14 @@
-import { color, fg, fontStyle } from "@/constants/tokens";
-import { Button, HStack, Image, Spacer } from "@expo/ui/swift-ui";
-import { frame } from "@expo/ui/swift-ui/modifiers";
+import { color, fg, symbols } from "@/constants/tokens";
+import { Image, Spacer, Text } from "@expo/ui/swift-ui";
 import type { ComponentProps } from "react";
-import { SettingsLabel } from "./label";
+
+import { ListRowButton } from "@/components/ui/list-row-button";
 
 export type SettingsRowProps = {
   title: string;
-  systemImage: NonNullable<ComponentProps<typeof SettingsLabel>["systemImage"]>;
-  /** Brand indigo. Default is an uncolored settings row. */
+  systemImage: NonNullable<ComponentProps<typeof Image>["systemName"]>;
+  value?: string;
+  /** Brand indigo on the row icon. Default is a secondary settings icon. */
   branded?: boolean;
   /** Trailing chevron — navigation-style settings row. */
   disclosure?: boolean;
@@ -18,35 +19,30 @@ export type SettingsRowProps = {
 export function SettingsRow({
   title,
   systemImage,
+  value,
   branded = false,
   disclosure = false,
   onPress,
 }: SettingsRowProps) {
+  const iconColor = branded ? color.tint : color.secondaryLabel;
+
   return (
-    <Button
-      modifiers={[branded ? fg.tint : fg.primary]}
-      onPress={onPress}
-    >
-      <HStack
-        alignment="center"
-        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-      >
-        <SettingsLabel
-          title={title}
-          systemImage={systemImage}
-          branded={branded}
+    <ListRowButton onPress={onPress}>
+      <Image
+        systemName={systemImage}
+        size={symbols.sizeRow}
+        color={iconColor}
+      />
+      <Text modifiers={[branded ? fg.tint : fg.primary]}>{title}</Text>
+      <Spacer />
+      {value ? <Text modifiers={[fg.secondary]}>{value}</Text> : null}
+      {disclosure ? (
+        <Image
+          systemName="chevron.right"
+          size={symbols.sizeDisclosure}
+          color={color.tertiaryLabel}
         />
-        {disclosure ? (
-          <>
-            <Spacer />
-            <Image
-              systemName="chevron.right"
-              color={color.tertiaryLabel}
-              modifiers={[fontStyle("footnote", { weight: "semibold" })]}
-            />
-          </>
-        ) : null}
-      </HStack>
-    </Button>
+      ) : null}
+    </ListRowButton>
   );
 }

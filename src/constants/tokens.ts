@@ -77,6 +77,12 @@ export const space = {
   xxxl: 32,
 } as const;
 
+/** SF Symbol sizes aligned with settings list rows. */
+export const symbols = {
+  sizeRow: 20,
+  sizeDisclosure: 13,
+} as const;
+
 export type Space = keyof typeof space;
 
 /**

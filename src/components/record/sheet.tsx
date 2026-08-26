@@ -1,12 +1,19 @@
 import { openAppSettings, useRecording } from "@/api/audio";
-import { BottomSheet } from "@/components/bottom-sheet";
-import { EmptyState } from "@/components/empty-state";
-import { pad, space } from "@/constants/tokens";
+import { color, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { HStack, Spacer, VStack } from "@expo/ui/swift-ui";
+import {
+  Alert,
+  BottomSheet,
+  Button,
+  Group,
+  HStack,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   frame,
   interactiveDismissDisabled,
+  presentationBackground,
   presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
@@ -16,19 +23,20 @@ import { RecordSheetButton } from "./controls";
 import { RecordButton } from "./record-button";
 import { Waveform } from "./waveform";
 
+type PermissionAlert = "ask" | "denied";
+
 /**
- * Recording sheet. Fitted to content while capturing — a single detent, so it
- * cannot expand or collapse. Drag indicator is hidden and interactive dismiss
- * is disabled; only the stop button closes the sheet.
+ * Recording sheet. Fitted to content — a single detent, so it cannot
+ * expand or collapse. Drag indicator is hidden and interactive dismiss
+ * is disabled; only the stop button closes the sheet. Solid background
+ * opts the sheet out of Liquid Glass.
  *
- * Until the microphone is granted, the sheet shows a dismissable empty state:
- * Continue runs the system prompt while iOS will still ask; Open Settings is
- * used after a denial (`Linking.openSettings`).
+ * Microphone access is requested from the shutter. Undetermined shows a
+ * reason-first alert, then the system prompt. Denied opens Settings.
  */
 export function RecordSheet() {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
-  const contentWidth = Math.max(0, Math.round(windowWidth) - space.xl * 2);
   const {
     status,
     start,
@@ -40,48 +48,33 @@ export function RecordSheet() {
   } = useRecording();
   const [isPresented, setIsPresented] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
+  const [permissionAlert, setPermissionAlert] = useState<PermissionAlert | null>(
+    null,
+  );
   const dismissAfterStop = useRef(false);
   const wasPresentedRef = useRef(false);
-  const wasGrantedRef = useRef(status.permission === "granted");
   const pending = status.pendingControl;
   const pausePending = pending === "pause" || pending === "resume";
   const stopPending = pending === "stop";
   const pauseEnabled = status.isRecording && !status.isBusy && pending == null;
   const stopEnabled =
     status.isRecording && !status.isBusy && pending !== "stop";
-  const needsMicrophone = status.permission !== "granted";
-  const canAskAgain = status.permission === "undetermined";
-
-  useEffect(() => {
-    if (!isPresented) {
-      return;
-    }
-
-    void refreshPermission();
-  }, [isPresented, refreshPermission]);
+  const waveformWidth = Math.max(0, windowWidth - space.xl * 2);
 
   useEffect(() => {
     const justPresented = isPresented && !wasPresentedRef.current;
-    const justGranted =
-      status.permission === "granted" && !wasGrantedRef.current;
     wasPresentedRef.current = isPresented;
-    wasGrantedRef.current = status.permission === "granted";
 
     if (
-      !isPresented ||
+      !justPresented ||
       status.isBusy ||
-      status.isRecording ||
-      status.permission !== "granted"
+      status.isRecording
     ) {
       return;
     }
 
-    if (!justPresented && !justGranted) {
-      return;
-    }
-
     void start();
-  }, [isPresented, start, status.isBusy, status.isRecording, status.permission]);
+  }, [isPresented, start, status.isBusy, status.isRecording]);
 
   const dismissSheet = () => {
     dismissAfterStop.current = true;
@@ -113,157 +106,179 @@ export function RecordSheet() {
       return;
     }
 
-    if (status.error != null && status.error !== "resume") {
+    if (status.permission === "denied" || (status.error != null && status.error !== "resume")) {
       dismissSheet();
     }
-  }, [isPresented, status.error, status.isBusy, status.isRecording]);
+  }, [
+    isPresented,
+    status.error,
+    status.isBusy,
+    status.isRecording,
+    status.permission,
+  ]);
+
+  const openRecording = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPermissionAlert(null);
+    setIsPresented(true);
+  };
+
+  const onRecordPress = () => {
+    if (status.isBusy || status.isRecording) {
+      return;
+    }
+
+    if (status.permission === "denied") {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setPermissionAlert("denied");
+      return;
+    }
+
+    if (status.permission === "undetermined") {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setPermissionAlert("ask");
+      return;
+    }
+
+    openRecording();
+  };
+
+  const onAllowMicrophone = () => {
+    void (async () => {
+      const granted = await requestPermission();
+      if (granted) {
+        openRecording();
+        return;
+      }
+
+      const next = await refreshPermission();
+      if (next === "denied") {
+        setPermissionAlert("denied");
+        return;
+      }
+
+      setPermissionAlert(null);
+    })();
+  };
 
   return (
-    <BottomSheet
-      isPresented={isPresented}
+    <Alert
+      title={
+        permissionAlert === "denied"
+          ? t("record.permissionDeniedTitle")
+          : t("record.permissionTitle")
+      }
+      isPresented={permissionAlert != null}
       onIsPresentedChange={(presented) => {
-        if (!presented && !needsMicrophone && !dismissAfterStop.current) {
-          setIsPresented(true);
-          return;
+        if (!presented) {
+          setPermissionAlert(null);
         }
-
-        setIsPresented(presented);
-        dismissAfterStop.current = false;
       }}
-      fitToContents
-      anchor={
-        <RecordButton
-          onPress={() => {
-            if (status.isBusy || status.isRecording) {
+    >
+      <Alert.Trigger>
+        <BottomSheet
+          isPresented={isPresented}
+          onIsPresentedChange={(presented) => {
+            if (!presented && !dismissAfterStop.current) {
+              setIsPresented(true);
               return;
             }
 
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setIsPresented(true);
+            setIsPresented(presented);
+            dismissAfterStop.current = false;
           }}
-        />
-      }
-      modifiers={
-        needsMicrophone
-          ? [presentationDragIndicator("hidden")]
-          : [
+          fitToContents
+          anchor={<RecordButton onPress={onRecordPress} />}
+        >
+          <Group
+            modifiers={[
               interactiveDismissDisabled(),
               presentationDragIndicator("hidden"),
-            ]
-      }
-    >
-      {needsMicrophone ? (
-        <VStack
-          spacing={space.lg}
-          alignment="center"
-          modifiers={[pad.all("lg"), frame({ maxWidth: Infinity })]}
-        >
-          <HStack modifiers={[frame({ maxWidth: Infinity })]}>
-            <Spacer />
-            <BottomSheet.Button
-              icon="xmark"
-              accessibilityLabel={t("common.close")}
-              onPress={() => {
-                setIsPresented(false);
-              }}
-            />
-          </HStack>
-          <EmptyState
-            embedded
-            title={
-              canAskAgain
-                ? t("record.permissionTitle")
-                : t("record.permissionDeniedTitle")
-            }
-            description={
-              canAskAgain
-                ? t("record.permissionDescription")
-                : t("record.permissionDeniedDescription")
-            }
-            systemImage={canAskAgain ? "mic" : "mic.slash"}
-            button={{
-              label: canAskAgain
-                ? t("record.permissionAllow")
-                : t("record.permissionOpenSettings"),
-              systemImage: canAskAgain ? "mic" : "gearshape",
-              onPress: () => {
-                if (canAskAgain) {
-                  void (async () => {
-                    const granted = await requestPermission();
-                    if (!granted) {
-                      void Haptics.notificationAsync(
-                        Haptics.NotificationFeedbackType.Warning,
-                      );
-                    }
-                  })();
-                  return;
-                }
+              presentationBackground(color.background as string),
+            ]}
+          >
+            <VStack
+              alignment="center"
+              spacing={space.xxxl}
+              modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
+            >
+              <Waveform width={waveformWidth} />
+              <HStack spacing={space.sm}>
+                <RecordSheetButton
+                  label={status.isPaused ? t("record.resume") : t("record.pause")}
+                  pendingLabel={
+                    status.isPaused ? t("record.resuming") : t("record.pausing")
+                  }
+                  systemImage={status.isPaused ? "play.fill" : "pause.fill"}
+                  pending={pausePending}
+                  enabled={pauseEnabled}
+                  onPress={() => {
+                    void (async () => {
+                      const ok = status.isPaused ? await resume() : await pause();
+                      if (!ok) {
+                        void Haptics.notificationAsync(
+                          Haptics.NotificationFeedbackType.Warning,
+                        );
+                        return;
+                      }
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    })();
+                  }}
+                />
+                <RecordSheetButton
+                  label={t("record.stop")}
+                  pendingLabel={t("record.saving")}
+                  systemImage="stop.fill"
+                  pending={stopPending}
+                  enabled={stopEnabled}
+                  destructive
+                  onPress={() => {
+                    void (async () => {
+                      const result = await stop();
+                      if (!result.ended) {
+                        void Haptics.notificationAsync(
+                          Haptics.NotificationFeedbackType.Warning,
+                        );
+                        return;
+                      }
 
-                void openAppSettings().catch((error) => {
-                  console.warn("[recording] Failed to open Settings", error);
-                });
-              },
+                      dismissSheet();
+                      if (result.uri != null) {
+                        void Haptics.notificationAsync(
+                          Haptics.NotificationFeedbackType.Success,
+                        );
+                      }
+                    })();
+                  }}
+                />
+              </HStack>
+            </VStack>
+          </Group>
+        </BottomSheet>
+      </Alert.Trigger>
+      <Alert.Actions>
+        {permissionAlert === "denied" ? (
+          <Button
+            label={t("record.permissionOpenSettings")}
+            onPress={() => {
+              void openAppSettings();
             }}
           />
-        </VStack>
-      ) : (
-        <VStack
-          alignment="center"
-          spacing={space.xxxl}
-          modifiers={[pad.y("xxl"), pad.x("xl")]}
-        >
-          <Waveform width={contentWidth} />
-          <HStack spacing={space.sm}>
-            <RecordSheetButton
-              label={status.isPaused ? t("record.resume") : t("record.pause")}
-              pendingLabel={
-                status.isPaused ? t("record.resuming") : t("record.pausing")
-              }
-              systemImage={status.isPaused ? "play.fill" : "pause.fill"}
-              pending={pausePending}
-              enabled={pauseEnabled}
-              onPress={() => {
-                void (async () => {
-                  const ok = status.isPaused ? await resume() : await pause();
-                  if (!ok) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Warning,
-                    );
-                    return;
-                  }
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                })();
-              }}
-            />
-            <RecordSheetButton
-              label={t("record.stop")}
-              pendingLabel={t("record.saving")}
-              systemImage="stop.fill"
-              pending={stopPending}
-              enabled={stopEnabled}
-              destructive
-              onPress={() => {
-                void (async () => {
-                  const result = await stop();
-                  if (!result.ended) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Warning,
-                    );
-                    return;
-                  }
-
-                  dismissSheet();
-                  if (result.uri != null) {
-                    void Haptics.notificationAsync(
-                      Haptics.NotificationFeedbackType.Success,
-                    );
-                  }
-                })();
-              }}
-            />
-          </HStack>
-        </VStack>
-      )}
-    </BottomSheet>
+        ) : (
+          <Button
+            label={t("record.permissionAllow")}
+            onPress={onAllowMicrophone}
+          />
+        )}
+        <Button label={t("record.cancel")} role="cancel" />
+      </Alert.Actions>
+      <Alert.Message>
+        <Text>
+          {permissionAlert === "denied"
+            ? t("record.permissionDeniedDescription")
+            : t("record.permissionDescription")}
+        </Text>
+      </Alert.Message>
+    </Alert>
   );
 }

@@ -2,11 +2,12 @@ import { hostStyle, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Host } from "@expo/ui/swift-ui";
 import { Stack, useRouter } from "expo-router";
-import { View } from "react-native";
+import { useColorScheme, View } from "react-native";
 import { SettingsForm } from "./components";
 
 /** Settings stack page. Large title, inset grouped list. */
 export function Settings() {
+  useColorScheme();
   const { t } = useTranslation();
   const router = useRouter();
 

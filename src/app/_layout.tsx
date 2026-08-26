@@ -1,8 +1,8 @@
 import {
-  RecordingProvider,
-  bootstrapNoteGeneration,
-  bootstrapNoteRetention,
-  bootstrapSettings,
+    RecordingProvider,
+    bootstrapNoteGeneration,
+    bootstrapNoteRetention,
+    bootstrapSettings,
 } from "@/api";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
@@ -64,6 +64,12 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="settings/about"
+            options={{
+              headerTransparent: true,
+            }}
+          />
+          <Stack.Screen
+            name="settings/theme"
             options={{
               headerTransparent: true,
             }}

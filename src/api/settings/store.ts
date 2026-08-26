@@ -2,13 +2,15 @@ import { useSyncExternalStore } from "react";
 import { Settings as UserDefaults } from "react-native";
 
 import {
-  isLocaleTag,
-  settingDefaults,
-  settingKeys,
-  type AppSettings,
-  type LocaleTag,
-  type SettingKey,
+    isLocaleTag,
+    isThemePreference,
+    settingDefaults,
+    settingKeys,
+    type AppSettings,
+    type LocaleTag,
+    type SettingKey,
 } from "./schema";
+import { applyTheme } from "./theme";
 
 type Listener = () => void;
 
@@ -22,6 +24,8 @@ function parseLocale(stored: unknown, fallback: LocaleTag): LocaleTag {
 const parse: { [K in SettingKey]: (stored: unknown) => AppSettings[K] } = {
   appLanguage: (stored) => parseLocale(stored, settingDefaults.appLanguage),
   aiLanguage: (stored) => parseLocale(stored, settingDefaults.aiLanguage),
+  theme: (stored) =>
+    isThemePreference(stored) ? stored : settingDefaults.theme,
 };
 
 function read<K extends SettingKey>(key: K): AppSettings[K] {
@@ -32,6 +36,7 @@ function computeSnapshot(): AppSettings {
   return {
     appLanguage: read("appLanguage"),
     aiLanguage: read("aiLanguage"),
+    theme: read("theme"),
   };
 }
 
@@ -47,6 +52,7 @@ function notify(): void {
 
 function invalidate(): void {
   snapshot = null;
+  applyTheme(read("theme"));
   notify();
 }
 
@@ -91,6 +97,8 @@ export function subscribeSettings(listener: Listener): () => void {
  * processes). In-app `set()` is ignored by `watchKeys` — we notify those ourselves.
  */
 export function bootstrapSettings(): () => void {
+  applyTheme(read("theme"));
+
   const watchId = UserDefaults.watchKeys(
     Object.values(settingKeys),
     invalidate,
