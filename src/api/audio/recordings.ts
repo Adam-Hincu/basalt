@@ -935,6 +935,50 @@ export async function moveRecordingToTrash(id: string): Promise<void> {
   summaryCache.delete(recordingId);
 }
 
+/** Moves a trashed note back into the library without deleting its files. */
+export async function restoreRecordingFromTrash(id: string): Promise<void> {
+  const recordingId = requireRecordingId(id);
+  const location = resolveNoteLocation(recordingId);
+  if (!location || location.path !== TRASH_DIR) {
+    throw new Error("Note is missing");
+  }
+
+  const current = loadNote(recordingId);
+  if (current) {
+    writeNoteFile(
+      storedNote(
+        current,
+        recordingId,
+        linkedAudioName(location.pair),
+        { trashedAt: null, lastOpenedAt: Date.now() },
+      ),
+      TRASH_DIR,
+    );
+  }
+
+  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, TRASH_DIR);
+  const meta = findRecordingFile(recordingId, META_EXTENSION, TRASH_DIR);
+  if (audio == null && meta == null) {
+    throw new Error("Note is missing");
+  }
+
+  if (audio != null) {
+    await moveFile(audio.uri, {
+      path: RECORDINGS_DIR,
+      name: audioFileName(recordingId),
+      overwrite: true,
+    });
+  }
+  if (meta != null) {
+    await moveFile(meta.uri, {
+      path: RECORDINGS_DIR,
+      name: metaFileName(recordingId),
+      overwrite: true,
+    });
+  }
+  summaryCache.delete(recordingId);
+}
+
 /** Permanently deletes a note and its sidecar from the library or trash. */
 export function deleteRecording(id: string): void {
   const recordingId = requireRecordingId(id);

@@ -35,6 +35,7 @@ export type NoteListItemProps = {
   note: NoteListItemModel;
   onPress: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
+  onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
   /** When true, a full trailing swipe performs delete. Defaults to true. */
   allowsFullSwipeDelete?: boolean;
@@ -44,6 +45,7 @@ export const NoteListItem = memo(function NoteListItem({
   note,
   onPress,
   onPin,
+  onRestore,
   onDelete,
   allowsFullSwipeDelete = true,
 }: NoteListItemProps) {
@@ -77,7 +79,16 @@ export const NoteListItem = memo(function NoteListItem({
         />
       </HStack>
 
-      {onPin ? (
+      {onRestore ? (
+        <SwipeActions.Actions edge="leading" allowsFullSwipe>
+          <Button
+            label={t("trash.recover")}
+            systemImage="arrow.uturn.backward"
+            modifiers={[labelStyle("iconOnly"), tint(color.success)]}
+            onPress={() => onRestore(note.id)}
+          />
+        </SwipeActions.Actions>
+      ) : onPin ? (
         <SwipeActions.Actions edge="leading">
           <Button
             label={note.pinned ? t("list.unpin") : t("list.pin")}

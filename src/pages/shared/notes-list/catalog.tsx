@@ -60,6 +60,7 @@ export type NotesListProps = {
   notes: readonly NoteSummary[];
   onPress: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
+  onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
   onRefresh?: () => Promise<void>;
   /** Extra list-row height above the first section (sheet chrome). */
@@ -91,6 +92,7 @@ export function NotesList({
   notes,
   onPress,
   onPin,
+  onRestore,
   onDelete,
   onRefresh,
   headerHeight = 0,
@@ -121,6 +123,7 @@ export function NotesList({
       note={note}
       onPress={onPress}
       onPin={onPin}
+      onRestore={onRestore}
       onDelete={onDelete}
       allowsFullSwipeDelete={allowsFullSwipeDelete}
     />
@@ -197,6 +200,7 @@ export type NotesCatalogProps = {
   notes: readonly NoteSummary[];
   onPress: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
+  onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
   /** False until the first catalog read finishes. Defaults to true. */
   ready?: boolean;
@@ -225,6 +229,7 @@ export function NotesCatalog({
   notes,
   onPress,
   onPin,
+  onRestore,
   onDelete,
   ready = true,
   navigation,
@@ -263,6 +268,7 @@ export function NotesCatalog({
       notes={notes}
       onPress={onPress}
       onPin={onPin}
+      onRestore={onRestore}
       onDelete={onDelete}
       onRefresh={onRefresh}
       headerHeight={headerHeight}

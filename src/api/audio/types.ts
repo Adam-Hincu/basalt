@@ -55,6 +55,7 @@ export type MicrophoneRecordingControls = {
   deleteRecording: (id: string) => Promise<void>;
   clearTrash: () => Promise<void>;
   moveToTrash: (id: string) => Promise<void>;
+  restoreFromTrash: (id: string) => Promise<void>;
   renameRecording: (id: string, name: string) => Promise<void>;
   toggleNotePinned: (id: string) => Promise<void>;
   refreshRecordings: () => Promise<void>;

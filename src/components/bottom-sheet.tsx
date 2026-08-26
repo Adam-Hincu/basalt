@@ -5,49 +5,156 @@ import {
   Group,
   HStack,
   BottomSheet as NativeBottomSheet,
-  Overlay,
+  Spacer,
+  VStack,
 } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
   controlSize,
+  disabled as disabledModifier,
+  fixedSize,
+  frame,
   labelStyle,
+  layoutPriority,
   presentationBackground,
+  tint,
+  zIndex,
 } from "@expo/ui/swift-ui/modifiers";
-import { Children, type ComponentProps, type ReactNode } from "react";
+import { Stack, type StackToolbarButtonProps, type StackToolbarProps } from "expo-router";
+import {
+  Children,
+  isValidElement,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 type NativeBottomSheetProps = ComponentProps<typeof NativeBottomSheet>;
-type NativeButtonProps = ComponentProps<typeof Button>;
+type ToolbarPlacement = NonNullable<StackToolbarProps["placement"]>;
 
-const chromeButtonModifiers = [
-  buttonStyle("glass"),
-  labelStyle("iconOnly"),
-  buttonBorder.circle,
-  controlSize("small"),
-] as const;
+const toolbarInset = "lg" as const;
 
-/** Scroll clearance so list rows sit below the overlay close chrome. */
-export const sheetChromeClearance = space.md * 2 + space.xxxl;
+export type BottomSheetToolbarProps = Pick<
+  StackToolbarProps,
+  "children" | "placement"
+>;
 
-export type BottomSheetButtonProps = Omit<NativeButtonProps, "children"> & {
-  label: string;
-  systemImage: NonNullable<NativeButtonProps["systemImage"]>;
-};
+export type BottomSheetToolbarButtonProps = StackToolbarButtonProps;
 
-/** Glass circular toolbar control — same chrome as the sheet close button. */
-export function BottomSheetButton({
-  modifiers = [],
-  ...props
-}: BottomSheetButtonProps) {
-  return <Button {...props} modifiers={[...chromeButtonModifiers, ...modifiers]} />;
+type SystemImage = NonNullable<ComponentProps<typeof Button>["systemImage"]>;
+
+function toolbarTitle(props: StackToolbarButtonProps): string {
+  if (typeof props.children === "string" && props.children.length > 0) {
+    return props.children;
+  }
+  return props.accessibilityLabel ?? "";
+}
+
+function toolbarIcon(icon: StackToolbarButtonProps["icon"]): SystemImage | undefined {
+  return typeof icon === "string" ? (icon as SystemImage) : undefined;
+}
+
+/** Liquid-glass toolbar control. Every sheet chrome button uses this chrome. */
+export function BottomSheetToolbarButton({
+  hidden = false,
+  disabled = false,
+  icon,
+  children,
+  accessibilityLabel,
+  tintColor,
+  variant = "plain",
+  onPress,
+}: BottomSheetToolbarButtonProps) {
+  if (hidden) {
+    return null;
+  }
+
+  const systemImage = toolbarIcon(icon);
+  const label = toolbarTitle({ icon, children, accessibilityLabel });
+
+  return (
+    <Button
+      label={label || systemImage || " "}
+      systemImage={systemImage}
+      modifiers={[
+        buttonStyle(variant === "prominent" ? "glassProminent" : "glass"),
+        // Match Stack.Toolbar.Button — compact nav-bar glass, not extraLarge sheet glass.
+        controlSize("small"),
+        ...(systemImage != null
+          ? [labelStyle("iconOnly" as const), buttonBorder.circle]
+          : [buttonBorder.capsule]),
+        ...(disabled ? [disabledModifier(true)] : []),
+        ...(tintColor != null
+          ? [tint(tintColor as typeof color.destructive)]
+          : []),
+      ]}
+      onPress={onPress}
+    />
+  );
+}
+
+function BottomSheetToolbar(_props: BottomSheetToolbarProps) {
+  return null;
+}
+
+function isToolbar(
+  child: ReactNode,
+): child is ReactElement<BottomSheetToolbarProps> {
+  return (
+    isValidElement(child) &&
+    (child.type === BottomSheetToolbar || child.type === Stack.Toolbar)
+  );
+}
+
+function isToolbarButton(
+  child: ReactNode,
+): child is ReactElement<BottomSheetToolbarButtonProps> {
+  return (
+    isValidElement(child) &&
+    (child.type === BottomSheetToolbarButton ||
+      child.type === Stack.Toolbar.Button)
+  );
+}
+
+function renderToolbarItem(child: ReactNode, index: number): ReactNode {
+  if (isToolbarButton(child)) {
+    return <BottomSheetToolbarButton key={index} {...child.props} />;
+  }
+  return child;
+}
+
+function splitSheetChildren(children: ReactNode) {
+  const left: ReactNode[] = [];
+  const right: ReactNode[] = [];
+  const rest: ReactNode[] = [];
+
+  Children.forEach(children, (child) => {
+    if (!isToolbar(child)) {
+      rest.push(child);
+      return;
+    }
+
+    const placement: ToolbarPlacement = child.props.placement ?? "right";
+    if (placement !== "left" && placement !== "right") {
+      return;
+    }
+
+    const items = Children.map(child.props.children, renderToolbarItem) ?? [];
+    if (placement === "left") {
+      left.push(...items);
+    } else {
+      right.push(...items);
+    }
+  });
+
+  return { left, right, content: rest };
 }
 
 export type BottomSheetProps = Omit<NativeBottomSheetProps, "children"> & {
   /** Presentation modifiers applied on the sheet Group. */
   modifiers?: ComponentProps<typeof Group>["modifiers"];
-  /** System close control in the top-trailing corner. */
+  /** Trailing close control. Same liquid-glass chrome as other toolbar buttons. */
   closeButton?: boolean;
-  /** Extra top-trailing controls. Rendered leading the close button. */
-  toolbar?: ReactNode;
   /** Called when the close button is pressed, before the sheet dismisses. */
   onClose?: () => void;
   children: ReactNode;
@@ -57,26 +164,48 @@ function BottomSheetRoot({
   children,
   modifiers = [],
   closeButton = false,
-  toolbar,
   onClose,
   onIsPresentedChange,
   ...props
 }: BottomSheetProps) {
   const { t } = useTranslation();
-  const actions = Children.toArray(toolbar);
-  const showChrome = closeButton || actions.length > 0;
+  const { left, right, content } = splitSheetChildren(children);
+  const showChrome = closeButton || left.length > 0 || right.length > 0;
+  const body = content.length === 1 ? content[0] : <Group>{content}</Group>;
 
-  const content = showChrome ? (
-    <Overlay alignment="topTrailing">
-      {children}
-      <Overlay.Content>
-        <HStack spacing={space.sm} alignment="center" modifiers={[pad.x("lg"), pad.y("md")]}>
-          {actions}
+  const chrome = showChrome ? (
+    <VStack
+      spacing={0}
+      alignment="center"
+      modifiers={[
+        frame({
+          maxWidth: Infinity,
+          maxHeight: Infinity,
+          alignment: "top",
+        }),
+      ]}
+    >
+      <HStack
+        alignment="center"
+        modifiers={[
+          frame({ maxWidth: Infinity }),
+          pad.all(toolbarInset),
+          controlSize("small"),
+          fixedSize({ horizontal: false, vertical: true }),
+          layoutPriority(1),
+          zIndex(1),
+        ]}
+      >
+        <HStack spacing={space.sm} alignment="center">
+          {left}
+        </HStack>
+        <Spacer />
+        <HStack spacing={space.sm} alignment="center">
+          {right}
           {closeButton ? (
-            <Button
-              label={t("common.close")}
-              systemImage="xmark"
-              modifiers={[...chromeButtonModifiers]}
+            <BottomSheetToolbarButton
+              icon="xmark"
+              accessibilityLabel={t("common.close")}
               onPress={() => {
                 onClose?.();
                 onIsPresentedChange(false);
@@ -84,10 +213,17 @@ function BottomSheetRoot({
             />
           ) : null}
         </HStack>
-      </Overlay.Content>
-    </Overlay>
+      </HStack>
+      <Group
+        modifiers={[
+          frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
+        ]}
+      >
+        {body}
+      </Group>
+    </VStack>
   ) : (
-    children
+    body
   );
 
   return (
@@ -98,12 +234,15 @@ function BottomSheetRoot({
           ...modifiers,
         ]}
       >
-        {content}
+        {chrome}
       </Group>
     </NativeBottomSheet>
   );
 }
 
 export const BottomSheet = Object.assign(BottomSheetRoot, {
-  Button: BottomSheetButton,
+  Toolbar: Object.assign(BottomSheetToolbar, {
+    Button: BottomSheetToolbarButton,
+  }),
+  Button: BottomSheetToolbarButton,
 });

@@ -33,7 +33,8 @@
     "deleteConfirmMessage": "This note and its recording will be permanently deleted and can't be recovered.",
     "deleteAllConfirm": "Delete all notes?",
     "deleteAllConfirmMessage": "Every note in Recently Deleted will be permanently deleted and can't be recovered.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "recover": "Recover"
   },
   "note": {
     "back": "Back",

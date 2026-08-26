@@ -1,10 +1,10 @@
 import { useRecording } from "@/api/audio";
-import { BottomSheet, sheetChromeClearance } from "@/components/bottom-sheet";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesCatalog, type NoteListItemModel } from "@/pages/shared";
 import { Alert, Button, Group, Text } from "@expo/ui/swift-ui";
 import {
-  buttonStyle,
   frame,
   presentationDetents,
   presentationDragIndicator,
@@ -21,7 +21,7 @@ type Confirm = { kind: "item"; id: string } | { kind: "all" } | null;
 
 /**
  * Full-height Recently Deleted sheet. Large detent only, no drag indicator.
- * Pinning is off; delete and delete-all both confirm with an alert.
+ * Pinning is off. Leading swipe recovers; delete and delete-all confirm.
  */
 export function TrashSheet({
   isPresented,
@@ -35,6 +35,7 @@ export function TrashSheet({
     refreshTrash,
     deleteRecording,
     clearTrash,
+    restoreFromTrash,
   } = useRecording();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const canClear = trashNotes.length > 0;
@@ -53,21 +54,20 @@ export function TrashSheet({
       isPresented={isPresented}
       onIsPresentedChange={onIsPresentedChange}
       closeButton
-      toolbar={
-        canClear ? (
-          <Button
-            label={t("trash.deleteAll")}
-            role="destructive"
-            modifiers={[buttonStyle("plain")]}
-            onPress={() => setConfirm({ kind: "all" })}
-          />
-        ) : undefined
-      }
       modifiers={[
         presentationDetents(["large"]),
         presentationDragIndicator("hidden"),
       ]}
     >
+      <BottomSheet.Toolbar placement="left">
+        <BottomSheet.Toolbar.Button
+          icon="trash"
+          hidden={!canClear}
+          tintColor={color.destructive}
+          accessibilityLabel={t("trash.deleteAll")}
+          onPress={() => setConfirm({ kind: "all" })}
+        />
+      </BottomSheet.Toolbar>
       <Alert
         title={
           confirm?.kind === "all"
@@ -95,8 +95,10 @@ export function TrashSheet({
                 onOpenNote(note);
               }}
               onDelete={(id) => setConfirm({ kind: "item", id })}
+              onRestore={(id) => {
+                void restoreFromTrash(id);
+              }}
               onRefresh={refreshTrash}
-              headerHeight={sheetChromeClearance}
               groupPinned={false}
               allowsFullSwipeDelete={false}
               emptyTitle={t("trash.emptyTitle")}

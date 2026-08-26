@@ -35,6 +35,7 @@ import {
     persistRecording,
     deleteRecording as removeRecordingFile,
     moveRecordingToTrash,
+    restoreRecordingFromTrash,
     renameRecording as renameRecordingFile,
     updateNote,
 } from "./recordings";
@@ -754,6 +755,29 @@ export function useMicrophoneRecording(
     [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
   );
 
+  const restoreFromTrash = useCallback(
+    async (id: string) => {
+      const target = trashNotes.find((note) => note.id === id);
+      setTrashNotes((current) => current.filter((note) => note.id !== id));
+      if (catalogLoadedRef.current && target) {
+        applyNotes(
+          [...notes.filter((note) => note.id !== id), target].sort(
+            compareNoteSummaries,
+          ),
+        );
+      }
+
+      try {
+        await restoreRecordingFromTrash(id);
+      } catch (error) {
+        console.warn("[recording] Failed to restore note from trash", error);
+        await refreshRecordings();
+        await refreshTrash();
+      }
+    },
+    [applyNotes, notes, refreshRecordings, refreshTrash, trashNotes],
+  );
+
   const renameRecording = useCallback(
     async (id: string, name: string) => {
       renameRecordingFile(id, name);
@@ -840,6 +864,7 @@ export function useMicrophoneRecording(
     deleteRecording,
     clearTrash,
     moveToTrash,
+    restoreFromTrash,
     renameRecording,
     toggleNotePinned,
     refreshRecordings,

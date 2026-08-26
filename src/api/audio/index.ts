@@ -23,6 +23,7 @@ export {
     MAX_RECORDING_DURATION_MILLIS,
     MIN_RECORDING_FREE_DISK_BYTES,
     moveRecordingToTrash,
+    restoreRecordingFromTrash,
     nextRecordingName, NOTES_LIST_PAGE_SIZE, persistRecording,
     renameRecording,
     enforceNoteRetention,
