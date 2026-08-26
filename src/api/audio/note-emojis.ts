@@ -1,6 +1,6 @@
 /**
  * Emojis assigned to new notes. Edit this list to change the pool;
- * one is chosen at random when a recording is saved.
+ * one is chosen at random when a note is created.
  */
 export const NOTE_EMOJIS: readonly string[] = [
   "📝",

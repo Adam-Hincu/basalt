@@ -1,20 +1,13 @@
 import { File } from "expo-file-system";
 
+import {
+  audioMimeType,
+  normalizeAudioMime,
+} from "@/api/audio/format";
 import { MediaGenerationError } from "./errors";
 import type { MediaInput } from "./types";
 
-const MIME_ALIASES: Record<string, string> = {
-  "audio/m4a": "audio/mp4",
-  "audio/x-m4a": "audio/mp4",
-  "audio/mp3": "audio/mpeg",
-};
-
 const EXTENSION_MIME: Record<string, string> = {
-  ".m4a": "audio/mp4",
-  ".aac": "audio/aac",
-  ".mp3": "audio/mpeg",
-  ".wav": "audio/wav",
-  ".flac": "audio/flac",
   ".ogg": "audio/ogg",
   ".mp4": "video/mp4",
   ".mov": "video/quicktime",
@@ -49,8 +42,14 @@ export function resolveMedia(file: string | MediaInput): ResolvedMedia {
   }
 
   const extension = `.${disk.extension.replace(/^\./, "").toLowerCase()}`;
-  const rawMime = input.mimeType || disk.type || EXTENSION_MIME[extension] || "";
-  const mimeType = MIME_ALIASES[rawMime.toLowerCase()] ?? rawMime.toLowerCase();
+  const rawMime =
+    input.mimeType ||
+    disk.type ||
+    audioMimeType(extension) ||
+    EXTENSION_MIME[extension] ||
+    "";
+  const mimeType =
+    normalizeAudioMime(rawMime) ?? rawMime.toLowerCase();
   if (!mimeType) {
     throw new MediaGenerationError(
       "unsupported_media_type",

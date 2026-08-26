@@ -1,3 +1,6 @@
+import { normalizeExtension } from "../files";
+import { DEFAULT_AUDIO_EXTENSION } from "./format";
+
 export const RECORDINGS_DIR = "recordings";
 export const TRASH_DIR = "trash";
 export const CATALOG_DIRS = [RECORDINGS_DIR, TRASH_DIR] as const;
@@ -9,11 +12,10 @@ export type NoteDirectory = (typeof CATALOG_DIRS)[number];
  *   recordings/catalog.json   compact list rows (no markdown body)
  *   recordings/{id}.json      small note meta
  *   recordings/{id}.md        markdown body (omitted when empty)
- *   recordings/{id}.m4a       audio
+ *   recordings/{id}.{ext}     audio (`.m4a` for recordings; original ext for imports)
  *   trash/                    same three files + catalog.json
  */
 export const CATALOG_NAME = "catalog.json";
-export const AUDIO_EXTENSION = ".m4a";
 export const META_EXTENSION = ".json";
 export const MARKDOWN_EXTENSION = ".md";
 
@@ -21,8 +23,11 @@ const AUTO_RECORDING_PREFIX = "recording";
 const AUTO_RECORDING_PAD = 3;
 const AUTO_RECORDING_PATTERN = /^recording-(\d+)$/i;
 
-export function audioFileName(id: string): string {
-  return `${id}${AUDIO_EXTENSION}`;
+export function audioFileName(
+  id: string,
+  extension: string = DEFAULT_AUDIO_EXTENSION,
+): string {
+  return `${id}${normalizeExtension(extension)}`;
 }
 
 export function metaFileName(id: string): string {

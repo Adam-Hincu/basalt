@@ -116,6 +116,12 @@
     "libraryTitle": "Recordings",
     "emptyLibrary": "Recordings you save will appear here."
   },
+  "audio": {
+    "ingestMissing": "Couldn't find that audio file.",
+    "ingestUnsupported": "This audio format isn't supported.",
+    "ingestEmpty": "This audio file is empty.",
+    "ingestStorage": "Not enough storage to save this audio file. Free up space and try again."
+  },
   "generate": {
     "uploadInterrupted": "The upload was cancelled.",
     "uploadFailed": "Couldn't upload the file. Try again.",

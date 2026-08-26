@@ -4,12 +4,17 @@ import {
     hasMinimumFreeDiskSpace,
     listFiles,
     MIN_FREE_DISK_BYTES,
-    moveFile,
 } from "../files";
+import { audioFileNameFromMeta, DEFAULT_AUDIO_EXTENSION, fileNameFromPath, SUPPORTED_AUDIO_EXTENSIONS } from "./format";
+import { persistAudio } from "./ingest";
 import {
-    catalogIds,
-    catalogNoteFromMeta,
-    getCatalogNote,
+    catalogLink,
+    persistMeta,
+    requireDisplayName,
+    requireRecordingId,
+    toSavedRecording,
+} from "./library";
+import {
     hydrateCatalogNote,
     hydrateCatalogSummary,
     listCatalogSummaries,
@@ -21,14 +26,14 @@ import {
 } from "./note-catalog";
 import { notifyNoteCatalogChanged } from "./note-catalog-events";
 import {
-    collectBundles,
     createdAtForBundle,
     deleteNoteBundle,
+    findNoteAudio,
     findNoteFile,
     linkedAudioName,
     markdownExists,
+    audioExists,
     moveNoteBundle,
-    noteFileTaken,
     playableAudioUri,
     readMarkdown,
     readMarkdownAsync,
@@ -37,11 +42,9 @@ import {
     resolveNoteLocation,
     resolveNoteMetaLocation,
     writeMarkdown,
-    writeMeta,
 } from "./note-files";
 import {
     compareNoteSummaries,
-    createNoteMeta,
     parseNoteMeta,
     toNoteRecord,
     toNoteSummary,
@@ -50,15 +53,12 @@ import {
     type NoteSummary,
 } from "./note-meta";
 import {
-    AUDIO_EXTENSION,
     audioFileName,
     CATALOG_DIRS,
     META_EXTENSION,
-    formatRecordingId,
     formatRecordingLabel,
     nextRecordingStem,
     RECORDINGS_DIR,
-    recordingNumberFromName,
     TRASH_DIR,
     type NoteDirectory,
 } from "./note-paths";
@@ -75,7 +75,6 @@ export const MAX_RECORDING_DURATION_MILLIS = 75 * 60 * 1000;
 export const NOTES_LIST_PAGE_SIZE = 20;
 
 const OPEN_TOUCH_DEBOUNCE_MS = 5000;
-const AUDIO_EXTENSIONS = [AUDIO_EXTENSION] as const;
 
 export type NoteRetentionResult = {
   trashedIds: string[];
@@ -86,109 +85,17 @@ let libraryReadyPromise: Promise<void> | null = null;
 let retentionInFlight: Promise<NoteRetentionResult> | null = null;
 let startupRetention: Promise<void> | null = null;
 
-function requireRecordingId(id: string): string {
-  const trimmed = id.trim();
-  if (!trimmed) {
-    throw new Error("Recording id cannot be empty");
-  }
-  return trimmed;
-}
-
-function requireDisplayName(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) {
-    throw new Error("Recording name cannot be empty");
-  }
-  return trimmed;
-}
-
-function audioFileNameFromParsed(parsed: unknown, id: string): string | null {
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return audioFileName(id);
-  }
-
-  const audio = (parsed as Record<string, unknown>).audio;
-  if (audio === null) {
-    return null;
-  }
-
-  return audioFileName(id);
-}
-
-function toSavedRecording(summary: NoteSummary): SavedRecording {
-  return {
-    id: summary.id,
-    uri: summary.audio ?? "",
-    name: summary["recording-file-name"],
-    durationMillis: summary.durationMillis,
-    sizeBytes: summary.sizeBytes,
-    createdAt: summary.createdAt,
-  };
-}
-
-function catalogLink(
-  path: NoteDirectory,
-  id: string,
-  fallback: { createdAt: number; sizeBytes: number },
-): { createdAt: number; sizeBytes: number } {
-  const existing = getCatalogNote(path, id);
-  return {
-    createdAt: existing?.createdAt ?? fallback.createdAt,
-    sizeBytes: fallback.sizeBytes || existing?.sizeBytes || 0,
-  };
-}
-
-function persistMeta(
-  path: NoteDirectory,
-  meta: NoteMeta,
-  linked: { createdAt: number; sizeBytes: number },
-): void {
-  writeMeta(path, meta);
-  upsertCatalogNote(path, catalogNoteFromMeta(meta, linked));
-}
-
-function allocateRecordingId(extraIds: readonly string[] = []): string {
-  const existing = [
-    ...CATALOG_DIRS.flatMap((path) => [
-      ...catalogIds(path),
-      ...collectBundles(path).map((bundle) => bundle.id),
-    ]),
-    ...extraIds,
-  ];
-  const taken = new Set(existing.map((id) => id.trim().toLowerCase()));
-  let id = nextRecordingStem(existing);
-  while (taken.has(id.toLowerCase()) || noteFileTaken(id)) {
-    const number = recordingNumberFromName(id) ?? 0;
-    id = formatRecordingId(number + 1);
-  }
-  return id;
-}
-
 async function migrateOrphans(): Promise<void> {
-  const claimed = [
-    ...collectBundles(RECORDINGS_DIR).map((bundle) => bundle.id),
-    ...collectBundles(TRASH_DIR).map((bundle) => bundle.id),
-  ];
-
-  for (const orphan of listFiles({ extensions: AUDIO_EXTENSIONS })) {
+  for (const orphan of listFiles({ extensions: SUPPORTED_AUDIO_EXTENSIONS })) {
     try {
-      const id = allocateRecordingId(claimed);
-      const moved = await moveFile(orphan.uri, {
-        path: RECORDINGS_DIR,
-        name: audioFileName(id),
+      await persistAudio({
+        sourceUri: orphan.uri,
+        mode: "move",
+        origin: "recording",
+        createdAt: orphan.createdAt ?? undefined,
+        durationMillis: 0,
+        fallbackExtension: DEFAULT_AUDIO_EXTENSION,
       });
-      claimed.push(id);
-      const createdAt = moved.createdAt ?? Date.now();
-      persistMeta(
-        RECORDINGS_DIR,
-        createNoteMeta({
-          id,
-          createdAt,
-          recordingFileName: formatRecordingLabel(id),
-          audioFileName: audioFileName(id),
-        }),
-        { createdAt, sizeBytes: moved.sizeBytes },
-      );
     } catch (error) {
       console.warn("[recordings] Failed to migrate orphan take", orphan.uri, error);
     }
@@ -238,7 +145,7 @@ function resolvedTrashedAt(entry: {
   }
 
   const meta = findNoteFile(entry.id, META_EXTENSION, TRASH_DIR);
-  const audio = findNoteFile(entry.id, AUDIO_EXTENSION, TRASH_DIR);
+  const audio = findNoteAudio(entry.id, TRASH_DIR);
   return meta?.modifiedAt ?? audio?.modifiedAt ?? entry.createdAt;
 }
 
@@ -248,7 +155,11 @@ function parseStoredMeta(
 ): NoteMeta {
   const { meta } = parseNoteMeta(parsed, {
     id: location.id,
-    audioFileName: audioFileNameFromParsed(parsed, location.id),
+    audioFileName: audioFileNameFromMeta(
+      parsed,
+      location.id,
+      audioFileName(location.id),
+    ),
     recordingFileName: formatRecordingLabel(location.id),
     createdAt: Date.now(),
     hasMarkdownFile: markdownExists(location.path, location.id),
@@ -296,7 +207,7 @@ async function sweepNoteRetention(now: number): Promise<NoteRetentionResult> {
       !shouldAutoTrash({
         pinned: entry.pinned,
         hasMarkdown: entry.hasMarkdown || markdownExists(RECORDINGS_DIR, entry.id),
-        hasAudio: entry.audio != null,
+        hasAudio: entry.audio != null || audioExists(RECORDINGS_DIR, entry.id),
         lastOpenedAt: entry.lastOpenedAt,
         createdAt: entry.createdAt,
         now,
@@ -506,13 +417,13 @@ export async function loadNoteAsync(
 
 /** Resolves a playable audio file from the library or trash. */
 export function findNoteAudioFile(name: string): StoredFile | null {
-  const trimmed = name.trim();
-  if (!trimmed) {
+  const fileName = fileNameFromPath(name);
+  if (!fileName) {
     return null;
   }
 
   for (const path of CATALOG_DIRS) {
-    const file = findFile({ path, name: trimmed });
+    const file = findFile({ path, name: fileName });
     if (file) {
       return file;
     }
@@ -523,46 +434,6 @@ export function findNoteAudioFile(name: string): StoredFile | null {
 
 export function hasEnoughRecordingDiskSpace(): boolean {
   return hasMinimumFreeDiskSpace();
-}
-
-/** Persists a finished take into the recordings library and returns its catalog entry. */
-export async function persistRecording(input: {
-  sourceUri: string;
-  durationMillis: number;
-  name?: string;
-  createdAt?: number;
-}): Promise<SavedRecording> {
-  if (!input.sourceUri) {
-    throw new Error("Recording source is missing");
-  }
-
-  const id = allocateRecordingId();
-  const file = await moveFile(input.sourceUri, {
-    path: RECORDINGS_DIR,
-    name: audioFileName(id),
-  });
-  const createdAt = input.createdAt ?? file.createdAt ?? Date.now();
-  const meta = createNoteMeta({
-    id,
-    createdAt,
-    recordingFileName: input.name?.trim()
-      ? requireDisplayName(input.name)
-      : formatRecordingLabel(id),
-    audioFileName: audioFileName(id),
-    durationMillis: input.durationMillis,
-  });
-  persistMeta(RECORDINGS_DIR, meta, {
-    createdAt,
-    sizeBytes: file.sizeBytes,
-  });
-
-  return toSavedRecording(
-    toNoteSummary(meta, {
-      audioUri: file.uri,
-      createdAt,
-      sizeBytes: file.sizeBytes,
-    }),
-  );
 }
 
 /** Updates title, markdown, or emoji without touching the linked audio file. */

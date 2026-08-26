@@ -2,7 +2,7 @@ import { randomNoteEmoji } from "./note-emojis";
 
 /**
  * Compact on-disk sidecar (`{id}.json`). Markdown lives in `{id}.md`;
- * audio lives in `{id}.m4a`. `audio` is the sibling filename so the link
+ * audio lives in `{id}.{ext}`. `audio` is the sibling filename so the link
  * survives document-directory UUID changes. Callers hydrate it to a
  * file URI when presenting a note.
  */

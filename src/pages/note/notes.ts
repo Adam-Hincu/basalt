@@ -1,7 +1,5 @@
-import { findNoteAudioFile } from "@/api/audio";
+import { fileNameFromPath, findNoteAudioFile } from "@/api/audio";
 import type { Note } from "./types";
-
-const AUDIO_EXTENSION = ".m4a";
 
 export { loadNoteAsync, loadNoteMarkdownAsync, loadNoteShellAsync } from "@/api/audio";
 
@@ -15,20 +13,16 @@ function looksLikeUri(value: string): boolean {
   );
 }
 
-function recordingFileName(note: Note): string {
-  const linked = note.audio?.trim();
-  const raw = linked ? (linked.split(/[/\\]/).pop() ?? linked) : note.id;
-  return raw.toLowerCase().endsWith(AUDIO_EXTENSION)
-    ? raw
-    : `${raw}${AUDIO_EXTENSION}`;
-}
-
 /** Resolves a playable file URI from a note’s linked recording. */
 export function noteAudioUri(note: Note): string | null {
   const audio = note.audio?.trim() || null;
-  if (audio && looksLikeUri(audio)) {
+  if (!audio) {
+    return null;
+  }
+
+  if (looksLikeUri(audio)) {
     return audio;
   }
 
-  return findNoteAudioFile(recordingFileName(note))?.uri ?? null;
+  return findNoteAudioFile(fileNameFromPath(audio))?.uri ?? null;
 }

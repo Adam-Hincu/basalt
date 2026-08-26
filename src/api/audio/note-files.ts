@@ -17,14 +17,13 @@ import {
   writeJson,
   writeText,
 } from "../files";
+import { fileNameFromPath, isSupportedAudioExtension, SUPPORTED_AUDIO_EXTENSIONS } from "./format";
 import {
   parseNoteMeta,
   serializeNoteMeta,
   type NoteMeta,
 } from "./note-meta";
 import {
-  AUDIO_EXTENSION,
-  audioFileName,
   CATALOG_DIRS,
   CATALOG_NAME,
   formatRecordingLabel,
@@ -62,10 +61,55 @@ export function findNoteFile(
   });
 }
 
+export function findNoteAudio(id: string, path: string): StoredFile | null {
+  for (const extension of SUPPORTED_AUDIO_EXTENSIONS) {
+    const file = findNoteFile(id, extension, path);
+    if (file) {
+      return file;
+    }
+  }
+
+  return null;
+}
+
+/** True when a playable audio file exists for this note — used by retention. */
+export function audioExists(path: string, id: string): boolean {
+  return findNoteAudio(id, path) != null;
+}
+
+function storedAudioFileName(path: string, id: string): string | null {
+  const parsed = readMeta(path, id);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+
+  const audio = (parsed as Record<string, unknown>).audio;
+  if (typeof audio !== "string" || !audio.trim()) {
+    return null;
+  }
+
+  return fileNameFromPath(audio) || null;
+}
+
+function bundleFileNames(id: string, path: string): string[] {
+  const names = new Set<string>();
+  const onDisk = findNoteAudio(id, path)?.name;
+  if (onDisk) {
+    names.add(onDisk);
+  }
+  const stored = storedAudioFileName(path, id);
+  if (stored) {
+    names.add(stored);
+  }
+  names.add(metaFileName(id));
+  names.add(markdownFileName(id));
+  return [...names];
+}
+
 export function noteFileTaken(id: string): boolean {
   return CATALOG_DIRS.some(
     (path) =>
-      findNoteFile(id, AUDIO_EXTENSION, path) != null ||
+      findNoteAudio(id, path) != null ||
       findNoteFile(id, META_EXTENSION, path) != null ||
       findNoteFile(id, MARKDOWN_EXTENSION, path) != null,
   );
@@ -93,7 +137,7 @@ export function collectBundles(path: string): NoteBundle[] {
       continue;
     }
 
-    if (file.extension === AUDIO_EXTENSION) {
+    if (isSupportedAudioExtension(file.extension)) {
       take(id).audio = file;
       continue;
     }
@@ -117,7 +161,7 @@ export function createdAtForBundle(
 }
 
 export function linkedAudioName(bundle: NoteBundle): string | null {
-  return bundle.audio ? audioFileName(bundle.id) : null;
+  return bundle.audio?.name ?? null;
 }
 
 export function markdownLocation(path: string, id: string) {
@@ -215,7 +259,7 @@ export function resolveNoteLocation(
 
   const recordingId = id.trim();
   for (const path of CATALOG_DIRS) {
-    const audio = findNoteFile(recordingId, AUDIO_EXTENSION, path);
+    const audio = findNoteAudio(recordingId, path);
     const meta = findNoteFile(recordingId, META_EXTENSION, path);
     const markdown = findNoteFile(recordingId, MARKDOWN_EXTENSION, path);
     if (audio == null && meta == null && markdown == null) {
@@ -255,7 +299,7 @@ export async function moveNoteBundle(
   from: NoteDirectory,
   to: NoteDirectory,
 ): Promise<void> {
-  const names = [audioFileName(id), metaFileName(id), markdownFileName(id)];
+  const names = bundleFileNames(id, from);
   for (const name of names) {
     const file = findFile({ path: from, name });
     if (file == null) {
@@ -271,11 +315,7 @@ export async function moveNoteBundle(
 }
 
 export function deleteNoteBundle(id: string, path: string): void {
-  for (const name of [
-    audioFileName(id),
-    metaFileName(id),
-    markdownFileName(id),
-  ]) {
+  for (const name of bundleFileNames(id, path)) {
     const file = findFile({ path, name });
     if (file != null) {
       deleteFile(file.uri);

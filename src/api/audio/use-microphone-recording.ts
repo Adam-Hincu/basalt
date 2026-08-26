@@ -8,6 +8,7 @@ import { AppState } from "react-native";
 import { useTranslation } from "@/i18n";
 
 import { cancelGenerationForNote } from "@/api/gemini/generate-with-media";
+import { persistRecording } from "./ingest";
 import {
     dismissRecordingLiveActivities,
     ensureRecordingLiveActivity,
@@ -32,7 +33,6 @@ import {
     listTrashNotesPage,
     MAX_RECORDING_DURATION_MILLIS,
     NOTES_LIST_PAGE_SIZE,
-    persistRecording,
     deleteRecording as removeRecordingFile,
     moveRecordingToTrash,
     restoreRecordingFromTrash,
