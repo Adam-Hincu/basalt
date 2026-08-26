@@ -32,6 +32,23 @@ export function readJson<T>(location: JsonLocation, fallback: T): T {
   }
 }
 
+/** Async JSON read. Returns `fallback` when missing or invalid. */
+export async function readJsonAsync<T>(
+  location: JsonLocation,
+  fallback: T,
+): Promise<T> {
+  const file = resolveJsonFile(location);
+  if (!file.exists) {
+    return fallback;
+  }
+
+  try {
+    return (await file.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Writes a JSON value, creating the file when needed. */
 export function writeJson(location: JsonLocation, value: unknown): void {
   const file = resolveJsonFile(location);

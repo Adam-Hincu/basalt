@@ -267,7 +267,7 @@ function RecordingLiveActivityLayout(
   // Important:
   //
   // Do NOT give this minimumScaleFactor or truncationMode.
-  // We specifically want "basalt Recording" to stay readable and complete.
+  // We specifically want "Basalt Recording" to stay readable and complete.
   //
   // fixedSize(horizontal: true) tells SwiftUI to preserve the intrinsic width
   // of this short title rather than immediately compressing it.
@@ -288,7 +288,7 @@ function RecordingLiveActivityLayout(
         // Protect the title when competing with trailing controls.
         layoutPriority(2),
 
-        // Do not collapse "basalt Recording" into a tiny/ellipsized label.
+        // Do not collapse "Basalt Recording" into a tiny/ellipsized label.
         fixedSize({
           horizontal: true,
           vertical: false,

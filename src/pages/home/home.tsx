@@ -63,7 +63,6 @@ export function Home() {
             <TrashSheet
               isPresented={trashPresented}
               onIsPresentedChange={setTrashPresented}
-              onOpenNote={openNote}
             />
           </ZStack>
         </Host>

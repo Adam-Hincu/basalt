@@ -1,39 +1,69 @@
-import { File } from "expo-file-system";
-
 import type { StoredFile } from "../files";
 import {
-    deleteFile,
-    fileIdFromName,
     findFile,
     hasMinimumFreeDiskSpace,
     listFiles,
     MIN_FREE_DISK_BYTES,
     moveFile,
-    readJson,
-    resolveDirectory,
-    writeJson,
 } from "../files";
 import {
+    catalogIds,
+    catalogNoteFromMeta,
+    getCatalogNote,
+    hydrateCatalogNote,
+    hydrateCatalogSummary,
+    listCatalogSummaries,
+    loadCatalog,
+    peekCatalog,
+    peekCatalogNote,
+    removeCatalogNote,
+    upsertCatalogNote,
+} from "./note-catalog";
+import { notifyNoteCatalogChanged } from "./note-catalog-events";
+import {
+    collectBundles,
+    createdAtForBundle,
+    deleteNoteBundle,
+    findNoteFile,
+    linkedAudioName,
+    markdownExists,
+    moveNoteBundle,
+    noteFileTaken,
+    playableAudioUri,
+    readMarkdown,
+    readMarkdownAsync,
+    readMeta,
+    readMetaAsync,
+    resolveNoteLocation,
+    resolveNoteMetaLocation,
+    writeMarkdown,
+    writeMeta,
+} from "./note-files";
+import {
     compareNoteSummaries,
-    createNoteRecord,
-    parseNoteRecord,
+    createNoteMeta,
+    parseNoteMeta,
     toNoteRecord,
     toNoteSummary,
+    type NoteMeta,
     type NoteRecord,
     type NoteSummary,
 } from "./note-meta";
+import {
+    AUDIO_EXTENSION,
+    audioFileName,
+    CATALOG_DIRS,
+    META_EXTENSION,
+    formatRecordingId,
+    formatRecordingLabel,
+    nextRecordingStem,
+    RECORDINGS_DIR,
+    recordingNumberFromName,
+    TRASH_DIR,
+    type NoteDirectory,
+} from "./note-paths";
 import { shouldAutoTrash, shouldPermanentlyDelete } from "./retention";
 import type { SavedRecording } from "./types";
-
-const RECORDINGS_DIR = "recordings";
-const TRASH_DIR = "trash";
-const CATALOG_DIRS = [RECORDINGS_DIR, TRASH_DIR] as const;
-const LEGACY_INDEX_NAME = "index.json";
-const AUDIO_EXTENSION = ".m4a";
-const META_EXTENSION = ".json";
-const AUTO_RECORDING_PREFIX = "recording";
-const AUTO_RECORDING_PAD = 3;
-const AUTO_RECORDING_PATTERN = /^recording-(\d+)$/i;
 
 /** Minimum free disk space required before starting a recording. */
 export const MIN_RECORDING_FREE_DISK_BYTES = MIN_FREE_DISK_BYTES;
@@ -41,135 +71,20 @@ export const MIN_RECORDING_FREE_DISK_BYTES = MIN_FREE_DISK_BYTES;
 /** Maximum microphone recording length (75 minutes). */
 export const MAX_RECORDING_DURATION_MILLIS = 75 * 60 * 1000;
 
-type RecordingIndexEntry = {
-  name: string;
-  durationMillis: number;
-  createdAt: number;
+/** Newest notes parsed first so home can paint before the full catalog is read. */
+export const NOTES_LIST_PAGE_SIZE = 20;
+
+const OPEN_TOUCH_DEBOUNCE_MS = 5000;
+const AUDIO_EXTENSIONS = [AUDIO_EXTENSION] as const;
+
+export type NoteRetentionResult = {
+  trashedIds: string[];
+  deletedIds: string[];
 };
 
-type RecordingIndex = Record<string, RecordingIndexEntry>;
-
-type NotePair = {
-  id: string;
-  audio: StoredFile | null;
-  meta: StoredFile | null;
-};
-
-type NoteLocation = {
-  pair: NotePair;
-  path: string;
-};
-
-function audioFileName(id: string): string {
-  return `${id}${AUDIO_EXTENSION}`;
-}
-
-function metaFileName(id: string): string {
-  return `${id}${META_EXTENSION}`;
-}
-
-function stemFromFile(file: StoredFile): string {
-  return fileIdFromName(file.name, file.extension);
-}
-
-function recordingNumberFromName(name: string): number | null {
-  const match = AUTO_RECORDING_PATTERN.exec(name.trim());
-  if (!match) {
-    return null;
-  }
-  return Number(match[1]);
-}
-
-function formatRecordingId(index: number): string {
-  return `${AUTO_RECORDING_PREFIX}-${String(index).padStart(AUTO_RECORDING_PAD, "0")}`;
-}
-
-function formatRecordingLabel(id: string): string {
-  const number = recordingNumberFromName(id);
-  if (number == null) {
-    return id;
-  }
-  return `Recording-${String(number).padStart(AUTO_RECORDING_PAD, "0")}`;
-}
-
-function nextRecordingStem(existingIds: readonly string[]): string {
-  let max = 0;
-  for (const id of existingIds) {
-    const number = recordingNumberFromName(id);
-    if (number != null) {
-      max = Math.max(max, number);
-    }
-  }
-  return formatRecordingId(max + 1);
-}
-
-function findRecordingFile(
-  id: string,
-  extension: string,
-  path: string,
-): StoredFile | null {
-  return findFile({
-    path,
-    name: `${id}${extension}`,
-  });
-}
-
-function recordingTaken(id: string): boolean {
-  return CATALOG_DIRS.some(
-    (path) =>
-      findRecordingFile(id, AUDIO_EXTENSION, path) != null ||
-      findRecordingFile(id, META_EXTENSION, path) != null,
-  );
-}
-
-function collectPairs(path: string): NotePair[] {
-  const pairs = new Map<string, NotePair>();
-
-  const take = (id: string): NotePair => {
-    let pair = pairs.get(id);
-    if (!pair) {
-      pair = { id, audio: null, meta: null };
-      pairs.set(id, pair);
-    }
-    return pair;
-  };
-
-  for (const file of listFiles({ path })) {
-    if (file.name === LEGACY_INDEX_NAME) {
-      continue;
-    }
-
-    const id = stemFromFile(file);
-    if (!id) {
-      continue;
-    }
-
-    if (file.extension === AUDIO_EXTENSION) {
-      take(id).audio = file;
-      continue;
-    }
-
-    if (file.extension === META_EXTENSION) {
-      take(id).meta = file;
-    }
-  }
-
-  return [...pairs.values()];
-}
-
-function allocateRecordingId(extraIds: readonly string[] = []): string {
-  const existing = [
-    ...CATALOG_DIRS.flatMap((path) => collectPairs(path).map((pair) => pair.id)),
-    ...extraIds,
-  ];
-  const taken = new Set(existing.map((id) => id.trim().toLowerCase()));
-  let id = nextRecordingStem(existing);
-  while (taken.has(id.toLowerCase()) || recordingTaken(id)) {
-    const number = recordingNumberFromName(id) ?? 0;
-    id = formatRecordingId(number + 1);
-  }
-  return id;
-}
+let libraryReadyPromise: Promise<void> | null = null;
+let retentionInFlight: Promise<NoteRetentionResult> | null = null;
+let startupRetention: Promise<void> | null = null;
 
 function requireRecordingId(id: string): string {
   const trimmed = id.trim();
@@ -187,31 +102,17 @@ function requireDisplayName(name: string): string {
   return trimmed;
 }
 
-function writeNoteFile(record: NoteRecord, path: string): void {
-  writeJson({ path, name: metaFileName(record.id) }, record);
-  summaryCache.delete(record.id);
-}
+function audioFileNameFromParsed(parsed: unknown, id: string): string | null {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return audioFileName(id);
+  }
 
-function storedNote(
-  record: NoteRecord,
-  id: string,
-  audioFile: string | null,
-  extra?: Partial<NoteRecord>,
-): NoteRecord {
-  return {
-    ...record,
-    ...extra,
-    id,
-    audio: audioFile,
-  };
-}
+  const audio = (parsed as Record<string, unknown>).audio;
+  if (audio === null) {
+    return null;
+  }
 
-function createdAtForPair(pair: NotePair, fallback: number): number {
-  return pair.audio?.createdAt ?? pair.meta?.createdAt ?? fallback;
-}
-
-function linkedAudioName(pair: NotePair): string | null {
-  return pair.audio ? audioFileName(pair.id) : null;
+  return audioFileName(id);
 }
 
 function toSavedRecording(summary: NoteSummary): SavedRecording {
@@ -225,142 +126,51 @@ function toSavedRecording(summary: NoteSummary): SavedRecording {
   };
 }
 
-function hydrateSummary(
-  pair: NotePair,
-  record: NoteRecord,
-  createdAt: number,
-): NoteSummary {
-  return toNoteSummary(record, {
-    audioUri: pair.audio?.uri ?? null,
-    createdAt,
-    sizeBytes: pair.audio?.sizeBytes ?? 0,
-  });
+function catalogLink(
+  path: NoteDirectory,
+  id: string,
+  fallback: { createdAt: number; sizeBytes: number },
+): { createdAt: number; sizeBytes: number } {
+  const existing = getCatalogNote(path, id);
+  return {
+    createdAt: existing?.createdAt ?? fallback.createdAt,
+    sizeBytes: fallback.sizeBytes || existing?.sizeBytes || 0,
+  };
 }
 
-type SummaryCacheEntry = {
-  stamp: number;
-  summary: NoteSummary;
-};
-
-const summaryCache = new Map<string, SummaryCacheEntry>();
-let catalogMigratePromise: Promise<void> | null = null;
-
-/** Newest notes parsed first so home can paint before the full catalog is read. */
-export const NOTES_LIST_PAGE_SIZE = 20;
-
-function pairStamp(pair: NotePair): number {
-  return Math.max(
-    pair.meta?.modifiedAt ?? 0,
-    pair.audio?.modifiedAt ?? 0,
-    pair.audio?.sizeBytes ?? 0,
-  );
+function persistMeta(
+  path: NoteDirectory,
+  meta: NoteMeta,
+  linked: { createdAt: number; sizeBytes: number },
+): void {
+  writeMeta(path, meta);
+  upsertCatalogNote(path, catalogNoteFromMeta(meta, linked));
 }
 
-async function ensureCatalogMigrated(): Promise<void> {
-  if (!catalogMigratePromise) {
-    catalogMigratePromise = (async () => {
-      try {
-        await migrateOrphans();
-        migrateLegacyIndex();
-      } catch (error) {
-        catalogMigratePromise = null;
-        throw error;
-      }
-    })();
+function allocateRecordingId(extraIds: readonly string[] = []): string {
+  const existing = [
+    ...CATALOG_DIRS.flatMap((path) => [
+      ...catalogIds(path),
+      ...collectBundles(path).map((bundle) => bundle.id),
+    ]),
+    ...extraIds,
+  ];
+  const taken = new Set(existing.map((id) => id.trim().toLowerCase()));
+  let id = nextRecordingStem(existing);
+  while (taken.has(id.toLowerCase()) || noteFileTaken(id)) {
+    const number = recordingNumberFromName(id) ?? 0;
+    id = formatRecordingId(number + 1);
   }
-
-  return catalogMigratePromise;
-}
-
-function sortedPairs(path: string): NotePair[] {
-  const pairs = collectPairs(path);
-  pairs.sort(
-    (left, right) => createdAtForPair(right, 0) - createdAtForPair(left, 0),
-  );
-  return pairs;
-}
-
-/** List path: cache hits skip `File.json()`, and sidecars are never rewritten. */
-async function readPairSummary(pair: NotePair): Promise<NoteSummary | null> {
-  const stamp = pairStamp(pair);
-  const cached = summaryCache.get(pair.id);
-  if (cached && cached.stamp === stamp) {
-    return cached.summary;
-  }
-
-  try {
-    let parsed: unknown = null;
-    if (pair.meta) {
-      try {
-        parsed = await new File(pair.meta.uri).json();
-      } catch {
-        parsed = null;
-      }
-    }
-
-    const createdAt = createdAtForPair(pair, Date.now());
-    const { record } = parseNoteRecord(parsed, {
-      id: pair.id,
-      audioFileName: linkedAudioName(pair),
-      recordingFileName: formatRecordingLabel(pair.id),
-      createdAt,
-    });
-    const summary = hydrateSummary(pair, record, createdAt);
-    summaryCache.set(pair.id, { stamp, summary });
-    return summary;
-  } catch (error) {
-    console.warn("[recordings] Failed to read note", pair.id, error);
-    return null;
-  }
-}
-
-async function summariesForPairs(
-  pairs: readonly NotePair[],
-): Promise<NoteSummary[]> {
-  return (
-    await Promise.all(pairs.map(readPairSummary))
-  ).filter((note): note is NoteSummary => note != null);
-}
-
-function migrateLegacyIndex(): void {
-  const indexFile = findFile({
-    path: RECORDINGS_DIR,
-    name: LEGACY_INDEX_NAME,
-  });
-  if (indexFile == null) {
-    return;
-  }
-
-  const index = readJson<RecordingIndex>(
-    { path: RECORDINGS_DIR, name: LEGACY_INDEX_NAME },
-    {},
-  );
-
-  for (const [id, entry] of Object.entries(index)) {
-    if (!id.trim() || findRecordingFile(id, META_EXTENSION, RECORDINGS_DIR) != null) {
-      continue;
-    }
-
-    const audio = findRecordingFile(id, AUDIO_EXTENSION, RECORDINGS_DIR);
-    writeNoteFile(
-      createNoteRecord({
-        id,
-        createdAt: entry.createdAt,
-        recordingFileName: entry.name?.trim() || formatRecordingLabel(id),
-        audioFileName: audio ? audioFileName(id) : null,
-        durationMillis: entry.durationMillis,
-      }),
-      RECORDINGS_DIR,
-    );
-  }
-
-  deleteFile(indexFile.uri);
+  return id;
 }
 
 async function migrateOrphans(): Promise<void> {
-  const claimed = collectPairs(RECORDINGS_DIR).map((pair) => pair.id);
+  const claimed = [
+    ...collectBundles(RECORDINGS_DIR).map((bundle) => bundle.id),
+    ...collectBundles(TRASH_DIR).map((bundle) => bundle.id),
+  ];
 
-  for (const orphan of listFiles({ extensions: [AUDIO_EXTENSION] })) {
+  for (const orphan of listFiles({ extensions: AUDIO_EXTENSIONS })) {
     try {
       const id = allocateRecordingId(claimed);
       const moved = await moveFile(orphan.uri, {
@@ -368,14 +178,16 @@ async function migrateOrphans(): Promise<void> {
         name: audioFileName(id),
       });
       claimed.push(id);
-      writeNoteFile(
-        createNoteRecord({
+      const createdAt = moved.createdAt ?? Date.now();
+      persistMeta(
+        RECORDINGS_DIR,
+        createNoteMeta({
           id,
-          createdAt: moved.createdAt ?? Date.now(),
+          createdAt,
           recordingFileName: formatRecordingLabel(id),
           audioFileName: audioFileName(id),
         }),
-        RECORDINGS_DIR,
+        { createdAt, sizeBytes: moved.sizeBytes },
       );
     } catch (error) {
       console.warn("[recordings] Failed to migrate orphan take", orphan.uri, error);
@@ -383,68 +195,76 @@ async function migrateOrphans(): Promise<void> {
   }
 }
 
-export function hasEnoughRecordingDiskSpace(): boolean {
-  return hasMinimumFreeDiskSpace();
-}
-
-export type NoteRetentionResult = {
-  trashedIds: string[];
-  deletedIds: string[];
-};
-
-const OPEN_TOUCH_DEBOUNCE_MS = 5000;
-
-let retentionInFlight: Promise<NoteRetentionResult> | null = null;
-let startupRetention: Promise<void> | null = null;
-
-type PairRecord = {
-  pair: NotePair;
-  record: NoteRecord;
-  createdAt: number;
-};
-
-async function readPairRecord(
-  pair: NotePair,
-  path: string,
-): Promise<PairRecord | null> {
-  try {
-    let parsed: unknown = null;
-    if (pair.meta) {
+async function ensureLibraryReady(): Promise<void> {
+  if (!libraryReadyPromise) {
+    libraryReadyPromise = (async () => {
       try {
-        parsed = await new File(pair.meta.uri).json();
-      } catch {
-        parsed = null;
+        await migrateOrphans();
+      } catch (error) {
+        libraryReadyPromise = null;
+        throw error;
       }
-    }
-
-    const createdAt = createdAtForPair(pair, Date.now());
-    const { record, repaired } = parseNoteRecord(parsed, {
-      id: pair.id,
-      audioFileName: linkedAudioName(pair),
-      recordingFileName: formatRecordingLabel(pair.id),
-      createdAt,
-    });
-    const stamped = stampTrashTime(record, path, pair, createdAt);
-    if (repaired || stamped.repaired) {
-      writeNoteFile(
-        storedNote(stamped.record, pair.id, linkedAudioName(pair)),
-        path,
-      );
-    }
-    return { pair, record: stamped.record, createdAt };
-  } catch (error) {
-    console.warn("[recordings] Failed to read note for retention", pair.id, error);
-    return null;
+    })();
   }
+
+  return libraryReadyPromise;
 }
 
-function resolvedTrashedAt(entry: PairRecord): number {
-  return (
-    entry.record.trashedAt ??
-    entry.pair.meta?.modifiedAt ??
-    entry.pair.audio?.modifiedAt ??
-    entry.createdAt
-  );
+function scheduleRetention(): void {
+  if (startupRetention) {
+    return;
+  }
+
+  startupRetention = enforceNoteRetention()
+    .then((result) => {
+      if (result.trashedIds.length > 0 || result.deletedIds.length > 0) {
+        notifyNoteCatalogChanged();
+      }
+    })
+    .catch((error) => {
+      console.warn("[recordings] Startup retention failed", error);
+      startupRetention = null;
+    });
+}
+
+/** Same fallback as before: sidecar stamp, then file mtime, then createdAt. */
+function resolvedTrashedAt(entry: {
+  id: string;
+  trashedAt: number | null;
+  createdAt: number;
+}): number {
+  if (entry.trashedAt != null) {
+    return entry.trashedAt;
+  }
+
+  const meta = findNoteFile(entry.id, META_EXTENSION, TRASH_DIR);
+  const audio = findNoteFile(entry.id, AUDIO_EXTENSION, TRASH_DIR);
+  return meta?.modifiedAt ?? audio?.modifiedAt ?? entry.createdAt;
+}
+
+function parseStoredMeta(
+  parsed: unknown,
+  location: { id: string; path: NoteDirectory },
+): NoteMeta {
+  const { meta } = parseNoteMeta(parsed, {
+    id: location.id,
+    audioFileName: audioFileNameFromParsed(parsed, location.id),
+    recordingFileName: formatRecordingLabel(location.id),
+    createdAt: Date.now(),
+    hasMarkdownFile: markdownExists(location.path, location.id),
+  });
+  return meta;
+}
+
+function presentedNote(
+  meta: NoteMeta,
+  path: NoteDirectory,
+  markdown: string | null,
+): NoteRecord {
+  return toNoteRecord(meta, {
+    audioUri: playableAudioUri(meta.audio, path),
+    markdown,
+  });
 }
 
 async function cancelGenerationsForNotes(
@@ -471,21 +291,13 @@ async function sweepNoteRetention(now: number): Promise<NoteRetentionResult> {
   const trashedIds: string[] = [];
   const deletedIds: string[] = [];
 
-  const libraryEntries = (
-    await Promise.all(
-      collectPairs(RECORDINGS_DIR).map((pair) =>
-        readPairRecord(pair, RECORDINGS_DIR),
-      ),
-    )
-  ).filter((entry): entry is PairRecord => entry != null);
-
-  for (const entry of libraryEntries) {
+  for (const entry of loadCatalog(RECORDINGS_DIR)) {
     if (
       !shouldAutoTrash({
-        pinned: entry.record.pinned,
-        markdown: entry.record.markdown,
-        hasAudio: entry.pair.audio != null,
-        lastOpenedAt: entry.record.lastOpenedAt,
+        pinned: entry.pinned,
+        hasMarkdown: entry.hasMarkdown || markdownExists(RECORDINGS_DIR, entry.id),
+        hasAudio: entry.audio != null,
+        lastOpenedAt: entry.lastOpenedAt,
         createdAt: entry.createdAt,
         now,
       })
@@ -494,32 +306,26 @@ async function sweepNoteRetention(now: number): Promise<NoteRetentionResult> {
     }
 
     try {
-      await moveRecordingToTrash(entry.pair.id);
-      trashedIds.push(entry.pair.id);
+      await moveRecordingToTrash(entry.id);
+      trashedIds.push(entry.id);
     } catch (error) {
-      console.warn("[recordings] Failed to auto-trash note", entry.pair.id, error);
+      console.warn("[recordings] Failed to auto-trash note", entry.id, error);
     }
   }
 
-  const trashEntries = (
-    await Promise.all(
-      collectPairs(TRASH_DIR).map((pair) => readPairRecord(pair, TRASH_DIR)),
-    )
-  ).filter((entry): entry is PairRecord => entry != null);
-
-  for (const entry of trashEntries) {
+  for (const entry of loadCatalog(TRASH_DIR)) {
     const trashedAt = resolvedTrashedAt(entry);
     if (!shouldPermanentlyDelete({ trashedAt, now })) {
       continue;
     }
 
     try {
-      deleteRecording(entry.pair.id);
-      deletedIds.push(entry.pair.id);
+      deleteRecording(entry.id);
+      deletedIds.push(entry.id);
     } catch (error) {
       console.warn(
         "[recordings] Failed to permanently delete note",
-        entry.pair.id,
+        entry.id,
         error,
       );
     }
@@ -529,80 +335,36 @@ async function sweepNoteRetention(now: number): Promise<NoteRetentionResult> {
   return { trashedIds, deletedIds };
 }
 
-/** Moves expired library notes to trash and permanently deletes expired trash. */
-export async function enforceNoteRetention(
-  now = Date.now(),
-): Promise<NoteRetentionResult> {
-  if (retentionInFlight) {
-    return retentionInFlight;
-  }
-
-  const run = (async () => {
-    await ensureCatalogMigrated();
-    return sweepNoteRetention(now);
-  })();
-
-  retentionInFlight = run;
-  try {
-    return await run;
-  } finally {
-    if (retentionInFlight === run) {
-      retentionInFlight = null;
-    }
-  }
-}
-
-async function ensureStartupRetention(): Promise<void> {
-  if (!startupRetention) {
-    startupRetention = enforceNoteRetention()
-      .then(() => undefined)
-      .catch((error) => {
-        console.warn("[recordings] Startup retention failed", error);
-        startupRetention = null;
-      });
-  }
-  await startupRetention;
-}
-
-async function listNotesIn(path: string): Promise<NoteSummary[]> {
-  await ensureCatalogMigrated();
-  await ensureStartupRetention();
-  const pairs = sortedPairs(path);
-  const notes = await summariesForPairs(pairs);
+async function listNotesIn(path: NoteDirectory): Promise<NoteSummary[]> {
+  await ensureLibraryReady();
+  scheduleRetention();
+  const notes = listCatalogSummaries(path);
   notes.sort(compareNoteSummaries);
   return notes;
 }
 
 async function listNotesPageIn(
-  path: string,
+  path: NoteDirectory,
   limit: number,
 ): Promise<{
   notes: NoteSummary[];
   total: number;
 }> {
-  await ensureCatalogMigrated();
-  await ensureStartupRetention();
-  const pairs = sortedPairs(path);
-  const notes = await summariesForPairs(pairs.slice(0, Math.max(0, limit)));
-  notes.sort(compareNoteSummaries);
-  return { notes, total: pairs.length };
+  const notes = await listNotesIn(path);
+  return {
+    notes: notes.slice(0, Math.max(0, limit)),
+    total: notes.length,
+  };
 }
 
-/**
- * Lists saved notes, newest first.
- *
- * Enumerates `recordings/` once (Expo `Directory.list()`), then reads only
- * the JSON sidecars with `File.json()`. Audio bytes are never loaded.
- * Unchanged sidecars reuse an in-memory summary so home refresh does not
- * re-parse markdown. Migrations run once per session.
- */
+/** Lists saved notes, newest first. Reads `catalog.json` — never `{id}.md`. */
 export async function listNotes(): Promise<NoteSummary[]> {
   return listNotesIn(RECORDINGS_DIR);
 }
 
 /**
- * Newest `limit` notes only, so the home list can paint before every sidecar
- * is parsed. `total` is the on-disk count.
+ * Newest `limit` notes only. With a catalog this is an in-memory slice
+ * after one JSON read.
  */
 export async function listNotesPage(limit: number): Promise<{
   notes: NoteSummary[];
@@ -630,71 +392,7 @@ export async function listRecordings(): Promise<SavedRecording[]> {
   return notes.map(toSavedRecording);
 }
 
-function resolveNoteLocation(id: string | undefined): NoteLocation | undefined {
-  if (!id?.trim()) {
-    return undefined;
-  }
-
-  const recordingId = requireRecordingId(id);
-  for (const path of CATALOG_DIRS) {
-    const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, path);
-    const meta = findRecordingFile(recordingId, META_EXTENSION, path);
-    if (audio == null && meta == null) {
-      continue;
-    }
-
-    return { pair: { id: recordingId, audio, meta }, path };
-  }
-
-  return undefined;
-}
-
-function materializeNote(
-  parsed: unknown,
-  location: NoteLocation,
-  writeRepairs: boolean,
-): NoteRecord {
-  const { pair, path } = location;
-  const createdAt = createdAtForPair(pair, Date.now());
-  const { record, repaired } = parseNoteRecord(parsed, {
-    id: pair.id,
-    audioFileName: linkedAudioName(pair),
-    recordingFileName: formatRecordingLabel(pair.id),
-    createdAt,
-  });
-  const stamped = stampTrashTime(record, path, pair, createdAt);
-  const needsWrite = repaired || stamped.repaired || !pair.meta;
-  if (writeRepairs && needsWrite) {
-    writeNoteFile(stamped.record, path);
-  }
-  summaryCache.set(pair.id, {
-    stamp: pairStamp(pair),
-    summary: hydrateSummary(pair, stamped.record, createdAt),
-  });
-  return toNoteRecord(stamped.record, pair.audio?.uri ?? null);
-}
-
-function stampTrashTime(
-  record: NoteRecord,
-  path: string,
-  pair: NotePair,
-  createdAt: number,
-): { record: NoteRecord; repaired: boolean } {
-  if (path !== TRASH_DIR || record.trashedAt != null) {
-    return { record, repaired: false };
-  }
-
-  return {
-    record: {
-      ...record,
-      trashedAt:
-        pair.meta?.modifiedAt ?? pair.audio?.modifiedAt ?? createdAt,
-    },
-    repaired: true,
-  };
-}
-
-/** In-memory list row, if this sidecar was already parsed for the home catalog. */
+/** In-memory list row, if this catalog has already been loaded. */
 export function getCachedNoteSummary(
   id: string | undefined,
 ): NoteSummary | undefined {
@@ -702,81 +400,108 @@ export function getCachedNoteSummary(
     return undefined;
   }
 
-  return summaryCache.get(id.trim())?.summary;
-}
-
-/**
- * Opens one note by id. Looks up `{id}.json` / `{id}.m4a` directly instead
- * of scanning the library — library first, then trash.
- */
-export function loadNote(id: string | undefined): NoteRecord | undefined {
-  const location = resolveNoteLocation(id);
-  if (!location) {
+  const hit = peekCatalogNote(id.trim());
+  if (!hit) {
     return undefined;
   }
 
-  let parsed: unknown = null;
-  if (location.pair.meta) {
-    parsed = readJson<unknown>(
-      { path: location.path, name: metaFileName(location.pair.id) },
-      null,
-    );
-  }
-
-  return materializeNote(parsed, location, true);
+  return hydrateCatalogSummary(hit.note, hit.path);
 }
 
-function recordingFileUri(
-  id: string,
-  extension: string,
-  path: string,
-): string | null {
-  const file = new File(resolveDirectory(path), `${id}${extension}`);
-  return file.exists ? file.uri : null;
-}
-
-/**
- * Same lookup as `loadNote`, but reads the sidecar with `File.json()`.
- * Call only after the note screen has appeared — the JSON includes markdown.
- */
-export async function loadNoteAsync(
-  id: string | undefined,
-): Promise<NoteRecord | undefined> {
+/** In-memory note chrome (no markdown body), if the catalog is warm. */
+export function peekNote(id: string | undefined): NoteRecord | undefined {
   if (!id?.trim()) {
     return undefined;
   }
 
-  const recordingId = requireRecordingId(id);
-  let metaUri: string | null = null;
-  let audioUri: string | null = null;
-  for (const path of CATALOG_DIRS) {
-    metaUri = recordingFileUri(recordingId, META_EXTENSION, path);
-    audioUri = recordingFileUri(recordingId, AUDIO_EXTENSION, path);
-    if (metaUri != null || audioUri != null) {
-      break;
-    }
-  }
-  if (metaUri == null && audioUri == null) {
+  const hit = peekCatalogNote(id.trim());
+  if (!hit) {
     return undefined;
   }
 
-  let parsed: unknown = null;
-  if (metaUri) {
-    try {
-      parsed = await new File(metaUri).json();
-    } catch {
-      parsed = null;
-    }
+  return hydrateCatalogNote(hit.note, hit.path, null);
+}
+
+/**
+ * Opens note meta by id from `{id}.json` only — does not read `{id}.md`
+ * or touch the `.m4a`.
+ */
+export function loadNoteMeta(id: string | undefined): NoteRecord | undefined {
+  const location = resolveNoteMetaLocation(id);
+  if (!location) {
+    return undefined;
   }
 
-  const { record } = parseNoteRecord(parsed, {
-    id: recordingId,
-    audioFileName: audioUri ? audioFileName(recordingId) : null,
-    recordingFileName: formatRecordingLabel(recordingId),
-    createdAt: Date.now(),
-  });
+  const parsed = readMeta(location.path, location.id);
+  const meta = parseStoredMeta(parsed, location);
+  return presentedNote(meta, location.path, null);
+}
 
-  return toNoteRecord(record, audioUri);
+/**
+ * Opens one note by id, including the markdown body when `{id}.md` exists.
+ */
+export function loadNote(id: string | undefined): NoteRecord | undefined {
+  const location = resolveNoteMetaLocation(id);
+  if (!location) {
+    return undefined;
+  }
+
+  const parsed = readMeta(location.path, location.id);
+  const meta = parseStoredMeta(parsed, location);
+  const markdown = meta.hasMarkdown
+    ? readMarkdown(location.path, location.id)
+    : null;
+  return presentedNote(
+    { ...meta, hasMarkdown: Boolean(markdown?.trim()) },
+    location.path,
+    markdown,
+  );
+}
+
+/** Async meta read for the note screen chrome. Does not load `{id}.md`. */
+export async function loadNoteShellAsync(
+  id: string | undefined,
+): Promise<NoteRecord | undefined> {
+  const location = resolveNoteMetaLocation(id);
+  if (!location) {
+    return undefined;
+  }
+
+  const parsed = await readMetaAsync(location.path, location.id);
+  const meta = parseStoredMeta(parsed, location);
+  return presentedNote(meta, location.path, null);
+}
+
+/** Async `{id}.md` read. Returns `null` when the body is missing. */
+export async function loadNoteMarkdownAsync(
+  id: string | undefined,
+): Promise<string | null> {
+  const location = resolveNoteMetaLocation(id);
+  if (!location) {
+    return null;
+  }
+
+  return readMarkdownAsync(location.path, location.id);
+}
+
+/**
+ * Opens one note by id from `{id}.json` plus `{id}.md` when present.
+ * The `.m4a` is not opened, stated, or loaded.
+ */
+export async function loadNoteAsync(
+  id: string | undefined,
+): Promise<NoteRecord | undefined> {
+  const shell = await loadNoteShellAsync(id);
+  if (!shell?.hasMarkdown) {
+    return shell;
+  }
+
+  const markdown = await loadNoteMarkdownAsync(id);
+  return {
+    ...shell,
+    markdown,
+    hasMarkdown: Boolean(markdown?.trim()),
+  };
 }
 
 /** Resolves a playable audio file from the library or trash. */
@@ -796,6 +521,10 @@ export function findNoteAudioFile(name: string): StoredFile | null {
   return null;
 }
 
+export function hasEnoughRecordingDiskSpace(): boolean {
+  return hasMinimumFreeDiskSpace();
+}
+
 /** Persists a finished take into the recordings library and returns its catalog entry. */
 export async function persistRecording(input: {
   sourceUri: string;
@@ -813,7 +542,7 @@ export async function persistRecording(input: {
     name: audioFileName(id),
   });
   const createdAt = input.createdAt ?? file.createdAt ?? Date.now();
-  const record = createNoteRecord({
+  const meta = createNoteMeta({
     id,
     createdAt,
     recordingFileName: input.name?.trim()
@@ -822,10 +551,13 @@ export async function persistRecording(input: {
     audioFileName: audioFileName(id),
     durationMillis: input.durationMillis,
   });
-  writeNoteFile(record, RECORDINGS_DIR);
+  persistMeta(RECORDINGS_DIR, meta, {
+    createdAt,
+    sizeBytes: file.sizeBytes,
+  });
 
   return toSavedRecording(
-    toNoteSummary(record, {
+    toNoteSummary(meta, {
       audioUri: file.uri,
       createdAt,
       sizeBytes: file.sizeBytes,
@@ -839,52 +571,80 @@ export function updateNote(
   patch: Partial<Pick<NoteRecord, "title" | "markdown" | "emoji" | "pinned">>,
 ): NoteRecord {
   const location = resolveNoteLocation(id);
-  const current = location ? loadNote(id) : undefined;
-  if (!location || !current) {
+  if (!location) {
     throw new Error("Note is missing");
   }
 
-  const recordingId = location.pair.id;
-  const audio = findRecordingFile(
-    recordingId,
-    AUDIO_EXTENSION,
+  const current = loadNoteMeta(id);
+  if (!current) {
+    throw new Error("Note is missing");
+  }
+
+  const recordingId = location.bundle.id;
+  const audioName = linkedAudioName(location.bundle);
+  let hasMarkdown = current.hasMarkdown;
+  let markdown = patch.markdown;
+
+  if (patch.markdown !== undefined) {
+    hasMarkdown = writeMarkdown(location.path, recordingId, patch.markdown);
+    markdown = hasMarkdown ? patch.markdown : null;
+  }
+
+  const meta: NoteMeta = {
+    id: recordingId,
+    emoji: patch.emoji ?? current.emoji,
+    title: patch.title !== undefined ? patch.title : current.title,
+    date: current.date,
+    "recording-file-name": current["recording-file-name"],
+    audio: audioName,
+    durationMillis: current.durationMillis,
+    pinned: patch.pinned !== undefined ? patch.pinned : current.pinned,
+    lastOpenedAt: current.lastOpenedAt,
+    trashedAt: current.trashedAt,
+    hasMarkdown,
+  };
+
+  persistMeta(
     location.path,
+    meta,
+    catalogLink(location.path, recordingId, {
+      createdAt: createdAtForBundle(location.bundle, Date.now()),
+      sizeBytes: location.bundle.audio?.sizeBytes ?? 0,
+    }),
   );
-  const onDisk = storedNote(
-    current,
-    recordingId,
-    audio ? audioFileName(recordingId) : null,
-    patch,
-  );
-  writeNoteFile(onDisk, location.path);
-  return toNoteRecord(onDisk, audio?.uri ?? null);
+
+  return presentedNote(meta, location.path, markdown ?? null);
 }
 
 /** Marks a note as opened. Does not reset the trash countdown. */
 export function touchNoteOpened(id: string): void {
-  const location = resolveNoteLocation(id);
-  const current = location ? loadNote(id) : undefined;
-  if (!location || !current) {
+  const location = resolveNoteMetaLocation(id);
+  if (!location) {
     return;
   }
 
+  const parsed = readMeta(location.path, location.id);
+  if (!parsed) {
+    return;
+  }
+
+  const meta = parseStoredMeta(parsed, location);
   const now = Date.now();
   if (
-    current.lastOpenedAt != null &&
-    now - current.lastOpenedAt < OPEN_TOUCH_DEBOUNCE_MS
+    meta.lastOpenedAt != null &&
+    now - meta.lastOpenedAt < OPEN_TOUCH_DEBOUNCE_MS
   ) {
     return;
   }
 
   try {
-    writeNoteFile(
-      storedNote(
-        current,
-        location.pair.id,
-        linkedAudioName(location.pair),
-        { lastOpenedAt: now },
-      ),
+    persistMeta(
       location.path,
+      { ...meta, lastOpenedAt: now },
+      catalogLink(location.path, location.id, {
+        createdAt: now,
+        sizeBytes: 0,
+      }),
     );
   } catch (error) {
     console.warn("[recordings] Failed to record note open", id, error);
@@ -899,40 +659,31 @@ export async function moveRecordingToTrash(id: string): Promise<void> {
     throw new Error("Note is missing");
   }
 
-  const current = loadNote(recordingId);
+  const current = loadNoteMeta(recordingId);
+  const trashedAt = Date.now();
+  const link = catalogLink(RECORDINGS_DIR, recordingId, {
+    createdAt: createdAtForBundle(location.bundle, Date.now()),
+    sizeBytes: location.bundle.audio?.sizeBytes ?? 0,
+  });
+
   if (current) {
-    writeNoteFile(
-      storedNote(
-        current,
-        recordingId,
-        linkedAudioName(location.pair),
-        { trashedAt: Date.now() },
-      ),
+    persistMeta(
       RECORDINGS_DIR,
+      { ...current, audio: linkedAudioName(location.bundle), trashedAt },
+      link,
     );
   }
 
-  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, RECORDINGS_DIR);
-  const meta = findRecordingFile(recordingId, META_EXTENSION, RECORDINGS_DIR);
-  if (audio == null && meta == null) {
+  if (location.bundle.audio == null && location.bundle.meta == null) {
     throw new Error("Note is missing");
   }
 
-  if (audio != null) {
-    await moveFile(audio.uri, {
-      path: TRASH_DIR,
-      name: audioFileName(recordingId),
-      overwrite: true,
-    });
+  await moveNoteBundle(recordingId, RECORDINGS_DIR, TRASH_DIR);
+  const entry = peekCatalog(RECORDINGS_DIR)?.find((note) => note.id === recordingId);
+  removeCatalogNote(RECORDINGS_DIR, recordingId);
+  if (entry) {
+    upsertCatalogNote(TRASH_DIR, { ...entry, trashedAt: entry.trashedAt ?? trashedAt });
   }
-  if (meta != null) {
-    await moveFile(meta.uri, {
-      path: TRASH_DIR,
-      name: metaFileName(recordingId),
-      overwrite: true,
-    });
-  }
-  summaryCache.delete(recordingId);
 }
 
 /** Moves a trashed note back into the library without deleting its files. */
@@ -943,59 +694,44 @@ export async function restoreRecordingFromTrash(id: string): Promise<void> {
     throw new Error("Note is missing");
   }
 
-  const current = loadNote(recordingId);
-  if (current) {
-    writeNoteFile(
-      storedNote(
-        current,
-        recordingId,
-        linkedAudioName(location.pair),
-        { trashedAt: null, lastOpenedAt: Date.now() },
-      ),
-      TRASH_DIR,
-    );
+  const current = loadNoteMeta(recordingId);
+  const link = catalogLink(TRASH_DIR, recordingId, {
+    createdAt: createdAtForBundle(location.bundle, Date.now()),
+    sizeBytes: location.bundle.audio?.sizeBytes ?? 0,
+  });
+  const restored = current
+    ? {
+        ...current,
+        audio: linkedAudioName(location.bundle),
+        trashedAt: null,
+        lastOpenedAt: Date.now(),
+      }
+    : null;
+
+  if (restored) {
+    persistMeta(TRASH_DIR, restored, link);
   }
 
-  const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, TRASH_DIR);
-  const meta = findRecordingFile(recordingId, META_EXTENSION, TRASH_DIR);
-  if (audio == null && meta == null) {
+  if (location.bundle.audio == null && location.bundle.meta == null) {
     throw new Error("Note is missing");
   }
 
-  if (audio != null) {
-    await moveFile(audio.uri, {
-      path: RECORDINGS_DIR,
-      name: audioFileName(recordingId),
-      overwrite: true,
-    });
+  await moveNoteBundle(recordingId, TRASH_DIR, RECORDINGS_DIR);
+  const entry = peekCatalog(TRASH_DIR)?.find((note) => note.id === recordingId);
+  removeCatalogNote(TRASH_DIR, recordingId);
+  if (entry) {
+    upsertCatalogNote(RECORDINGS_DIR, entry);
   }
-  if (meta != null) {
-    await moveFile(meta.uri, {
-      path: RECORDINGS_DIR,
-      name: metaFileName(recordingId),
-      overwrite: true,
-    });
-  }
-  summaryCache.delete(recordingId);
 }
 
-/** Permanently deletes a note and its sidecar from the library or trash. */
+/** Permanently deletes a note and its files from the library or trash. */
 export function deleteRecording(id: string): void {
   const recordingId = requireRecordingId(id);
 
   for (const path of CATALOG_DIRS) {
-    const audio = findRecordingFile(recordingId, AUDIO_EXTENSION, path);
-    const meta = findRecordingFile(recordingId, META_EXTENSION, path);
-
-    if (audio != null) {
-      deleteFile(audio.uri);
-    }
-    if (meta != null) {
-      deleteFile(meta.uri);
-    }
+    deleteNoteBundle(recordingId, path);
+    removeCatalogNote(path, recordingId);
   }
-
-  summaryCache.delete(recordingId);
 }
 
 /** Sets a custom display name for a saved recording. */
@@ -1003,29 +739,28 @@ export function renameRecording(id: string, name: string): SavedRecording {
   const recordingId = requireRecordingId(id);
   const trimmed = requireDisplayName(name);
   const location = resolveNoteLocation(recordingId);
-  const current = location ? loadNote(recordingId) : undefined;
+  const current = location ? loadNoteMeta(recordingId) : undefined;
   if (!location || !current) {
     throw new Error("Recording is not in the catalog");
   }
 
-  const audio = findRecordingFile(
-    recordingId,
-    AUDIO_EXTENSION,
-    location.path,
-  );
-  const onDisk = storedNote(
-    current,
-    recordingId,
-    audio ? audioFileName(recordingId) : null,
-    { "recording-file-name": trimmed },
-  );
-  writeNoteFile(onDisk, location.path);
+  const meta: NoteMeta = {
+    ...current,
+    id: recordingId,
+    audio: linkedAudioName(location.bundle),
+    "recording-file-name": trimmed,
+  };
+  const link = catalogLink(location.path, recordingId, {
+    createdAt: createdAtForBundle(location.bundle, Date.now()),
+    sizeBytes: location.bundle.audio?.sizeBytes ?? 0,
+  });
+  persistMeta(location.path, meta, link);
 
   return toSavedRecording(
-    toNoteSummary(onDisk, {
-      audioUri: audio?.uri ?? null,
-      createdAt: audio?.createdAt ?? Date.now(),
-      sizeBytes: audio?.sizeBytes ?? 0,
+    toNoteSummary(meta, {
+      audioUri: location.bundle.audio?.uri ?? playableAudioUri(meta.audio, location.path),
+      createdAt: link.createdAt,
+      sizeBytes: link.sizeBytes,
     }),
   );
 }
@@ -1036,4 +771,27 @@ export function nextRecordingName(
   return formatRecordingLabel(
     nextRecordingStem(recordings.flatMap((recording) => [recording.id, recording.name])),
   );
+}
+
+/** Moves expired library notes to trash and permanently deletes expired trash. */
+export async function enforceNoteRetention(
+  now = Date.now(),
+): Promise<NoteRetentionResult> {
+  if (retentionInFlight) {
+    return retentionInFlight;
+  }
+
+  const run = (async () => {
+    await ensureLibraryReady();
+    return sweepNoteRetention(now);
+  })();
+
+  retentionInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (retentionInFlight === run) {
+      retentionInFlight = null;
+    }
+  }
 }

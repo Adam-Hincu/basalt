@@ -1,4 +1,4 @@
-import { listNotes, loadNote } from "@/api/audio/recordings";
+import { listNotes, loadNoteMeta } from "@/api/audio/recordings";
 
 import { generateWithMedia, resumeGenerationPipeline, startGenerationRuntime } from "./generate-with-media";
 import {
@@ -21,11 +21,11 @@ export type EnqueueNoteGenerationInput = {
 };
 
 function noteNeedsGeneration(noteId: string): boolean {
-  const note = loadNote(noteId);
+  const note = loadNoteMeta(noteId);
   if (!note) {
     return false;
   }
-  return !note.title?.trim() || !note.markdown?.trim();
+  return !note.title?.trim() || !note.hasMarkdown;
 }
 
 function toQueuedInput(input: EnqueueNoteGenerationInput): QueuedNoteGeneration {
@@ -110,20 +110,18 @@ export async function reconcilePendingNoteGenerations(): Promise<void> {
     if (isNoteGenerationPending(summary.id)) {
       continue;
     }
-
-    const note = loadNote(summary.id);
-    if (!note?.audio) {
+    if (!summary.audio) {
       continue;
     }
-    if (note.title?.trim() && note.markdown?.trim()) {
+    if (summary.title?.trim() && summary.hasMarkdown) {
       continue;
     }
 
     enqueueNoteGeneration({
       noteId: summary.id,
-      audioUri: note.audio,
+      audioUri: summary.audio,
       sizeBytes: summary.sizeBytes,
-      displayName: note["recording-file-name"],
+      displayName: summary["recording-file-name"],
     });
   }
 }

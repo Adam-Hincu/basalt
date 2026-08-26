@@ -6,7 +6,7 @@ export {
     formatNoteDate,
     noteTitle,
 } from "./note-meta";
-export type { NoteRecord, NoteSummary } from "./note-meta";
+export type { NoteMeta, NoteRecord, NoteSummary } from "./note-meta";
 export { openAppSettings } from "./permissions";
 export { RecordingProvider, useRecording } from "./recording-context";
 export {
@@ -20,6 +20,10 @@ export {
     listTrashNotesPage,
     loadNote,
     loadNoteAsync,
+    loadNoteMarkdownAsync,
+    loadNoteMeta,
+    loadNoteShellAsync,
+    peekNote,
     getCachedNoteSummary,
     MAX_RECORDING_DURATION_MILLIS,
     MIN_RECORDING_FREE_DISK_BYTES,

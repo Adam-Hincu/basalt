@@ -3,7 +3,7 @@ import type { Note } from "./types";
 
 const AUDIO_EXTENSION = ".m4a";
 
-export { loadNoteAsync } from "@/api/audio";
+export { loadNoteAsync, loadNoteMarkdownAsync, loadNoteShellAsync } from "@/api/audio";
 
 function looksLikeUri(value: string): boolean {
   return (

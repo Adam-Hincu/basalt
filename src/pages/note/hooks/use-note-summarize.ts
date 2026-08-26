@@ -1,8 +1,8 @@
 import { subscribeNoteCatalog } from "@/api/audio/note-catalog-events";
 import { enqueueNoteGeneration } from "@/api/gemini/note-generation";
 import { isNoteGenerationPending } from "@/api/gemini/runtime-state";
-import { useFocusEffect } from "expo-router";
 import { File } from "expo-file-system";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { noteAudioUri } from "../notes";
@@ -54,7 +54,7 @@ export function useNoteSummarize(note: Note) {
   }, [isPending, refresh]);
 
   const summarize = useCallback(() => {
-    if (isPending || note.markdown?.trim()) {
+    if (isPending || note.hasMarkdown || note.markdown?.trim()) {
       return;
     }
 
@@ -75,6 +75,9 @@ export function useNoteSummarize(note: Note) {
   return {
     summarize,
     isPending,
-    canSummarize: audioMetaForNote(note) != null && !note.markdown?.trim(),
+    canSummarize:
+      audioMetaForNote(note) != null &&
+      !note.hasMarkdown &&
+      !note.markdown?.trim(),
   };
 }

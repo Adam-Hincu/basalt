@@ -1,22 +1,22 @@
-import { loadNote, updateNote } from "@/api/audio/recordings";
+import { loadNoteMeta, updateNote } from "@/api/audio/recordings";
 import { notifyNoteCatalogChanged } from "@/api/audio/note-catalog-events";
 
 import type { GenerateWithMediaResult } from "./types";
 
 export type ApplyGenerationOutcome = "applied" | "skipped" | "missing";
 
-/** Writes Gemini title/markdown into the note sidecar when fields are still empty. */
+/** Writes Gemini title/markdown into the note when those fields are still empty. */
 export function applyGenerationResultToNote(
   noteId: string,
   result: GenerateWithMediaResult,
 ): ApplyGenerationOutcome {
-  const note = loadNote(noteId);
+  const note = loadNoteMeta(noteId);
   if (!note) {
     return "missing";
   }
 
   const needsTitle = !note.title?.trim();
-  const needsMarkdown = !note.markdown?.trim();
+  const needsMarkdown = !note.hasMarkdown;
   if (!needsTitle && !needsMarkdown) {
     return "skipped";
   }

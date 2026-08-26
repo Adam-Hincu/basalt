@@ -9,8 +9,16 @@ export {
   renameFile,
 } from "./ops";
 export type { FileDestination } from "./ops";
-export { readJson, writeJson } from "./json";
+export { readJson, readJsonAsync, writeJson } from "./json";
 export type { JsonLocation } from "./json";
+export {
+  deleteTextFile,
+  readText,
+  readTextAsync,
+  textFileExists,
+  writeText,
+} from "./text";
+export type { TextLocation } from "./text";
 export { listDirectories, listFiles } from "./list";
 export { nextNumberedName } from "./names";
 export {

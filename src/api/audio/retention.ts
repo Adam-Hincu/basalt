@@ -21,10 +21,10 @@ export function noteHasMarkdown(markdown: string | null | undefined): boolean {
  * - Anything else: 2 weeks
  */
 export function autoTrashAfterMs(input: {
-  markdown: string | null | undefined;
+  hasMarkdown: boolean;
   hasAudio: boolean;
 }): number {
-  if (noteHasMarkdown(input.markdown)) {
+  if (input.hasMarkdown) {
     return CONTENT_INACTIVITY_MS;
   }
   if (input.hasAudio) {
@@ -35,7 +35,7 @@ export function autoTrashAfterMs(input: {
 
 export function shouldAutoTrash(input: {
   pinned: boolean;
-  markdown: string | null | undefined;
+  hasMarkdown: boolean;
   hasAudio: boolean;
   lastOpenedAt: number | null;
   createdAt: number;

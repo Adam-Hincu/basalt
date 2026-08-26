@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import { AppState } from "react-native";
 
-import { loadNote } from "@/api/audio/recordings";
+import { loadNoteMeta } from "@/api/audio/recordings";
 import { getAiLanguageName } from "@/api/settings";
 
 import { applyGenerationResultToNote } from "./apply-to-note";
@@ -82,11 +82,11 @@ function failJob(job: GenerationJob, error: unknown): never {
 }
 
 function noteStillNeedsGeneration(noteId: string): boolean {
-  const note = loadNote(noteId);
+  const note = loadNoteMeta(noteId);
   if (!note) {
     return false;
   }
-  return !note.title?.trim() || !note.markdown?.trim();
+  return !note.title?.trim() || !note.hasMarkdown;
 }
 
 async function finalizeJob(
@@ -161,7 +161,7 @@ function jobMatchesNote(job: GenerationJob, noteId: string): boolean {
     return true;
   }
 
-  const note = loadNote(noteId);
+  const note = loadNoteMeta(noteId);
   if (!note?.audio) {
     return false;
   }

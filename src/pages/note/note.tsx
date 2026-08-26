@@ -7,6 +7,8 @@ import {
     pad,
     space,
 } from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
+import { ContentLoading } from "@/pages/shared/loading";
 import {
     Host,
     Rectangle,
@@ -32,6 +34,7 @@ export type NoteProps = {
 };
 
 export function Note({ note }: NoteProps) {
+  const { t } = useTranslation();
   const [scrubbing, setScrubbing] = useState(false);
   const { summarize, isPending, canSummarize } = useNoteSummarize(note);
   const markdown = note.markdown?.trim() || null;
@@ -72,6 +75,8 @@ export function Note({ note }: NoteProps) {
                 foregroundStyle({ type: "color", color: color.separator }),
               ]}
             />
+          ) : note.hasMarkdown ? (
+            <ContentLoading fill={false} label={t("note.loadingMarkdown")} />
           ) : canSummarize ? (
             <SummarizeButton onPress={summarize} pending={isPending} />
           ) : null}

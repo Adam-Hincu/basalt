@@ -1,18 +1,16 @@
 import { randomNoteEmoji } from "./note-emojis";
 
 /**
- * On-disk note schema. Matches `src/pages/home/place-holder.json`.
- *
- * `audio` is stored as the sibling filename (`{id}.m4a`) so the link
+ * Compact on-disk sidecar (`{id}.json`). Markdown lives in `{id}.md`;
+ * audio lives in `{id}.m4a`. `audio` is the sibling filename so the link
  * survives document-directory UUID changes. Callers hydrate it to a
  * file URI when presenting a note.
  */
-export type NoteRecord = {
+export type NoteMeta = {
   id: string;
   emoji: string;
   title: string | null;
   date: string;
-  markdown: string | null;
   "recording-file-name": string;
   audio: string | null;
   durationMillis: number;
@@ -21,9 +19,16 @@ export type NoteRecord = {
   lastOpenedAt: number | null;
   /** Epoch ms when the note entered trash. Null while it is in the library. */
   trashedAt: number | null;
+  /** True when `{id}.md` has content. Used by list, retention, and generation. */
+  hasMarkdown: boolean;
 };
 
-/** List row. Omits markdown so the catalog stays small. */
+/** Opened note. `audio` is a playable URI; `markdown` is the `{id}.md` body. */
+export type NoteRecord = NoteMeta & {
+  markdown: string | null;
+};
+
+/** List row. No markdown body. */
 export type NoteSummary = {
   id: string;
   emoji: string;
@@ -35,6 +40,7 @@ export type NoteSummary = {
   createdAt: number;
   sizeBytes: number;
   pinned: boolean;
+  hasMarkdown: boolean;
 };
 
 /** Prefer generated title; fall back to the recording file name. */
@@ -59,6 +65,30 @@ export function formatNoteDate(epochMs: number, locale?: string): string {
   );
 }
 
+export function createNoteMeta(input: {
+  id: string;
+  createdAt: number;
+  recordingFileName: string;
+  audioFileName: string | null;
+  durationMillis?: number;
+  hasMarkdown?: boolean;
+}): NoteMeta {
+  return {
+    id: input.id,
+    emoji: randomNoteEmoji(),
+    title: null,
+    date: formatNoteDate(input.createdAt),
+    "recording-file-name": input.recordingFileName,
+    audio: input.audioFileName,
+    durationMillis: Math.max(0, Math.round(input.durationMillis ?? 0)),
+    pinned: false,
+    lastOpenedAt: null,
+    trashedAt: null,
+    hasMarkdown: input.hasMarkdown === true,
+  };
+}
+
+/** New note with an empty body. */
 export function createNoteRecord(input: {
   id: string;
   createdAt: number;
@@ -67,26 +97,27 @@ export function createNoteRecord(input: {
   durationMillis?: number;
 }): NoteRecord {
   return {
-    id: input.id,
-    emoji: randomNoteEmoji(),
-    title: null,
-    date: formatNoteDate(input.createdAt),
+    ...createNoteMeta(input),
     markdown: null,
-    "recording-file-name": input.recordingFileName,
-    audio: input.audioFileName,
-    durationMillis: Math.max(0, Math.round(input.durationMillis ?? 0)),
-    pinned: false,
-    lastOpenedAt: null,
-    trashedAt: null,
   };
 }
 
-/** Pinned notes stay at the top; within each group, newest first. */
-export function compareNoteSummaries(left: NoteSummary, right: NoteSummary): number {
+export function compareNoteOrder(
+  left: { pinned: boolean; createdAt: number },
+  right: { pinned: boolean; createdAt: number },
+): number {
   if (left.pinned !== right.pinned) {
     return left.pinned ? -1 : 1;
   }
   return right.createdAt - left.createdAt;
+}
+
+/** Pinned notes stay at the top; within each group, newest first. */
+export function compareNoteSummaries(
+  left: NoteSummary,
+  right: NoteSummary,
+): number {
+  return compareNoteOrder(left, right);
 }
 
 function nullableString(value: unknown): string | null | undefined {
@@ -108,24 +139,27 @@ function nullableEpoch(value: unknown): number | null {
 
 /**
  * Reads a note JSON object. Filename stem always wins for `id` and `audio`
- * so a sidecar can never point at a different take.
+ * so a sidecar can never point at a different take. Ignores a legacy
+ * `markdown` field — the body is `{id}.md`.
  */
-export function parseNoteRecord(
+export function parseNoteMeta(
   value: unknown,
   linked: {
     id: string;
     audioFileName: string | null;
     recordingFileName: string;
     createdAt: number;
+    hasMarkdownFile: boolean;
   },
-): { record: NoteRecord; repaired: boolean } {
+): { meta: NoteMeta; repaired: boolean } {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {
-      record: createNoteRecord({
+      meta: createNoteMeta({
         id: linked.id,
         createdAt: linked.createdAt,
         recordingFileName: linked.recordingFileName,
         audioFileName: linked.audioFileName,
+        hasMarkdown: linked.hasMarkdownFile,
       }),
       repaired: true,
     };
@@ -133,7 +167,6 @@ export function parseNoteRecord(
 
   const raw = value as Record<string, unknown>;
   const title = nullableString(raw.title);
-  const markdown = nullableString(raw.markdown);
   const audio = nullableString(raw.audio);
   const emoji = typeof raw.emoji === "string" && raw.emoji ? raw.emoji : null;
   const date = typeof raw.date === "string" && raw.date ? raw.date : null;
@@ -151,13 +184,16 @@ export function parseNoteRecord(
     raw,
     "lastOpenedAt",
   );
+  const hasMarkdownFlag = Object.prototype.hasOwnProperty.call(
+    raw,
+    "hasMarkdown",
+  );
 
-  const record: NoteRecord = {
+  const meta: NoteMeta = {
     id: linked.id,
     emoji: emoji ?? randomNoteEmoji(),
     title: title === undefined ? null : title,
     date: date ?? formatNoteDate(linked.createdAt),
-    markdown: markdown === undefined ? null : markdown,
     "recording-file-name": recordingFileName ?? linked.recordingFileName,
     audio: linked.audioFileName,
     durationMillis,
@@ -166,6 +202,7 @@ export function parseNoteRecord(
       ? nullableEpoch(raw.lastOpenedAt)
       : Date.now(),
     trashedAt: nullableEpoch(raw.trashedAt),
+    hasMarkdown: linked.hasMarkdownFile,
   };
 
   const repaired =
@@ -175,14 +212,32 @@ export function parseNoteRecord(
     date == null ||
     recordingFileName == null ||
     title === undefined ||
-    markdown === undefined ||
-    !hasLastOpenedAt;
+    !hasLastOpenedAt ||
+    !hasMarkdownFlag ||
+    raw.hasMarkdown !== linked.hasMarkdownFile;
 
-  return { record, repaired };
+  return { meta, repaired };
+}
+
+/** Strips presentation fields so a write never embeds markdown. */
+export function serializeNoteMeta(meta: NoteMeta): NoteMeta {
+  return {
+    id: meta.id,
+    emoji: meta.emoji,
+    title: meta.title,
+    date: meta.date,
+    "recording-file-name": meta["recording-file-name"],
+    audio: meta.audio,
+    durationMillis: meta.durationMillis,
+    pinned: meta.pinned,
+    lastOpenedAt: meta.lastOpenedAt,
+    trashedAt: meta.trashedAt,
+    hasMarkdown: meta.hasMarkdown,
+  };
 }
 
 export function toNoteSummary(
-  record: NoteRecord,
+  meta: NoteMeta,
   linked: {
     audioUri: string | null;
     createdAt: number;
@@ -190,25 +245,34 @@ export function toNoteSummary(
   },
 ): NoteSummary {
   return {
-    id: record.id,
-    emoji: record.emoji,
-    title: record.title,
-    date: record.date,
-    "recording-file-name": record["recording-file-name"],
+    id: meta.id,
+    emoji: meta.emoji,
+    title: meta.title,
+    date: meta.date,
+    "recording-file-name": meta["recording-file-name"],
     audio: linked.audioUri,
-    durationMillis: record.durationMillis,
+    durationMillis: meta.durationMillis,
     createdAt: linked.createdAt,
     sizeBytes: linked.sizeBytes,
-    pinned: record.pinned,
+    pinned: meta.pinned,
+    hasMarkdown: meta.hasMarkdown,
   };
 }
 
 export function toNoteRecord(
-  record: NoteRecord,
-  audioUri: string | null,
+  meta: NoteMeta,
+  linked: {
+    audioUri: string | null;
+    markdown: string | null;
+  },
 ): NoteRecord {
   return {
-    ...record,
-    audio: audioUri,
+    ...serializeNoteMeta(meta),
+    audio: linked.audioUri,
+    markdown: linked.markdown,
+    hasMarkdown:
+      linked.markdown != null
+        ? Boolean(linked.markdown.trim())
+        : meta.hasMarkdown,
   };
 }

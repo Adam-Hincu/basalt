@@ -33,7 +33,8 @@ export type NoteListItemModel = Pick<
 
 export type NoteListItemProps = {
   note: NoteListItemModel;
-  onPress: (note: NoteListItemModel) => void;
+  /** Omit to keep the row non-navigable (trash). */
+  onPress?: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
   onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
@@ -51,6 +52,8 @@ export const NoteListItem = memo(function NoteListItem({
 }: NoteListItemProps) {
   const { t } = useTranslation();
 
+  const pressable = onPress != null;
+
   return (
     <SwipeActions modifiers={[tag(note.id)]}>
       <HStack
@@ -59,7 +62,7 @@ export const NoteListItem = memo(function NoteListItem({
         modifiers={[
           frame({ maxWidth: Infinity, alignment: "leading" as const }),
           contentShape(shapes.rectangle()),
-          onTapGesture(() => onPress(note)),
+          ...(pressable ? [onTapGesture(() => onPress(note))] : []),
         ]}
       >
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>
@@ -72,11 +75,13 @@ export const NoteListItem = memo(function NoteListItem({
           </Text>
         </VStack>
         <Spacer />
-        <Image
-          systemName="chevron.right"
-          color={color.tertiaryLabel}
-          modifiers={[fontStyle("footnote", { weight: "semibold" })]}
-        />
+        {pressable ? (
+          <Image
+            systemName="chevron.right"
+            color={color.tertiaryLabel}
+            modifiers={[fontStyle("footnote", { weight: "semibold" })]}
+          />
+        ) : null}
       </HStack>
 
       {onRestore ? (

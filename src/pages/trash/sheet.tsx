@@ -2,7 +2,7 @@ import { useRecording } from "@/api/audio";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { NotesCatalog, type NoteListItemModel } from "@/pages/shared";
+import { NotesCatalog } from "@/pages/shared";
 import { Alert, Button, Group, Text } from "@expo/ui/swift-ui";
 import {
     frame,
@@ -14,7 +14,6 @@ import { useEffect, useState } from "react";
 export type TrashSheetProps = {
   isPresented: boolean;
   onIsPresentedChange: (presented: boolean) => void;
-  onOpenNote: (note: NoteListItemModel) => void;
 };
 
 type Confirm = { kind: "item"; id: string } | { kind: "all" } | null;
@@ -26,7 +25,6 @@ type Confirm = { kind: "item"; id: string } | { kind: "all" } | null;
 export function TrashSheet({
   isPresented,
   onIsPresentedChange,
-  onOpenNote,
 }: TrashSheetProps) {
   const { t } = useTranslation();
   const {
@@ -91,10 +89,6 @@ export function TrashSheet({
             <NotesCatalog
               notes={trashNotes}
               ready={trashNotesReady && isPresented}
-              onPress={(note) => {
-                onIsPresentedChange(false);
-                onOpenNote(note);
-              }}
               onDelete={(id) => setConfirm({ kind: "item", id })}
               onRestore={(id) => {
                 void restoreFromTrash(id);

@@ -4,7 +4,7 @@
   },
   "home": {
     "title": "My Notes",
-    "welcome": "Welcome to basalt",
+    "welcome": "Welcome to Basalt",
     "subtitle": "Native iOS, system type, system color.",
     "markdown": "Markdown",
     "openFile": "Open File",
@@ -72,6 +72,7 @@
     "pause": "Pause",
     "loading": "Loading recording",
     "loadingContent": "Loading note",
+    "loadingMarkdown": "Loading overview",
     "skipBack": "Skip back 10 seconds",
     "skipForward": "Skip forward 10 seconds",
     "scrubber": "Playback position",
@@ -101,7 +102,7 @@
     "statusStopFailed": "Couldn't stop recording. Try again.",
     "statusResumeFailed": "Couldn't resume recording. Try again.",
     "statusStorageFailed": "Not enough storage to record. Free up space and try again.",
-    "liveActivityTitle": "basalt Recording",
+    "liveActivityTitle": "Basalt Recording",
     "waveform": "Recording waveform",
     "timer": "Recording time",
     "record": "Record",
@@ -184,7 +185,7 @@
       "nestedBody": "function createLogger(scope: string) {\n  return function log(level: \"info\" | \"warn\", message: string) {\n    return function format() {\n      const stamp = new Date().toISOString();\n      return `[${stamp}] ${scope} ${level}: ${message}`;\n    };\n  };\n}\n\nexport function runPipeline(steps: Array<() => void>) {\n  steps.reduce((next, step) => {\n    return () => {\n      step();\n      next();\n    };\n  }, () => undefined)();\n}\n\nconst info = createLogger(\"markdown\");\nconst write = info(\"info\", \"render complete\");\nconsole.log(write());",
       "plainHeading": "No language",
       "plainCaption": "Fences without a info string still get the separator and copy control.",
-      "plainBody": "{\n  \"expo\": {\n    \"name\": \"basalt\",\n    \"userInterfaceStyle\": \"automatic\"\n  }\n}"
+      "plainBody": "{\n  \"expo\": {\n    \"name\": \"Basalt\",\n    \"userInterfaceStyle\": \"automatic\"\n  }\n}"
     },
     "h2Image": "Image",
     "imageAlt": "Photograph placeholder",

@@ -57,7 +57,7 @@ function SectionHeader({ label, systemName }: SectionHeaderProps) {
 
 export type NotesListProps = {
   notes: readonly NoteSummary[];
-  onPress: (note: NoteListItemModel) => void;
+  onPress?: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
   onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
@@ -207,7 +207,7 @@ export function NotesList({
 
 export type NotesCatalogProps = {
   notes: readonly NoteSummary[];
-  onPress: (note: NoteListItemModel) => void;
+  onPress?: (note: NoteListItemModel) => void;
   onPin?: (id: string) => void;
   onRestore?: (id: string) => void;
   onDelete: (id: string) => void;
