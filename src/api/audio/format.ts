@@ -7,17 +7,27 @@ export const DEFAULT_AUDIO_EXTENSION = ".m4a";
 
 /**
  * Formats Basalt will copy into the library, play, and send for generation.
- * Keep this list aligned with iOS playback and Gemini audio inputs.
+ *
+ * Gemini native audio inputs:
+ * https://ai.google.dev/gemini-api/docs/audio (WAV, MP3, AIFF, AAC, OGG, FLAC)
+ * plus Google Cloud / Firebase audio MIME types (M4A, MPEG, MPGA, Opus, WebM).
+ * `.m4a` is always included — that is also the microphone recording container.
  */
 export const SUPPORTED_AUDIO_EXTENSIONS = [
   DEFAULT_AUDIO_EXTENSION,
   ".aac",
-  ".mp3",
-  ".wav",
-  ".caf",
-  ".aiff",
   ".aif",
+  ".aiff",
   ".flac",
+  ".mp3",
+  ".mpeg",
+  ".mpga",
+  ".oga",
+  ".ogg",
+  ".opus",
+  ".wav",
+  ".weba",
+  ".webm",
 ] as const;
 
 export type SupportedAudioExtension =
@@ -26,12 +36,18 @@ export type SupportedAudioExtension =
 const AUDIO_MIME_BY_EXTENSION: Record<SupportedAudioExtension, string> = {
   ".m4a": "audio/mp4",
   ".aac": "audio/aac",
-  ".mp3": "audio/mpeg",
-  ".wav": "audio/wav",
-  ".caf": "audio/x-caf",
-  ".aiff": "audio/aiff",
   ".aif": "audio/aiff",
+  ".aiff": "audio/aiff",
   ".flac": "audio/flac",
+  ".mp3": "audio/mpeg",
+  ".mpeg": "audio/mpeg",
+  ".mpga": "audio/mpga",
+  ".oga": "audio/ogg",
+  ".ogg": "audio/ogg",
+  ".opus": "audio/opus",
+  ".wav": "audio/wav",
+  ".weba": "audio/webm",
+  ".webm": "audio/webm",
 };
 
 const AUDIO_MIME_ALIASES: Record<string, string> = {
@@ -39,17 +55,30 @@ const AUDIO_MIME_ALIASES: Record<string, string> = {
   "audio/x-m4a": "audio/mp4",
   "audio/mp4": "audio/mp4",
   "audio/aac": "audio/aac",
+  "audio/x-aac": "audio/aac",
   "audio/mp3": "audio/mpeg",
   "audio/mpeg": "audio/mpeg",
+  "audio/mpga": "audio/mpga",
   "audio/wav": "audio/wav",
   "audio/x-wav": "audio/wav",
   "audio/wave": "audio/wav",
-  "audio/x-caf": "audio/x-caf",
   "audio/aiff": "audio/aiff",
   "audio/x-aiff": "audio/aiff",
   "audio/flac": "audio/flac",
   "audio/x-flac": "audio/flac",
+  "audio/ogg": "audio/ogg",
+  "audio/vorbis": "audio/ogg",
+  "audio/opus": "audio/opus",
+  "audio/webm": "audio/webm",
 };
+
+/** MIME types passed to the Files picker so only supported audio is offered. */
+export const SUPPORTED_AUDIO_PICKER_TYPES: readonly string[] = [
+  ...new Set([
+    ...Object.values(AUDIO_MIME_BY_EXTENSION),
+    ...Object.keys(AUDIO_MIME_ALIASES),
+  ]),
+];
 
 const SUPPORTED_AUDIO_EXTENSION_SET = new Set<string>(SUPPORTED_AUDIO_EXTENSIONS);
 const SUPPORTED_AUDIO_MIME_SET = new Set(Object.values(AUDIO_MIME_BY_EXTENSION));
@@ -190,19 +219,31 @@ export function displayNameFromFileName(name: string): string {
   return fileName.slice(0, -extension.length).trim();
 }
 
-function resolveAudioExtension(file: StoredFile): SupportedAudioExtension | null {
+function resolveAudioExtension(
+  file: StoredFile,
+  options?: { fallbackExtension?: SupportedAudioExtension; mimeType?: string },
+): SupportedAudioExtension | null {
   const fromName = extensionFromFileName(file.name) || normalizeExtension(file.extension);
   if (isSupportedAudioExtension(fromName)) {
     return fromName;
   }
 
-  return extensionForAudioMime(file.mimeType);
+  return (
+    extensionForAudioMime(file.mimeType) ??
+    (options?.mimeType ? extensionForAudioMime(options.mimeType) : null) ??
+    options?.fallbackExtension ??
+    null
+  );
 }
 
 /** Reads type, size, and display name from a local audio URI. */
 export function inspectAudioSource(
   uri: string,
-  options?: { fallbackExtension?: SupportedAudioExtension },
+  options?: {
+    fallbackExtension?: SupportedAudioExtension;
+    /** Hint when the on-disk name has no recognizable extension. */
+    mimeType?: string;
+  },
 ): InspectedAudio {
   if (!uri.trim()) {
     throw new AudioFileError("missing", "Audio source is missing");
@@ -217,8 +258,7 @@ export function inspectAudioSource(
     throw new AudioFileError("empty", "Audio file is empty");
   }
 
-  const extension =
-    resolveAudioExtension(file) ?? options?.fallbackExtension ?? null;
+  const extension = resolveAudioExtension(file, options);
   if (!extension) {
     throw new AudioFileError("unsupported", "Audio format is not supported");
   }

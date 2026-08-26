@@ -122,6 +122,15 @@
     "ingestEmpty": "This audio file is empty.",
     "ingestStorage": "Not enough storage to save this audio file. Free up space and try again."
   },
+  "import": {
+    "title": "Import Audio",
+    "fromFiles": "Files",
+    "formatsFooter": "WAV, MP3, AIFF, AAC, OGG, FLAC, M4A, MPEG, Opus, and WebM.",
+    "importing": "Importing audio",
+    "failedTitle": "Couldn't Import Audio",
+    "failed": "Couldn't import this audio file. Try again.",
+    "ok": "OK"
+  },
   "generate": {
     "uploadInterrupted": "The upload was cancelled.",
     "uploadFailed": "Couldn't upload the file. Try again.",

@@ -15,6 +15,7 @@ export {
   normalizeAudioMime,
   probeAudioDurationMillis,
   SUPPORTED_AUDIO_EXTENSIONS,
+  SUPPORTED_AUDIO_PICKER_TYPES,
   AudioFileError,
 } from "./format";
 export type {
@@ -33,6 +34,8 @@ export type {
   PersistAudioInput,
   PersistAudioMode,
 } from "./ingest";
+export { importAudioFromFiles, pickAudioFromFiles } from "./pick";
+export type { PickedAudio } from "./pick";
 export { subscribeNoteCatalog } from "./note-catalog-events";
 export { bootstrapNoteRetention } from "./note-retention";
 export { NOTE_EMOJIS, randomNoteEmoji } from "./note-emojis";

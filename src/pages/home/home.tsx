@@ -1,4 +1,5 @@
 import { useRecording } from "@/api/audio";
+import { ImportSheet } from "@/components/import/sheet";
 import {
   recordButtonClearance,
   recordButtonOuter,
@@ -25,6 +26,7 @@ export function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [trashPresented, setTrashPresented] = useState(false);
+  const [importPresented, setImportPresented] = useState(false);
   const { notes, notesReady, moveToTrash, refreshRecordings, toggleNotePinned } =
     useRecording();
   const openNote = useCallback(
@@ -64,6 +66,10 @@ export function Home() {
               isPresented={trashPresented}
               onIsPresentedChange={setTrashPresented}
             />
+            <ImportSheet
+              isPresented={importPresented}
+              onIsPresentedChange={setImportPresented}
+            />
           </ZStack>
         </Host>
         <ProgressiveBlur
@@ -87,6 +93,7 @@ export function Home() {
       </Stack.Title>
       <HomeToolbar
         onOpenTrash={() => setTrashPresented(true)}
+        onOpenImport={() => setImportPresented(true)}
         onOpenSettings={() => {
           router.push("/settings");
         }}

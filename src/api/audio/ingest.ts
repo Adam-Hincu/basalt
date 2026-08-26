@@ -19,6 +19,7 @@ import {
   requireDisplayName,
   toSavedRecording,
 } from "./library";
+import { notifyNoteCatalogChanged } from "./note-catalog-events";
 import { createNoteMeta, toNoteSummary } from "./note-meta";
 import {
   audioFileName,
@@ -44,6 +45,8 @@ export type PersistAudioInput = {
    * Microphone takes pass `.m4a` so a nameless recorder temp still catalogs.
    */
   fallbackExtension?: SupportedAudioExtension;
+  /** Hint when the on-disk name has no recognizable extension. */
+  mimeType?: string;
 };
 
 export type IngestedAudio = SavedRecording & {
@@ -97,6 +100,7 @@ export async function persistAudio(
 ): Promise<IngestedAudio> {
   const source = inspectAudioSource(input.sourceUri, {
     fallbackExtension: input.fallbackExtension,
+    mimeType: input.mimeType,
   });
   if (input.mode === "copy") {
     requireDiskSpace(source.sizeBytes);
@@ -127,6 +131,9 @@ export async function persistAudio(
     createdAt,
     sizeBytes: file.sizeBytes,
   });
+  if (origin === "import") {
+    notifyNoteCatalogChanged();
+  }
 
   return {
     ...toSavedRecording(
@@ -166,6 +173,7 @@ export async function importAudio(input: {
   name?: string;
   createdAt?: number;
   mode?: PersistAudioMode;
+  mimeType?: string;
 }): Promise<IngestedAudio> {
   return persistAudio({
     ...input,
