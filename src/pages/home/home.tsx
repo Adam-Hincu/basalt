@@ -1,20 +1,29 @@
 import { useRecording } from "@/api/audio";
-import { recordButtonClearance } from "@/components/record/record-button";
+import {
+  recordButtonClearance,
+  recordButtonOuter,
+} from "@/components/record/record-button";
 import { RecordSheet } from "@/components/record/sheet";
-import { hostStyle, stackTitle } from "@/constants/tokens";
+import {
+  ProgressiveBlur,
+  progressiveBlurExtent,
+} from "@/components/ui/progressive-blur";
+import { hostStyle, space, stackTitle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesCatalog, type NoteListItemModel } from "@/pages/shared";
 import { TrashSheet } from "@/pages/trash/sheet";
 import { Host, ZStack } from "@expo/ui/swift-ui";
 import { Stack, useNavigation, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HomeToolbar } from "./components/toolbar";
 
 export function Home() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [trashPresented, setTrashPresented] = useState(false);
   const { notes, notesReady, moveToTrash, refreshRecordings, toggleNotePinned } =
     useRecording();
@@ -36,7 +45,7 @@ export function Home() {
       */}
       <View collapsable={false} style={hostStyle.screen}>
         <Host style={hostStyle.screen} useViewportSizeMeasurement>
-          <ZStack alignment="bottom">
+          <ZStack>
             <NotesCatalog
               notes={notes}
               ready={notesReady}
@@ -51,7 +60,6 @@ export function Home() {
               }}
               footerHeight={recordButtonClearance}
             />
-            <RecordSheet />
             <TrashSheet
               isPresented={trashPresented}
               onIsPresentedChange={setTrashPresented}
@@ -59,6 +67,21 @@ export function Home() {
             />
           </ZStack>
         </Host>
+        <ProgressiveBlur
+          edge="bottom"
+          layers={4}
+          height={progressiveBlurExtent(insets.bottom) + space.xxxl}
+        />
+        <View pointerEvents="box-none" style={styles.recordOverlay}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.recordAnchor, { bottom: insets.bottom }]}
+          >
+            <Host style={styles.recordHost}>
+              <RecordSheet />
+            </Host>
+          </View>
+        </View>
       </View>
       <Stack.Title large style={stackTitle.style} largeStyle={stackTitle.largeStyle}>
         {t("home.title")}
@@ -72,3 +95,20 @@ export function Home() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  recordOverlay: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  recordAnchor: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  recordHost: {
+    width: recordButtonOuter,
+    height: recordButtonOuter,
+  },
+});
+

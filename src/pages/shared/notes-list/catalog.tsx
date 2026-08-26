@@ -1,39 +1,39 @@
 import { NOTES_LIST_PAGE_SIZE, type NoteSummary } from "@/api/audio";
-import { EmptyState, type EmptyStateProps } from "@/components/empty-state";
+import { EmptyState, type EmptyStateProps } from "@/components/ui/empty-state";
 import { color, fontStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { ContentGate, ContentLoading } from "../loading";
 import {
-  HStack,
-  Image,
-  List,
-  Rectangle,
-  ScrollView,
-  Section,
-  Text,
+    HStack,
+    Image,
+    List,
+    Rectangle,
+    ScrollView,
+    Section,
+    Text,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityHidden,
-  accessibilityLabel,
-  frame,
-  listRowBackground,
-  listRowInsets,
-  listRowSeparator,
-  listStyle,
-  onAppear,
-  opacity,
-  refreshable,
+    accessibilityHidden,
+    accessibilityLabel,
+    frame,
+    listRowBackground,
+    listRowInsets,
+    listRowSeparator,
+    listStyle,
+    onAppear,
+    opacity,
+    refreshable,
 } from "@expo/ui/swift-ui/modifiers";
 import { useMemo } from "react";
+import { ContentGate, ContentLoading } from "../loading";
 
 import { NoteListItem, type NoteListItemModel } from "./item";
 import {
-  listLayoutAnimationModifier,
-  useListLayoutEpoch,
+    listLayoutAnimationModifier,
+    useListLayoutEpoch,
 } from "./layout";
 import {
-  useNotesListPresence,
-  type NotesListNavigation,
+    useNotesListPresence,
+    type NotesListNavigation,
 } from "./use-list-presence";
 import { useVisibleListWindow } from "./use-visible-window";
 

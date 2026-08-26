@@ -1,13 +1,13 @@
 import { useRecording } from "@/api/audio";
-import { BottomSheet } from "@/components/bottom-sheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesCatalog, type NoteListItemModel } from "@/pages/shared";
 import { Alert, Button, Group, Text } from "@expo/ui/swift-ui";
 import {
-  frame,
-  presentationDetents,
-  presentationDragIndicator,
+    frame,
+    presentationDetents,
+    presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useState } from "react";
 
