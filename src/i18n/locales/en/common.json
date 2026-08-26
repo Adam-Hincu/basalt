@@ -42,7 +42,18 @@
     "appLanguage": "App Language",
     "aiLanguage": "AI Language",
     "languageNames": {
-      "en": "English"
+      "en": "English",
+      "ja": "Japanese",
+      "de": "German",
+      "fr": "French",
+      "ko": "Korean",
+      "zh-Hans": "Chinese (Simplified)",
+      "zh-Hant": "Chinese (Traditional)",
+      "pt-BR": "Portuguese (Brazil)",
+      "es-MX": "Spanish (Mexico)",
+      "es-ES": "Spanish (Spain)",
+      "it": "Italian",
+      "nl": "Dutch"
     },
     "theme": "Theme",
     "themeOptions": {

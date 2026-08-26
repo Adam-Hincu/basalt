@@ -10,9 +10,42 @@
  * later locale is one catalog + one `locales` entry.
  */
 
-export const locales = ["en"] as const;
+export const locales = [
+  "en",
+  // Tier 1
+  "ja",
+  "de",
+  "fr",
+  "ko",
+  "zh-Hans",
+  "zh-Hant",
+  // Tier 2
+  "pt-BR",
+  "es-MX",
+  "es-ES",
+  "it",
+  "nl",
+] as const;
 
 export type LocaleTag = (typeof locales)[number];
+
+/** English names substituted into the API system prompt `{language}` placeholder. */
+export const localeLanguageNames = {
+  en: "English",
+  ja: "Japanese",
+  de: "German",
+  fr: "French",
+  ko: "Korean",
+  "zh-Hans": "Chinese (Simplified)",
+  "zh-Hant": "Chinese (Traditional)",
+  "pt-BR": "Portuguese (Brazil)",
+  "es-MX": "Spanish (Mexico)",
+  "es-ES": "Spanish (Spain)",
+  it: "Italian",
+  nl: "Dutch",
+} as const satisfies Record<LocaleTag, string>;
+
+export type LocaleLanguageName = (typeof localeLanguageNames)[LocaleTag];
 
 export const defaultLocale: LocaleTag = "en";
 
@@ -37,6 +70,10 @@ export type AppSettings = {
 export type LocaleSettingKey = {
   [K in SettingKey]: AppSettings[K] extends LocaleTag ? K : never;
 }[SettingKey];
+
+export function isLocaleSettingKey(value: unknown): value is LocaleSettingKey {
+  return value === "appLanguage" || value === "aiLanguage";
+}
 
 /** Registration-domain defaults. Not written to disk until the user sets a value. */
 export const settingDefaults: AppSettings = {

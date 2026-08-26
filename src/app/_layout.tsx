@@ -74,6 +74,12 @@ export default function RootLayout() {
               headerTransparent: true,
             }}
           />
+          <Stack.Screen
+            name="settings/language/[setting]"
+            options={{
+              headerTransparent: true,
+            }}
+          />
         </Stack>
       </RecordingProvider>
     </ThemeProvider>

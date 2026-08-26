@@ -2,36 +2,37 @@ import { File, Paths } from "expo-file-system";
 import { AppState } from "react-native";
 
 import { loadNote } from "@/api/audio/recordings";
+import { getAiLanguageName } from "@/api/settings";
 
 import { applyGenerationResultToNote } from "./apply-to-note";
 import {
-  apiFetch,
-  backgroundJsonPost,
-  cancelledError,
-  delay,
-  isAbortError,
-  throwIfAborted,
+    apiFetch,
+    backgroundJsonPost,
+    cancelledError,
+    delay,
+    isAbortError,
+    throwIfAborted,
 } from "./client";
 import { MediaGenerationError } from "./errors";
 import {
-  enqueueNoteGenerationRequest,
-  peekQueuedNoteGeneration,
-  removeQueuedGenerationsForNote,
-  shiftQueuedNoteGeneration,
+    enqueueNoteGenerationRequest,
+    peekQueuedNoteGeneration,
+    removeQueuedGenerationsForNote,
+    shiftQueuedNoteGeneration,
 } from "./generation-queue";
 import {
-  clearJob,
-  isOpenJob,
-  loadJob,
-  newJob,
-  patchJob,
-  sameMedia,
-  type GenerationJob,
+    clearJob,
+    isOpenJob,
+    loadJob,
+    newJob,
+    patchJob,
+    sameMedia,
+    type GenerationJob,
 } from "./job";
 import { resolveMedia } from "./media";
 import type {
-  GenerateWithMediaInput,
-  GenerateWithMediaResult,
+    GenerateWithMediaInput,
+    GenerateWithMediaResult,
 } from "./types";
 import { ensureTicket, uploadMediaToGemini } from "./upload";
 
@@ -241,6 +242,7 @@ async function infer(
           fileUri: current.geminiFileUri,
           mimeType: current.mimeType,
           prompt: current.prompt,
+          language: getAiLanguageName(),
         },
         signal,
       );

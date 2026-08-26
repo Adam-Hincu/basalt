@@ -9,7 +9,6 @@ export function InviteRow() {
     <SettingsRow
       title={t("settings.invite")}
       systemImage="person.badge.plus"
-      branded
       onPress={() => {}}
     />
   );

@@ -2,7 +2,7 @@ import { useTranslation } from "@/i18n";
 import { Form, Section } from "@expo/ui/swift-ui";
 import { AboutRow } from "./about";
 import { InviteRow } from "./invite";
-import { LanguagePicker } from "./language";
+import { LanguageRow } from "./language";
 import { ThemeRow } from "./theme-row";
 
 /** Inset grouped settings body. */
@@ -12,11 +12,11 @@ export function SettingsForm() {
   return (
     <Form>
       <Section>
-        <LanguagePicker
+        <LanguageRow
           label={t("settings.appLanguage")}
           setting="appLanguage"
         />
-        <LanguagePicker
+        <LanguageRow
           label={t("settings.aiLanguage")}
           setting="aiLanguage"
         />

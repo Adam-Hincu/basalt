@@ -1,7 +1,9 @@
 export {
     defaultLocale,
+    isLocaleSettingKey,
     isLocaleTag,
     isThemePreference,
+    localeLanguageNames,
     locales,
     settingDefaults,
     settingKeys,
@@ -9,6 +11,7 @@ export {
 } from "./schema";
 export type {
     AppSettings,
+    LocaleLanguageName,
     LocaleSettingKey,
     LocaleTag,
     SettingKey,
@@ -17,6 +20,7 @@ export type {
 export { applyTheme } from "./theme";
 export {
     bootstrapSettings,
+    getAiLanguageName,
     getSetting,
     getSettings,
     setSetting,

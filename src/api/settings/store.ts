@@ -4,9 +4,11 @@ import { Settings as UserDefaults } from "react-native";
 import {
     isLocaleTag,
     isThemePreference,
+    localeLanguageNames,
     settingDefaults,
     settingKeys,
     type AppSettings,
+    type LocaleLanguageName,
     type LocaleTag,
     type SettingKey,
 } from "./schema";
@@ -66,6 +68,11 @@ export function getSettings(): AppSettings {
 
 export function getSetting<K extends SettingKey>(key: K): AppSettings[K] {
   return getSettings()[key];
+}
+
+/** Live AI Language setting as an English name for the generate API. */
+export function getAiLanguageName(): LocaleLanguageName {
+  return localeLanguageNames[getSetting("aiLanguage")];
 }
 
 /**
