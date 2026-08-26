@@ -5,6 +5,8 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
+  debugLayerColors,
+  debugMode,
   defaultIntensity,
   defaultLayers,
   defaultOverlayColor,
@@ -61,40 +63,55 @@ export const ProgressiveBlur = memo(function ProgressiveBlur({
       pointerEvents="none"
       style={[pinStyle, { height }, style]}
     >
-      {layout.fadeDistance === 0 ? (
-        <BlurView
-          intensity={layout.resolvedIntensity}
-          tint={tint}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : (
-        layout.layers.map((layer, index) => (
-          <MaskedView
-            key={index}
-            pointerEvents="none"
-            style={[
-              styles.layer,
-              { height: layer.height },
-              edge === "top" ? styles.layerTop : styles.layerBottom,
-            ]}
-            maskElement={
-              <LinearGradient
-                colors={layer.colors}
-                locations={layer.locations}
-                style={StyleSheet.absoluteFill}
-              />
-            }
-          >
+      {debugMode
+        ? layout.layers.map((layer, index) => (
+            <View
+              key={index}
+              pointerEvents="none"
+              style={[
+                styles.layer,
+                {
+                  height: layer.height,
+                  backgroundColor: debugLayerColors[index],
+                },
+                edge === "top" ? styles.layerTop : styles.layerBottom,
+              ]}
+            />
+          ))
+        : layout.fadeDistance === 0 ? (
             <BlurView
-              intensity={layout.layerIntensity}
+              intensity={layout.resolvedIntensity}
               tint={tint}
               style={StyleSheet.absoluteFill}
             />
-          </MaskedView>
-        ))
-      )}
+          ) : (
+            layout.layers.map((layer, index) => (
+              <MaskedView
+                key={index}
+                pointerEvents="none"
+                style={[
+                  styles.layer,
+                  { height: layer.height },
+                  edge === "top" ? styles.layerTop : styles.layerBottom,
+                ]}
+                maskElement={
+                  <LinearGradient
+                    colors={layer.colors}
+                    locations={layer.locations}
+                    style={StyleSheet.absoluteFill}
+                  />
+                }
+              >
+                <BlurView
+                  intensity={layout.layerIntensity}
+                  tint={tint}
+                  style={StyleSheet.absoluteFill}
+                />
+              </MaskedView>
+            ))
+          )}
 
-      {customOverlayGradient ? (
+      {debugMode ? null : customOverlayGradient ? (
         <LinearGradient
           colors={customOverlayGradient}
           locations={layout.overlayLocations}

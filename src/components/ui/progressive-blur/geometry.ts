@@ -1,5 +1,3 @@
-import { space } from "@/constants/tokens";
-
 import {
   fadeEndInset,
   fadeEndRatio,
@@ -10,6 +8,8 @@ import {
   maskTransparent,
   maxLayers,
   minLayers,
+  overlayMid,
+  overlayPeak,
 } from "./constants";
 import type {
   ProgressiveBlurEdge,
@@ -33,8 +33,8 @@ export function overlayMask(
   return {
     colors:
       edge === "top"
-        ? ([maskOpaque, maskOpaque, maskTransparent] as const)
-        : ([maskTransparent, maskOpaque, maskOpaque] as const),
+        ? ([overlayPeak, overlayMid, maskTransparent] as const)
+        : ([maskTransparent, overlayMid, overlayPeak] as const),
     locations:
       edge === "top"
         ? ([0, overlayStart, 1] as const)
@@ -74,7 +74,8 @@ export function resolveProgressiveBlur({
     edge === "top"
       ? ([0, overlayStart, 1] as const)
       : ([0, 1 - overlayStart, 1] as const);
-  const step = Math.max(space.sm, fadeDistance / (layerCount + 1));
+  const step =
+    layerCount > 1 ? fadeDistance / (layerCount - 1) : 0;
 
   const layersLayout = Array.from({ length: layerCount }, (_, index) => {
     const inset = Math.min(index * step, fadeDistance);
