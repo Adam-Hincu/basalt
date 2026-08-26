@@ -8,7 +8,6 @@ import {
   maskTransparent,
   maxLayers,
   minLayers,
-  overlayMid,
   overlayPeak,
 } from "./constants";
 import type {
@@ -28,17 +27,13 @@ export function reverseGradient(
 
 export function overlayMask(
   edge: ProgressiveBlurEdge,
-  overlayStart: number,
 ) {
   return {
     colors:
       edge === "top"
-        ? ([overlayPeak, overlayMid, maskTransparent] as const)
-        : ([maskTransparent, overlayMid, overlayPeak] as const),
-    locations:
-      edge === "top"
-        ? ([0, overlayStart, 1] as const)
-        : ([0, 1 - overlayStart, 1] as const),
+        ? ([overlayPeak, maskTransparent] as const)
+        : ([maskTransparent, overlayPeak] as const),
+    locations: ([0, 1] as const),
   };
 }
 

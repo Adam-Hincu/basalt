@@ -7,17 +7,15 @@ import type { ProgressiveBlurEdge } from "./types";
 
 type BackgroundBlendOverlayProps = {
   edge: ProgressiveBlurEdge;
-  overlayStart: number;
   overlayColor: ColorValue;
 };
 
 /** Fades a semantic PlatformColor over the blur so appearance stays grouped. */
 export function BackgroundBlendOverlay({
   edge,
-  overlayStart,
   overlayColor,
 }: BackgroundBlendOverlayProps) {
-  const mask = overlayMask(edge, overlayStart);
+  const mask = overlayMask(edge);
 
   return (
     <MaskedView

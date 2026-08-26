@@ -120,7 +120,6 @@ export const ProgressiveBlur = memo(function ProgressiveBlur({
       ) : useThemeOverlay ? (
         <BackgroundBlendOverlay
           edge={edge}
-          overlayStart={layout.overlayStart}
           overlayColor={overlayColor}
         />
       ) : null}
