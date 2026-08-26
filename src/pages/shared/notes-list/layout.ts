@@ -3,11 +3,11 @@ import { useRef } from "react";
 
 /**
  * Shared list layout animation for catalog changes: add, delete, pin/unpin,
- * and reorder. Scroll pagination is excluded — drive the epoch from `notes`,
- * not the visible window.
+ * and reorder. Scroll pagination is excluded — drive the epoch from the full
+ * item set, not the visible window.
  *
- * Keep this on `List` / `List.ForEach` only — never on the home `Host`
- * (`useViewportSizeMeasurement`). Animating that layout runs Auto Layout from
+ * Keep this on `List` / `List.ForEach` only — never on a `Host` that uses
+ * `useViewportSizeMeasurement`. Animating that layout runs Auto Layout from
  * SwiftUI's async render thread.
  */
 export const listLayoutAnimation = Animation.spring({
@@ -26,11 +26,11 @@ type ListLayoutItem = {
 
 /** Ordered row identity — pinned first, then newest, matching the catalog. */
 export function listLayoutSignature(items: readonly ListLayoutItem[]): string {
-  return items.map((note) => `${note.id}:${note.pinned ? "1" : "0"}`).join("|");
+  return items.map((item) => `${item.id}:${item.pinned ? "1" : "0"}`).join("|");
 }
 
 /**
- * Bumps when the note catalog changes. Skips the first snapshot so mount does
+ * Bumps when the catalog changes. Skips the first snapshot so mount does
  * not animate in from a loading spinner or empty → list swap.
  */
 export function useListLayoutEpoch(items: readonly ListLayoutItem[]): number {

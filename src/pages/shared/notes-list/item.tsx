@@ -1,3 +1,4 @@
+import { noteTitle, type NoteSummary } from "@/api/audio";
 import {
   color,
   fg,
@@ -5,7 +6,6 @@ import {
   space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { noteTitle, type Note } from "@/pages/note/types";
 import {
   Button,
   HStack,
@@ -26,22 +26,27 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { memo } from "react";
 
-export type HomeListItemProps = {
-  note: Pick<
-    Note,
-    "id" | "emoji" | "title" | "date" | "recording-file-name" | "pinned"
-  >;
-  onPress: (id: string, emoji: string) => void;
-  onPin: (id: string) => void;
+export type NoteListItemModel = Pick<
+  NoteSummary,
+  "id" | "emoji" | "title" | "date" | "recording-file-name" | "pinned"
+>;
+
+export type NoteListItemProps = {
+  note: NoteListItemModel;
+  onPress: (note: NoteListItemModel) => void;
+  onPin?: (id: string) => void;
   onDelete: (id: string) => void;
+  /** When true, a full trailing swipe performs delete. Defaults to true. */
+  allowsFullSwipeDelete?: boolean;
 };
 
-export const HomeListItem = memo(function HomeListItem({
+export const NoteListItem = memo(function NoteListItem({
   note,
   onPress,
   onPin,
   onDelete,
-}: HomeListItemProps) {
+  allowsFullSwipeDelete = true,
+}: NoteListItemProps) {
   const { t } = useTranslation();
 
   return (
@@ -52,7 +57,7 @@ export const HomeListItem = memo(function HomeListItem({
         modifiers={[
           frame({ maxWidth: Infinity, alignment: "leading" as const }),
           contentShape(shapes.rectangle()),
-          onTapGesture(() => onPress(note.id, note.emoji)),
+          onTapGesture(() => onPress(note)),
         ]}
       >
         <Text modifiers={[fontStyle("title3")]}>{note.emoji}</Text>
@@ -72,18 +77,24 @@ export const HomeListItem = memo(function HomeListItem({
         />
       </HStack>
 
-      <SwipeActions.Actions edge="leading">
+      {onPin ? (
+        <SwipeActions.Actions edge="leading">
+          <Button
+            label={note.pinned ? t("list.unpin") : t("list.pin")}
+            systemImage={note.pinned ? "pin.slash" : "pin"}
+            modifiers={[labelStyle("iconOnly"), tint(color.warning)]}
+            onPress={() => onPin(note.id)}
+          />
+        </SwipeActions.Actions>
+      ) : null}
+      <SwipeActions.Actions
+        edge="trailing"
+        allowsFullSwipe={allowsFullSwipeDelete}
+      >
         <Button
-          label={note.pinned ? t("home.unpin") : t("home.pin")}
-          systemImage={note.pinned ? "pin.slash" : "pin"}
-          modifiers={[labelStyle("iconOnly"), tint(color.warning)]}
-          onPress={() => onPin(note.id)}
-        />
-      </SwipeActions.Actions>
-      <SwipeActions.Actions edge="trailing" allowsFullSwipe={false}>
-        <Button
-          label={t("home.delete")}
+          label={t("list.delete")}
           systemImage="trash"
+          role="destructive"
           modifiers={[labelStyle("iconOnly"), tint(color.destructive)]}
           onPress={() => onDelete(note.id)}
         />

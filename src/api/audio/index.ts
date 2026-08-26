@@ -3,7 +3,8 @@ export { bootstrapNoteRetention } from "./note-retention";
 export { NOTE_EMOJIS, randomNoteEmoji } from "./note-emojis";
 export {
     createNoteRecord,
-    formatNoteDate
+    formatNoteDate,
+    noteTitle,
 } from "./note-meta";
 export type { NoteRecord, NoteSummary } from "./note-meta";
 export { RecordingProvider, useRecording } from "./recording-context";

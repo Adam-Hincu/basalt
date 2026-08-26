@@ -2,10 +2,10 @@ import { useTranslation } from "@/i18n";
 import { Stack } from "expo-router";
 
 export type HomeToolbarProps = {
-  onTrashPress: () => void;
+  onOpenTrash: () => void;
 };
 
-export function HomeToolbar({ onTrashPress }: HomeToolbarProps) {
+export function HomeToolbar({ onOpenTrash }: HomeToolbarProps) {
   const { t } = useTranslation();
 
   return (
@@ -13,8 +13,8 @@ export function HomeToolbar({ onTrashPress }: HomeToolbarProps) {
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           icon="trash"
-          accessibilityLabel={t("home.trash")}
-          onPress={onTrashPress}
+          accessibilityLabel={t("trash.title")}
+          onPress={onOpenTrash}
         />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">

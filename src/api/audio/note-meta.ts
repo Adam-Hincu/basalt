@@ -23,7 +23,7 @@ export type NoteRecord = {
   trashedAt: number | null;
 };
 
-/** List row. Omits markdown so the home catalog stays small. */
+/** List row. Omits markdown so the catalog stays small. */
 export type NoteSummary = {
   id: string;
   emoji: string;
@@ -36,6 +36,14 @@ export type NoteSummary = {
   sizeBytes: number;
   pinned: boolean;
 };
+
+/** Prefer generated title; fall back to the recording file name. */
+export function noteTitle(
+  note: Pick<NoteRecord | NoteSummary, "title" | "recording-file-name">,
+): string {
+  const title = note.title?.trim();
+  return title || note["recording-file-name"];
+}
 
 const NOTE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",

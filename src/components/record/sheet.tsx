@@ -4,12 +4,12 @@ import { pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { HStack, VStack } from "@expo/ui/swift-ui";
 import {
-  frame,
   interactiveDismissDisabled,
   presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { RecordSheetButton } from "./controls";
 import { RecordButton } from "./record-button";
 import { Waveform } from "./waveform";
@@ -21,6 +21,8 @@ import { Waveform } from "./waveform";
  */
 export function RecordSheet() {
   const { t } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
+  const contentWidth = Math.max(0, Math.round(windowWidth) - space.xl * 2);
   const { status, start, stop, pause, resume } = useRecording();
   const [isPresented, setIsPresented] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
@@ -122,9 +124,9 @@ export function RecordSheet() {
       <VStack
         alignment="center"
         spacing={space.xxxl}
-        modifiers={[pad.y("xxl"), pad.x("xl"), frame({ maxWidth: Infinity })]}
+        modifiers={[pad.y("xxl"), pad.x("xl")]}
       >
-        <Waveform />
+        <Waveform width={contentWidth} />
         <HStack spacing={space.sm}>
           <RecordSheetButton
             label={status.isPaused ? t("record.resume") : t("record.pause")}

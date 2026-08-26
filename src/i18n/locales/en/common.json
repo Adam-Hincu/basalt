@@ -1,4 +1,7 @@
 {
+  "common": {
+    "close": "Close"
+  },
   "home": {
     "title": "My Notes",
     "welcome": "Welcome to basalt",
@@ -6,25 +9,31 @@
     "markdown": "Markdown",
     "openFile": "Open File",
     "record": "Record",
+    "deleteConfirm": "Delete this note?",
+    "deleteConfirmMessage": "This note and its recording will be deleted and can't be recovered.",
+    "cancel": "Cancel"
+  },
+  "list": {
     "delete": "Delete",
     "pin": "Pin",
     "unpin": "Unpin",
     "pinned": "Pinned",
     "notes": "Notes",
-    "deleteConfirm": "Delete this note?",
-    "deleteConfirmMessage": "This note and its recording will be deleted and can't be recovered.",
-    "clearAll": "Clear All",
-    "clearAllConfirm": "Clear all trash?",
-    "clearAllConfirmMessage": "All notes in trash will be permanently deleted and can't be recovered.",
-    "cancel": "Cancel",
-    "emptyTitle": "No Notes",
-    "emptyDescription": "Notes you record will appear here.",
-    "emptyTrashTitle": "No Trash",
-    "emptyTrashDescription": "Notes you delete will appear here.",
     "loading": "Loading notes",
     "loadingMore": "Loading more notes",
-    "trash": "Trash",
-    "close": "Close"
+    "emptyTitle": "No Notes",
+    "emptyDescription": "Notes you record will appear here."
+  },
+  "trash": {
+    "title": "Recently Deleted",
+    "deleteAll": "Delete All",
+    "emptyTitle": "No Deleted Notes",
+    "emptyDescription": "Notes you delete will appear here before they're removed for good.",
+    "deleteConfirm": "Delete this note?",
+    "deleteConfirmMessage": "This note and its recording will be permanently deleted and can't be recovered.",
+    "deleteAllConfirm": "Delete all notes?",
+    "deleteAllConfirmMessage": "Every note in Recently Deleted will be permanently deleted and can't be recovered.",
+    "cancel": "Cancel"
   },
   "note": {
     "back": "Back",
