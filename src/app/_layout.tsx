@@ -1,4 +1,9 @@
-import { RecordingProvider, bootstrapNoteGeneration, bootstrapNoteRetention } from "@/api";
+import {
+  RecordingProvider,
+  bootstrapNoteGeneration,
+  bootstrapNoteRetention,
+  bootstrapSettings,
+} from "@/api";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,9 +21,11 @@ export default function RootLayout() {
   useEffect(() => {
     const stopGeneration = bootstrapNoteGeneration();
     const stopRetention = bootstrapNoteRetention();
+    const stopSettings = bootstrapSettings();
     return () => {
       stopGeneration();
       stopRetention();
+      stopSettings();
     };
   }, []);
 
@@ -47,6 +54,18 @@ export default function RootLayout() {
               // iOS 26 defaults to fullscreen content-pop; keep classic edge
               // swipe so mid-screen scrubbing does not compete with go-back.
               fullScreenGestureEnabled: false,
+            }}
+          />
+          <Stack.Screen
+            name="settings/index"
+            options={{
+              headerTransparent: true,
+            }}
+          />
+          <Stack.Screen
+            name="settings/about"
+            options={{
+              headerTransparent: true,
             }}
           />
         </Stack>

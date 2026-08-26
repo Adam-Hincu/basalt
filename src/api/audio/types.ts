@@ -46,6 +46,8 @@ export type MicrophoneRecordingStatus = {
 
 export type MicrophoneRecordingControls = {
   requestPermission: () => Promise<boolean>;
+  /** Re-reads mic permission without prompting — call when returning from Settings. */
+  refreshPermission: () => Promise<RecordingPermissionStatus>;
   start: () => Promise<void>;
   stop: () => Promise<StopRecordingResult>;
   pause: () => Promise<boolean>;

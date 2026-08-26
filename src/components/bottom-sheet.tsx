@@ -222,7 +222,7 @@ function BottomSheetRoot({
     <NativeBottomSheet {...props} onIsPresentedChange={onIsPresentedChange}>
       <Group
         modifiers={[
-          presentationBackground(color.background as string),
+          presentationBackground(color.groupedBackground as string),
           ...modifiers,
         ]}
       >

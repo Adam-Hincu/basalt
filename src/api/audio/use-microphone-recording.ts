@@ -44,6 +44,7 @@ import type {
     MicrophoneRecordingStatus,
     RecordingFailure,
     RecordingPendingControl,
+    RecordingPermissionStatus,
     SavedRecording,
     StopRecordingResult,
 } from "./types";
@@ -193,11 +194,25 @@ export function useMicrophoneRecording(
   }, [refreshRecordings]);
 
   useEffect(() => {
-    void getMicrophonePermission()
-      .then(setPermission)
-      .catch((permissionError) => {
-        console.warn("[recording] Failed to read microphone permission", permissionError);
-      });
+    const refresh = () => {
+      void getMicrophonePermission()
+        .then(setPermission)
+        .catch((permissionError) => {
+          console.warn("[recording] Failed to read microphone permission", permissionError);
+        });
+    };
+
+    refresh();
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        refresh();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, []);
 
   const stopRef = useRef<() => Promise<StopRecordingResult>>(async () => ({
@@ -298,10 +313,21 @@ export function useMicrophoneRecording(
     };
   }, [isPaused, isRecording, recorder, startedAt]);
 
+  const refreshPermission = useCallback(async (): Promise<RecordingPermissionStatus> => {
+    try {
+      const next = await getMicrophonePermission();
+      setPermission(next);
+      return next;
+    } catch (permissionError) {
+      console.warn("[recording] Failed to read microphone permission", permissionError);
+      return "undetermined";
+    }
+  }, []);
+
   const requestPermission = useCallback(async () => {
-    const granted = await requestMicrophonePermission();
-    setPermission(granted ? "granted" : "denied");
-    return granted;
+    const next = await requestMicrophonePermission();
+    setPermission(next);
+    return next === "granted";
   }, []);
 
   const start = useCallback(async () => {
@@ -316,7 +342,6 @@ export function useMicrophoneRecording(
       if (permission !== "granted") {
         const granted = await requestPermission();
         if (!granted) {
-          setError("start");
           return;
         }
       }
@@ -856,6 +881,7 @@ export function useMicrophoneRecording(
     trashNotes,
     trashNotesReady,
     requestPermission,
+    refreshPermission,
     start,
     stop,
     pause,

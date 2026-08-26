@@ -63,7 +63,12 @@ export function Home() {
       <Stack.Title large style={stackTitle.style} largeStyle={stackTitle.largeStyle}>
         {t("home.title")}
       </Stack.Title>
-      <HomeToolbar onOpenTrash={() => setTrashPresented(true)} />
+      <HomeToolbar
+        onOpenTrash={() => setTrashPresented(true)}
+        onOpenSettings={() => {
+          router.push("/settings");
+        }}
+      />
     </>
   );
 }

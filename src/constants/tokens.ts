@@ -10,6 +10,7 @@ import {
   lineLimit,
   padding,
   shapes,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
   Color,
@@ -60,6 +61,9 @@ export const color = {
   /** Full `PlatformColor` palette. Semantic `color.*` roles should be preferred. */
   ios: Color.ios,
 } as const;
+
+/** SwiftUI `tint()` using the brand token (`color.tint` / system indigo). */
+export const brandTint = tint(color.tint);
 
 /** 8-pt HIG grid. */
 export const space = {

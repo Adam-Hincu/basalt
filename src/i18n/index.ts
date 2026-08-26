@@ -1,6 +1,7 @@
+import { defaultLocale, useSetting } from "@/api/settings";
 import en from "./locales/en/common.json";
 
-export const defaultLocale = "en" as const;
+export { defaultLocale };
 
 type Messages = typeof en;
 
@@ -60,9 +61,8 @@ function resolveLocale(tag: string | undefined): string {
 }
 
 export function useTranslation() {
-  const locale = resolveLocale(
-    Intl.DateTimeFormat().resolvedOptions().locale,
-  );
+  const appLanguage = useSetting("appLanguage");
+  const locale = resolveLocale(appLanguage);
   const messages = catalogs[locale] ?? catalogs[defaultLocale];
 
   return {

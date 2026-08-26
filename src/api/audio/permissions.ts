@@ -1,9 +1,10 @@
 import {
   getRecordingPermissionsAsync,
+  PermissionStatus,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from "expo-audio";
-import { PermissionStatus } from "expo-audio";
+import * as Linking from "expo-linking";
 import { AppState } from "react-native";
 
 import type { RecordingPermissionStatus } from "./types";
@@ -12,15 +13,27 @@ import type { RecordingPermissionStatus } from "./types";
 let pendingPlaybackMode = false;
 let playbackModeFlushSubscribed = false;
 
-function toPermissionStatus(status: PermissionStatus): RecordingPermissionStatus {
-  switch (status) {
-    case PermissionStatus.GRANTED:
-      return "granted";
-    case PermissionStatus.DENIED:
-      return "denied";
-    default:
-      return "undetermined";
+type MicrophonePermissionResponse = Awaited<
+  ReturnType<typeof getRecordingPermissionsAsync>
+>;
+
+/**
+ * Maps Expo’s `PermissionResponse` the way Apple and Expo recommend:
+ * grant if allowed; if `canAskAgain`, keep this as undetermined so we still
+ * call `requestRecordingPermissionsAsync`; otherwise the user must open Settings.
+ */
+function toPermissionStatus(
+  response: MicrophonePermissionResponse,
+): RecordingPermissionStatus {
+  if (response.granted || response.status === PermissionStatus.GRANTED) {
+    return "granted";
   }
+
+  if (response.status === PermissionStatus.UNDETERMINED || response.canAskAgain) {
+    return "undetermined";
+  }
+
+  return "denied";
 }
 
 /** Resolves once the app is active, or rejects after `timeoutMs`. */
@@ -63,13 +76,22 @@ function ensurePlaybackModeFlushOnActive(): void {
 }
 
 export async function getMicrophonePermission(): Promise<RecordingPermissionStatus> {
-  const { status } = await getRecordingPermissionsAsync();
-  return toPermissionStatus(status);
+  const response = await getRecordingPermissionsAsync();
+  return toPermissionStatus(response);
 }
 
-export async function requestMicrophonePermission(): Promise<boolean> {
-  const { granted } = await requestRecordingPermissionsAsync();
-  return granted;
+export async function requestMicrophonePermission(): Promise<RecordingPermissionStatus> {
+  const response = await requestRecordingPermissionsAsync();
+  return toPermissionStatus(response);
+}
+
+/**
+ * Opens this app’s page in Settings (`UIApplication.openSettingsURLString`).
+ * Required after the user has already denied the microphone — iOS will not
+ * show the system prompt again.
+ */
+export async function openAppSettings(): Promise<void> {
+  await Linking.openSettings();
 }
 
 /**

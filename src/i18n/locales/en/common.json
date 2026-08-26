@@ -37,6 +37,16 @@
     "recover": "Recover",
     "loading": "Loading deleted notes"
   },
+  "settings": {
+    "title": "Settings",
+    "appLanguage": "App Language",
+    "aiLanguage": "AI Language",
+    "languageNames": {
+      "en": "English"
+    },
+    "invite": "Invite a friend",
+    "about": "About"
+  },
   "note": {
     "back": "Back",
     "share": "Share",
@@ -62,6 +72,12 @@
     "statusRecording": "Recording…",
     "statusSaved": "Saved. Tap Play to listen.",
     "statusPermissionDenied": "Microphone access is denied. Enable it in Settings to record.",
+    "permissionTitle": "Microphone Access",
+    "permissionDescription": "Basalt records lectures and meetings from your microphone.",
+    "permissionAllow": "Continue",
+    "permissionDeniedTitle": "Microphone Access Off",
+    "permissionDeniedDescription": "Turn on Microphone in Settings to record.",
+    "permissionOpenSettings": "Open Settings",
     "statusStartFailed": "Couldn't start recording. Try again.",
     "statusStopFailed": "Couldn't stop recording. Try again.",
     "statusResumeFailed": "Couldn't resume recording. Try again.",

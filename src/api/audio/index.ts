@@ -7,6 +7,7 @@ export {
     noteTitle,
 } from "./note-meta";
 export type { NoteRecord, NoteSummary } from "./note-meta";
+export { openAppSettings } from "./permissions";
 export { RecordingProvider, useRecording } from "./recording-context";
 export {
     deleteRecording,
