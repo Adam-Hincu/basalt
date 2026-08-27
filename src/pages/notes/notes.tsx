@@ -1,8 +1,8 @@
-import { ContentUnavailable } from "@/components/ui/content-unavailable";
-import { color, hostStyle } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { NotesList, type NoteListItem } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
-import { Host } from "@expo/ui/swift-ui";
+
+const notes: NoteListItem[] = [];
 
 export function NotesPage() {
   const { t } = useTranslation();
@@ -10,13 +10,14 @@ export function NotesPage() {
   return (
     <>
       <Toolbar />
-      <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
-        <ContentUnavailable
-          systemImage="note.text"
-          title={t("notes.empty.title")}
-          description={t("notes.empty.description")}
-        />
-      </Host>
+      <NotesList
+        items={notes}
+        empty={{
+          title: t("notes.empty.title"),
+          description: t("notes.empty.description"),
+          systemImage: "note.text",
+        }}
+      />
     </>
   );
 }
