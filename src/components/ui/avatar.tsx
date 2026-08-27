@@ -10,10 +10,11 @@ import {
 type AvatarProps = {
   /** Local file URI of a profile photo. Falls back to a person icon when omitted. */
   image?: string;
+  /** Edge length. Defaults to the navigation-bar avatar size. */
+  size?: number;
 };
 
-export function Avatar({ image }: AvatarProps) {
-  const size = avatar.size;
+export function Avatar({ image, size = avatar.size }: AvatarProps) {
   const bounds = frame({ width: size, height: size });
 
   if (image) {

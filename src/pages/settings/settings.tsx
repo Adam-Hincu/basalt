@@ -1,4 +1,13 @@
-import { color, flexLeading, fontStyle, hostStyle } from "@/constants/tokens";
+import { Avatar } from "@/components/ui/avatar";
+import {
+  avatar,
+  color,
+  fg,
+  flexLeading,
+  fontStyle,
+  hostStyle,
+  space,
+} from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
   Form,
@@ -8,9 +17,12 @@ import {
   Label,
   Section,
   Spacer,
+  Text,
+  VStack,
 } from "@expo/ui/swift-ui";
 import {
   contentShape,
+  listRowInsets,
   onTapGesture,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -18,6 +30,45 @@ import { Stack, useRouter, type Href } from "expo-router";
 import type { ComponentProps } from "react";
 
 type SystemImage = NonNullable<ComponentProps<typeof Label>["systemImage"]>;
+
+function AccountRow() {
+  const { t } = useTranslation();
+
+  return (
+    <HStack
+      spacing={space.md}
+      alignment="center"
+      modifiers={[
+        listRowInsets({
+          top: avatar.profileInset,
+          leading: avatar.profileInset,
+          bottom: avatar.profileInset,
+          trailing: avatar.profileInset,
+        }),
+      ]}
+    >
+      <Avatar size={avatar.profile} />
+      <VStack
+        alignment="leading"
+        spacing={space.xxs}
+        modifiers={[flexLeading]}
+      >
+        <Text modifiers={[fontStyle("title3", { weight: "bold" }), fg.primary]}>
+          {t("settings.account.signIn")}
+        </Text>
+        <Text modifiers={[fontStyle("subheadline"), fg.secondary]}>
+          {t("settings.account.subtitle")}
+        </Text>
+      </VStack>
+      <Spacer />
+      <Image
+        systemName="chevron.right"
+        color={color.tertiaryLabel}
+        modifiers={[fontStyle("footnote")]}
+      />
+    </HStack>
+  );
+}
 
 function SettingsLink({
   title,
@@ -67,6 +118,9 @@ export function SettingsPage() {
       />
       <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
         <Form>
+          <Section>
+            <AccountRow />
+          </Section>
           <Section>
             <SettingsLink
               title={t("settings.language.title")}

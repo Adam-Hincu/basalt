@@ -85,6 +85,16 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   /** Circular profile photo — navigation-bar control size. */
   export const avatar = {
     size: space.xxxl,
+    /**
+     * Apple Settings Apple Account / profile row photo diameter.
+     * Measured against system Settings; larger than the navigation-bar avatar.
+     */
+    profile: 60,
+    /**
+     * Equal content inset on the Apple Account–style profile row.
+     * More generous than default form rows.
+     */
+    profileInset: space.lg,
   } as const;
   
   export type Space = keyof typeof space;

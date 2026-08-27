@@ -29,8 +29,19 @@
   "noteItem": {
     "emptyDescription": "No additional text"
   },
+  "notesList": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "previous7Days": "Previous 7 Days",
+    "previous30Days": "Previous 30 Days",
+    "loading": "Loading notes"
+  },
   "settings": {
     "title": "Settings",
+    "account": {
+      "signIn": "Sign In",
+      "subtitle": "Sync notes across devices"
+    },
     "language": {
       "title": "Language"
     },
