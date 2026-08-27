@@ -81,6 +81,11 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     sizeRow: 20,
     sizeDisclosure: 13,
   } as const;
+
+  /** Circular profile photo — navigation-bar control size. */
+  export const avatar = {
+    size: space.xxxl,
+  } as const;
   
   export type Space = keyof typeof space;
   

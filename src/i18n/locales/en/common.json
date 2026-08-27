@@ -4,6 +4,10 @@
     "drafts": "Drafts",
     "settings": "Settings"
   },
+  "actions": {
+    "delete": "Delete",
+    "profile": "Profile"
+  },
   "notes": {
     "title": "Notes",
     "empty": {
