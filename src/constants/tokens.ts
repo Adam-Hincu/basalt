@@ -1,0 +1,285 @@
+import {
+    background,
+    buttonBorderShape,
+    containerShape,
+    createModifier,
+    fixedSize,
+    font,
+    foregroundStyle,
+    frame,
+    lineLimit,
+    padding,
+    shapes,
+    tint,
+} from "@expo/ui/swift-ui/modifiers";
+import {
+    Color,
+    DefaultTheme,
+    type Theme,
+} from "expo-router";
+import type { ColorSchemeName, ViewStyle } from "react-native";
+  
+  /**
+   * Native iOS design tokens.
+   *
+   * Prefer SwiftUI components (`Form`, `List`, `Section`, `Button`, `Text`) — they
+   * already use San Francisco, system colors, and continuous corners. Reach for
+   * these tokens only when a modifier needs an explicit value. Never pass a raw
+   * color, point size, or radius in a screen.
+   */
+  
+  export const color = {
+    label: Color.ios.label,
+    secondaryLabel: Color.ios.secondaryLabel,
+    tertiaryLabel: Color.ios.tertiaryLabel,
+    quaternaryLabel: Color.ios.quaternaryLabel,
+    placeholder: Color.ios.placeholderText,
+    link: Color.ios.link,
+  
+    background: Color.ios.systemBackground,
+    secondaryBackground: Color.ios.secondarySystemBackground,
+    tertiaryBackground: Color.ios.tertiarySystemBackground,
+  
+    groupedBackground: Color.ios.systemGroupedBackground,
+    secondaryGroupedBackground: Color.ios.secondarySystemGroupedBackground,
+    tertiaryGroupedBackground: Color.ios.tertiarySystemGroupedBackground,
+  
+    fill: Color.ios.systemFill,
+    secondaryFill: Color.ios.secondarySystemFill,
+    tertiaryFill: Color.ios.tertiarySystemFill,
+    quaternaryFill: Color.ios.quaternarySystemFill,
+  
+    separator: Color.ios.separator,
+    opaqueSeparator: Color.ios.opaqueSeparator,
+  
+    tint: Color.ios.systemIndigo,
+    destructive: Color.ios.systemRed,
+    success: Color.ios.systemGreen,
+    warning: Color.ios.systemOrange,
+  
+    /** Full `PlatformColor` palette. Semantic `color.*` roles should be preferred. */
+    ios: Color.ios,
+  } as const;
+  
+  /** SwiftUI `tint()` using the brand token (`color.tint` / system indigo). */
+  export const brandTint = tint(color.tint);
+  
+  /** 8-pt HIG grid. */
+  export const space = {
+    xxs: 2,
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+    xxxl: 32,
+  } as const;
+  
+  /** SF Symbol sizes aligned with settings list rows. */
+  export const symbols = {
+    sizeRow: 20,
+    sizeDisclosure: 13,
+  } as const;
+  
+  export type Space = keyof typeof space;
+  
+  /**
+   * Markdown table layout. Columns size to their widest cell, wrap only
+   * after this cap, and sit `tableColumnGap` apart.
+   */
+  export const tableColumnMax = space.xxxl * 10;
+  export const tableColumnGap = space.xxxl + space.lg;
+  
+  /**
+   * Fixed continuous-corner (squircle) fallbacks aligned with Apple’s system values.
+   *
+   * Apple defines three shape strategies (WWDC25, Adopting Liquid Glass):
+   * - **Fixed** — constant radius (the values below)
+   * - **Capsule** — radius = half the container height (use `capsule`)
+   * - **Concentric** — container radius minus padding (use `containerSection` / `containerRelative`)
+   *
+   * | Role    | pt | System usage                                      |
+   * |---------|----|---------------------------------------------------|
+   * | control |  8 | Text fields, compact controls, small surfaces     |
+   * | section | 26 | Inset grouped sections (iOS 26; was 10 pre-26)  |
+   * | sheet   | 20 | Modal sheets, large continuous surfaces           |
+   *
+   * Buttons do not use a fixed radius — prefer native `Button` with
+   * `buttonBorder.automatic` or `buttonBorder.capsule`.
+   *
+   * `clipShape('roundedRectangle')` and `cornerRadius()` use circular corners —
+   * always go through `squircle` / `clipSquircle` / `fill` instead.
+   */
+  export const radius = {
+    control: 8,
+    section: 26,
+    sheet: 20,
+  } as const;
+  
+  export type Radius = keyof typeof radius;
+  
+  export const cornerStyle = "continuous" as const;
+  
+  /** System button border — prefer over fixed radii. */
+  export const buttonBorder = {
+    automatic: buttonBorderShape("automatic"),
+    capsule: buttonBorderShape("capsule"),
+    circle: buttonBorderShape("circle"),
+  } as const;
+  
+  export type TextStyleName =
+    | "largeTitle"
+    | "title"
+    | "title2"
+    | "title3"
+    | "headline"
+    | "subheadline"
+    | "body"
+    | "callout"
+    | "footnote"
+    | "caption"
+    | "caption2";
+  
+  export type FontWeight =
+    | "ultraLight"
+    | "thin"
+    | "light"
+    | "regular"
+    | "medium"
+    | "semibold"
+    | "bold"
+    | "heavy"
+    | "black";
+  
+  export type FontDesign = "default" | "rounded" | "serif" | "monospaced";
+  
+  /** San Francisco Dynamic Type styles. Do not pass a point size. */
+  export function fontStyle(
+    textStyle: TextStyleName,
+    options?: { weight?: FontWeight; design?: FontDesign },
+  ) {
+    return font({
+      textStyle,
+      weight: options?.weight,
+      design: options?.design,
+    });
+  }
+  
+  export const fg = {
+    primary: foregroundStyle({ type: "hierarchical", style: "primary" }),
+    secondary: foregroundStyle({ type: "hierarchical", style: "secondary" }),
+    tertiary: foregroundStyle({ type: "hierarchical", style: "tertiary" }),
+    quaternary: foregroundStyle({ type: "hierarchical", style: "quaternary" }),
+    tint: foregroundStyle({ type: "color", color: color.tint }),
+    destructive: foregroundStyle({ type: "color", color: Color.ios.systemRed }),
+    success: foregroundStyle({ type: "color", color: Color.ios.systemGreen }),
+  } as const;
+  
+  export const pad = {
+    system: padding(),
+    horizontal: padding({ horizontal: "default" }),
+    vertical: padding({ vertical: "default" }),
+    all: (key: Space) => padding({ all: space[key] }),
+    x: (key: Space) => padding({ horizontal: space[key] }),
+    y: (key: Space) => padding({ vertical: space[key] }),
+  } as const;
+  
+  /** Flexible leading column — required for text to wrap inside `HStack`. */
+  export const flexLeading = frame({
+    minWidth: 0,
+    maxWidth: Infinity,
+    alignment: "leading",
+  });
+  
+  /** Proposed width, unlimited lines, height follows wrapped text. */
+  export const wrapText = [
+    flexLeading,
+    lineLimit(),
+    fixedSize({ horizontal: false, vertical: true }),
+  ] as const;
+  
+  export function squircle(role: Radius) {
+    return shapes.roundedRectangle({
+      cornerRadius: radius[role],
+      roundedCornerStyle: cornerStyle,
+    });
+  }
+  
+  export const capsule = shapes.capsule({ roundedCornerStyle: cornerStyle });
+  
+  /** Nested views inherit the parent’s continuous corners (iOS 18+). */
+  export const containerRelative = shapes.containerRelativeShape();
+  
+  /** Sets a section-sized container so nested shapes can resolve concentric radii. */
+  export function containerSection() {
+    return containerShape(squircle("section"));
+  }
+  
+  export function clipSquircle(role: Radius) {
+    return createModifier("clipShape", {
+      shape: "roundedRectangle",
+      cornerRadius: radius[role],
+      roundedCornerStyle: cornerStyle,
+    });
+  }
+  
+  export function clipCapsule() {
+    return createModifier("clipShape", {
+      shape: "capsule",
+      roundedCornerStyle: cornerStyle,
+    });
+  }
+  
+  export function fill(
+    fillColor: (typeof color)[Exclude<keyof typeof color, "ios">],
+    role: Radius,
+  ) {
+    return background(fillColor, squircle(role));
+  }
+  
+  /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
+  export function insetGroupedSurface(role: Radius = "section") {
+    return [
+      fill(color.secondaryGroupedBackground, role),
+      clipSquircle(role),
+    ] as const;
+  }
+  
+  /**
+   * Full-screen Host fill. Do not set `backgroundColor` here — painted wrappers
+   * break UIKit large-title scroll linking (Expo / react-native-screens). Use
+   * Stack `contentStyle` for the screen background instead.
+   */
+  export const hostStyle = {
+    screen: {
+      flex: 1,
+    } satisfies ViewStyle,
+  } as const;
+  
+  /** Stack navigation title — primary label, not brand tint. */
+  export const stackTitle = {
+    style: { color: color.label },
+    largeStyle: { color: color.label },
+  } as const;
+  
+  /**
+   * React Navigation / Expo Router theme. Colors are `PlatformColor` values and
+   * adapt with the system — do not add light/dark palettes. `dark` is only the
+   * boolean ThemeProvider and StatusBar need; pick it with `useColorScheme()`
+   * at the root layout, never to choose colors.
+   */
+  export function navigationTheme(scheme: ColorSchemeName): Theme {
+    return {
+      ...DefaultTheme,
+      dark: scheme === "dark",
+      colors: {
+        primary: color.tint,
+        background: color.groupedBackground,
+        card: color.groupedBackground,
+        text: color.label,
+        border: color.separator,
+        notification: color.destructive,
+      },
+    };
+  }  

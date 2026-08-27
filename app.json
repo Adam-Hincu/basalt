@@ -14,7 +14,13 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.adamhincu.basalt",
-      "appleTeamId": "4K35B27QTH"
+      "appleTeamId": "4K35B27QTH",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "en": "./locales/en.json"
     },
     "extra": {
       "eas": {
@@ -31,7 +37,15 @@
           "imageWidth": 76
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en"]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
