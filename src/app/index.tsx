@@ -1,20 +1,5 @@
-import { useTranslation } from "@/i18n";
-import { Text, View, StyleSheet } from "react-native";
+import { Redirect } from "expo-router";
 
 export default function Index() {
-  const { t } = useTranslation();
-
-  return (
-    <View style={styles.container}>
-      <Text>{t("index.editHint")}</Text>
-    </View>
-  );
+  return <Redirect href="/notes" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

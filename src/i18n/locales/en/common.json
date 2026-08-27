@@ -1,5 +1,31 @@
 {
-  "index": {
-    "editHint": "Edit src/app/index.tsx to edit this screen."
+  "tabs": {
+    "notes": "Notes",
+    "drafts": "Drafts",
+    "settings": "Settings"
+  },
+  "notes": {
+    "title": "Notes",
+    "empty": {
+      "title": "No Notes",
+      "description": "Notes you create will appear here."
+    }
+  },
+  "drafts": {
+    "title": "Drafts",
+    "empty": {
+      "title": "No Drafts",
+      "description": "Unfinished notes will appear here."
+    }
+  },
+  "compose": {
+    "title": "New Note"
+  },
+  "settings": {
+    "title": "Settings",
+    "about": {
+      "title": "About",
+      "version": "Version"
+    }
   }
 }

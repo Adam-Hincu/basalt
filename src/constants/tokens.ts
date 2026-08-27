@@ -262,6 +262,15 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     style: { color: color.label },
     largeStyle: { color: color.label },
   } as const;
+
+  /** Nested tab stacks — large titles, grouped canvas. */
+  export const stackScreenOptions = {
+    headerLargeTitleEnabled: true,
+    headerTitleStyle: stackTitle.style,
+    headerLargeTitleStyle: stackTitle.largeStyle,
+    headerTintColor: color.tint,
+    contentStyle: { backgroundColor: color.groupedBackground },
+  } as const;
   
   /**
    * React Navigation / Expo Router theme. Colors are `PlatformColor` values and
