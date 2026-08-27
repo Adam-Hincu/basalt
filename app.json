@@ -8,11 +8,10 @@
       "ios"
     ],
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
     "scheme": "basalt",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/app-icon/AppIcon.icon",
       "bundleIdentifier": "com.adamhincu.basalt",
       "appleTeamId": "4K35B27QTH",
       "infoPlist": {
@@ -32,9 +31,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash-screen/basalt-dark.png",
+          "dark": {
+            "image": "./assets/splash-screen/basalt-light.png",
+            "backgroundColor": "#000000"
+          },
+          "imageWidth": 60
         }
       ],
       "expo-audio",

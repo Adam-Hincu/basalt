@@ -1,0 +1,15 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name-specializations": [
+            { "value": "basalt-dark.svg" },
+            { "appearance": "dark", "value": "basalt-light.svg" },
+            { "appearance": "tinted", "value": "basalt-white.svg" }
+          ]
+        }
+      ]
+    }
+  ]
+}
