@@ -3,8 +3,8 @@ import { avatar, color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, Host } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
-  buttonStyle,
+    accessibilityLabel,
+    buttonStyle,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 

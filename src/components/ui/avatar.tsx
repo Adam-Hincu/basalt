@@ -1,10 +1,10 @@
 import { avatar, color } from "@/constants/tokens";
 import { Image } from "@expo/ui/swift-ui";
 import {
-  aspectRatio,
-  clipShape,
-  frame,
-  resizable,
+    aspectRatio,
+    clipShape,
+    frame,
+    resizable,
 } from "@expo/ui/swift-ui/modifiers";
 
 type AvatarProps = {
