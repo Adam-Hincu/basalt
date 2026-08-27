@@ -15,7 +15,12 @@
       "bundleIdentifier": "com.adamhincu.basalt",
       "appleTeamId": "4K35B27QTH",
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleLocalizations": [
+          "en",
+          "en"
+        ],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "locales": {
@@ -45,7 +50,9 @@
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": ["en"]
+            "ios": [
+              "en"
+            ]
           }
         }
       ]
