@@ -2,29 +2,23 @@
   "expo": {
     "name": "Basalt",
     "slug": "basalt",
+    "owner": "adamproman1",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "scheme": "basalt",
-    "userInterfaceStyle": "automatic",
     "platforms": [
       "ios"
     ],
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "basalt",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "appleTeamId": "4K35B27QTH",
+      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.adamhincu.basalt",
-      "deploymentTarget": "17.0",
-      "icon": "./assets/app-icon/AppIcon.icon",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSSupportsLiveActivities": true
-      },
-      "privacyManifests": {
-        "NSPrivacyAccessedAPITypes": [
-          {
-            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
-          }
-        ]
+      "appleTeamId": "4K35B27QTH"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d"
       }
     },
     "plugins": [
@@ -32,41 +26,16 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-screen/splash-light.png",
-          "imageWidth": 50,
-          "dark": {
-            "backgroundColor": "#000000",
-            "image": "./assets/splash-screen/splash-dark.png"
-          }
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
         }
       ],
-      [
-        "expo-widgets",
-        {
-          "bundleIdentifier": "com.adamhincu.basalt.widgets",
-          "groupIdentifier": "group.com.adamhincu.basalt",
-          "enablePushNotifications": false,
-          "frequentUpdates": false
-        }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone for audio recording.",
-          "enableBackgroundRecording": true
-        }
-      ],
-      "expo-asset"
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    },
-    "extra": {
-      "eas": {
-        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d"
-      }
-    },
-    "owner": "adamproman1"
+    }
   }
 }

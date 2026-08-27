@@ -8,7 +8,7 @@ node_modules/
 dist/
 expo-env.d.ts
 
-# Native / signing
+# Native
 *.orig.*
 *.p8
 *.p12
@@ -28,13 +28,7 @@ yarn-error.*
 *.pem
 
 # local env files
-.env
-.env.*
-!.env.example
 .env*.local
-
-# Separate Vercel API repository
-/vercel-api/
 
 # typescript
 *.tsbuildinfo

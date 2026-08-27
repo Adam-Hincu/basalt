@@ -5,11 +5,6 @@
     "source.sortMembers": "explicit"
   },
   "files.exclude": {
-    ".gitignore": true,
-    "expo-env.d.ts": true,
-    "tsconfig.json": true,
-    "package-lock.json": true,
-    ".expo": true,
     ".vscode": true,
     "node_modules": true
   }
