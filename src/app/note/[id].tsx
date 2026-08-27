@@ -6,6 +6,7 @@ import {
   subscribeNoteCatalog,
   touchNoteOpened,
 } from "@/api/audio";
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import { stackTitle } from "@/constants/tokens";
 import { NoteToolbar } from "@/pages/note/components/toolbar";
 import { NoteLoading, NoteNotFound } from "@/pages/note/loading";
@@ -59,6 +60,7 @@ export default function NoteScreen() {
   const id = firstParam(rawId);
   const emojiParam = firstParam(rawEmoji);
   const navigation = useNavigation();
+  const { present } = useErrorDialog();
 
   const [note, setNote] = useState<NoteModel | undefined>(() => peekNote(id));
   const [NoteView, setNoteView] = useState<NoteView | null>(null);
@@ -81,6 +83,13 @@ export default function NoteScreen() {
     void import("@/pages/note/note").then((mod) => {
       if (!cancelled) {
         setNoteView(() => mod.Note);
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        present({
+          title: "note.loadFailedTitle",
+          message: "note.loadFailed",
+        });
       }
     });
 
@@ -108,13 +117,28 @@ export default function NoteScreen() {
         }
 
         setNote((current) => applyMarkdown(current, loaded.id, markdown));
+      }).catch(() => {
+        if (!cancelled) {
+          present({
+            title: "note.loadFailedTitle",
+            message: "note.loadFailed",
+          });
+        }
       });
+    }).catch(() => {
+      if (!cancelled) {
+        present({
+          title: "note.loadFailedTitle",
+          message: "note.loadFailed",
+        });
+        setMissing(true);
+      }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, present]);
 
   useEffect(() => {
     setRevealed(false);
@@ -171,9 +195,14 @@ export default function NoteScreen() {
             setNote(loaded);
             setMissing(false);
           }
+        }).catch(() => {
+          present({
+            title: "note.loadFailedTitle",
+            message: "note.loadFailed",
+          });
         });
       });
-    }, [id]),
+    }, [id, present]),
   );
 
   if (missing && !note) {

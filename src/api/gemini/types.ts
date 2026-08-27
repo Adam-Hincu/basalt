@@ -9,6 +9,9 @@ export const generateErrorMessageKey = {
   file_processing_failed: "generate.processingFailed",
   unauthorized: "generate.unauthorized",
   network: "generate.network",
+  busy: "generate.busy",
+  validation: "generate.inferenceFailed",
+  misconfigured: "generate.unauthorized",
 } as const;
 
 export type GenerateErrorCode = keyof typeof generateErrorMessageKey;
@@ -36,4 +39,9 @@ export type GenerateWithMediaResult = {
   title: string;
   markdown: string;
   model: string;
+};
+
+export type GenerationFailure = {
+  code: string;
+  message: string;
 };

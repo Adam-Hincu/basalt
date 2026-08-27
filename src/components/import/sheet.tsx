@@ -4,13 +4,12 @@ import {
   importAudioFromFiles,
 } from "@/api/audio";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import { ListRowButton } from "@/components/ui/list-row-button";
 import { color, fg, symbols } from "@/constants/tokens";
 import { useTranslation, type TxKey } from "@/i18n";
 import { ContentLoading } from "@/pages/shared";
 import {
-  Alert,
-  Button,
   Form,
   Group,
   Image,
@@ -48,8 +47,8 @@ export function ImportSheet({
   onIsPresentedChange,
 }: ImportSheetProps) {
   const { t } = useTranslation();
+  const { present } = useErrorDialog();
   const [busy, setBusy] = useState(false);
-  const [errorKey, setErrorKey] = useState<TxKey | null>(null);
   const picking = useRef(false);
 
   useEffect(() => {
@@ -58,7 +57,6 @@ export function ImportSheet({
     }
 
     setBusy(false);
-    setErrorKey(null);
     picking.current = false;
   }, [isPresented]);
 
@@ -69,7 +67,6 @@ export function ImportSheet({
 
     picking.current = true;
     void (async () => {
-      setErrorKey(null);
       try {
         const saved = await importAudioFromFiles({
           onPicked: () => setBusy(true),
@@ -81,8 +78,10 @@ export function ImportSheet({
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         onIsPresentedChange(false);
       } catch (error) {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        setErrorKey(importErrorMessageKey(error));
+        present({
+          title: "import.failedTitle",
+          message: importErrorMessageKey(error),
+        });
       } finally {
         picking.current = false;
         setBusy(false);
@@ -91,64 +90,46 @@ export function ImportSheet({
   };
 
   return (
-    <Alert
-      title={t("import.failedTitle")}
-      isPresented={errorKey != null}
-      onIsPresentedChange={(presented) => {
-        if (!presented) {
-          setErrorKey(null);
-        }
-      }}
+    <BottomSheet
+      isPresented={isPresented}
+      onIsPresentedChange={onIsPresentedChange}
+      closeButton
+      modifiers={[
+        presentationDetents(["medium"]),
+        presentationDragIndicator("hidden"),
+      ]}
     >
-      <Alert.Trigger>
-        <BottomSheet
-          isPresented={isPresented}
-          onIsPresentedChange={onIsPresentedChange}
-          closeButton
-          modifiers={[
-            presentationDetents(["medium"]),
-            presentationDragIndicator("hidden"),
-          ]}
-        >
-          <Group
-            modifiers={[
-              frame({ maxWidth: Infinity, maxHeight: Infinity }),
-            ]}
-          >
-            {busy ? (
-              <ContentLoading label={t("import.importing")} />
-            ) : (
-              <Form>
-                <Section
-                  title={t("import.title")}
-                  footer={<Text>{t("import.formatsFooter")}</Text>}
-                >
-                  <ListRowButton onPress={onPickFromFiles}>
-                    <Image
-                      systemName="folder"
-                      size={symbols.sizeRow}
-                      color={color.secondaryLabel}
-                    />
-                    <Text modifiers={[fg.primary]}>{t("import.fromFiles")}</Text>
-                    <Spacer />
-                    <Image
-                      systemName="chevron.right"
-                      size={symbols.sizeDisclosure}
-                      color={color.tertiaryLabel}
-                    />
-                  </ListRowButton>
-                </Section>
-              </Form>
-            )}
-          </Group>
-        </BottomSheet>
-      </Alert.Trigger>
-      <Alert.Actions>
-        <Button label={t("import.ok")} role="cancel" />
-      </Alert.Actions>
-      <Alert.Message>
-        <Text>{errorKey ? t(errorKey) : ""}</Text>
-      </Alert.Message>
-    </Alert>
+      <Group
+        modifiers={[
+          frame({ maxWidth: Infinity, maxHeight: Infinity }),
+        ]}
+      >
+        {busy ? (
+          <ContentLoading label={t("import.importing")} />
+        ) : (
+          <Form>
+            <Section
+              title={t("import.title")}
+              footer={<Text>{t("import.formatsFooter")}</Text>}
+            >
+              <ListRowButton onPress={onPickFromFiles}>
+                <Image
+                  systemName="folder"
+                  size={symbols.sizeRow}
+                  color={color.secondaryLabel}
+                />
+                <Text modifiers={[fg.primary]}>{t("import.fromFiles")}</Text>
+                <Spacer />
+                <Image
+                  systemName="chevron.right"
+                  size={symbols.sizeDisclosure}
+                  color={color.tertiaryLabel}
+                />
+              </ListRowButton>
+            </Section>
+          </Form>
+        )}
+      </Group>
+    </BottomSheet>
   );
 }

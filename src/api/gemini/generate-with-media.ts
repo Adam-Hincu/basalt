@@ -1,6 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import { AppState } from "react-native";
 
+import { notifyNoteCatalogChanged } from "@/api/audio/note-catalog-events";
 import { loadNoteMeta } from "@/api/audio/recordings";
 import { getAiLanguageName } from "@/api/settings";
 
@@ -13,7 +14,17 @@ import {
     isAbortError,
     throwIfAborted,
 } from "./client";
-import { MediaGenerationError } from "./errors";
+import {
+    isRetryableApiError,
+    mapApiErrorCode,
+    MediaGenerationError,
+    toMediaGenerationError,
+} from "./errors";
+import {
+  consumeGenerationFailure,
+  saveGenerationFailure,
+  UNSCOPED_GENERATION_FAILURE_ID,
+} from "./generation-failures";
 import {
     enqueueNoteGenerationRequest,
     peekQueuedNoteGeneration,
@@ -36,8 +47,10 @@ import type {
 } from "./types";
 import { ensureTicket, uploadMediaToGemini } from "./upload";
 
-const GENERATE_ATTEMPTS = 48;
+const PROCESSING_POLL_ATTEMPTS = 90;
+const TRANSIENT_RETRIES = 3;
 const GENERATE_RETRY_MS = 2_000;
+const GENERATE_REQUEST_TIMEOUT_MS = 320_000;
 const RUNTIME_JOB_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
 type Runtime = {
@@ -65,20 +78,14 @@ function linkAbort(signal?: AbortSignal): AbortController {
   return controller;
 }
 
-function failJob(job: GenerationJob, error: unknown): never {
-  const code =
-    error instanceof MediaGenerationError ? error.code : "inference_failed";
-  const message = error instanceof Error ? error.message : "Generation failed";
-  patchJob(job, {
-    phase: "failed",
-    error: { code, message },
-  });
-  throw error instanceof MediaGenerationError
-    ? error
-    : new MediaGenerationError("inference_failed", message, {
-        cause: error,
-        retryable: true,
-      });
+function failGeneration(job: GenerationJob, error: unknown): MediaGenerationError {
+  const mapped = toMediaGenerationError(error);
+  clearJob();
+  saveGenerationFailure(
+    job.noteId ?? UNSCOPED_GENERATION_FAILURE_ID,
+    mapped,
+  );
+  return mapped;
 }
 
 function noteStillNeedsGeneration(noteId: string): boolean {
@@ -100,8 +107,11 @@ async function finalizeJob(
       applyGenerationResultToNote(current.noteId, result);
       current = patchJob(current, { appliedToNote: true });
     } catch (error) {
-      console.warn("[note-generation] Failed to write note sidecar", current.noteId, error);
-      return;
+      throw new MediaGenerationError(
+        "inference_failed",
+        error instanceof Error ? error.message : "Couldn't save the overview",
+        { cause: error, retryable: false },
+      );
     }
   }
 
@@ -135,7 +145,8 @@ function drainNoteGenerationQueue(): void {
       continue;
     }
 
-    void generateWithMedia({
+    try {
+      const promise = generateWithMedia({
       noteId: next.noteId,
       userInitiated: next.userInitiated,
       file: {
@@ -145,13 +156,13 @@ function drainNoteGenerationQueue(): void {
         name: next.displayName,
       },
       prompt: next.prompt,
-    }).catch((error) => {
-      console.warn(
-        "[note-generation] Queued analysis failed",
-        next.noteId,
-        error,
-      );
     });
+      void promise.catch((error) => {
+        saveGenerationFailure(next.noteId, error);
+      });
+    } catch (error) {
+      saveGenerationFailure(next.noteId, error);
+    }
     return;
   }
 }
@@ -172,26 +183,30 @@ function jobMatchesNote(job: GenerationJob, noteId: string): boolean {
 export async function cancelGenerationForNote(noteId: string): Promise<void> {
   removeQueuedGenerationsForNote(noteId);
 
-  const job = loadJob();
-  if (!job || !jobMatchesNote(job, noteId)) {
-    return;
-  }
-
-  if (runtime?.jobId === job.id) {
-    runtime.controller.abort();
-    try {
-      await runtime.promise;
-    } catch {
-      // Cancelled or replaced.
+  try {
+    const job = loadJob();
+    if (!job || !jobMatchesNote(job, noteId)) {
+      return;
     }
-    return;
-  }
 
-  if (isOpenJob(job)) {
-    await cleanupGemini(job);
+    if (runtime?.jobId === job.id) {
+      runtime.controller.abort();
+      try {
+        await runtime.promise;
+      } catch {
+        // Cancelled or replaced.
+      }
+      return;
+    }
+
+    if (isOpenJob(job)) {
+      await cleanupGemini(job);
+    }
+    clearJob();
+    drainNoteGenerationQueue();
+  } finally {
+    consumeGenerationFailure(noteId);
   }
-  clearJob();
-  drainNoteGenerationQueue();
 }
 
 async function cleanupGemini(job: GenerationJob): Promise<void> {
@@ -224,13 +239,17 @@ async function infer(
     throw new MediaGenerationError(
       "inference_failed",
       "Upload completed without a Gemini file reference",
+      { retryable: false },
     );
   }
 
   let current = patchJob(job, { phase: "generating" });
   current = await ensureTicket(current, signal);
 
-  for (let attempt = 0; attempt < GENERATE_ATTEMPTS; attempt += 1) {
+  let processingAttempts = 0;
+  let transientAttempts = 0;
+
+  while (processingAttempts < PROCESSING_POLL_ATTEMPTS) {
     throwIfAborted(signal);
 
     try {
@@ -245,6 +264,7 @@ async function infer(
           language: getAiLanguageName(),
         },
         signal,
+        { timeoutMs: GENERATE_REQUEST_TIMEOUT_MS },
       );
 
       if (response.status === 401) {
@@ -253,32 +273,39 @@ async function infer(
       }
 
       if (response.status === 202) {
+        processingAttempts += 1;
         await delay(GENERATE_RETRY_MS, signal);
         continue;
       }
 
       const payload = response.json as GenerateWithMediaResult & ApiErrorBody;
       if (response.status < 200 || response.status >= 300) {
-        const code = payload.error?.code ?? "inference_failed";
-        const retryable =
-          response.status === 408 ||
-          response.status === 429 ||
-          response.status >= 500;
+        const code = mapApiErrorCode(payload.error?.code, response.status);
+        const retryable = isRetryableApiError(code, response.status);
         const error = new MediaGenerationError(
           code,
           payload.error?.message ?? "The API request failed",
           { status: response.status, retryable },
         );
-        if (retryable) {
-          await delay(GENERATE_RETRY_MS * Math.min(attempt + 1, 5), signal);
+        if (retryable && transientAttempts < TRANSIENT_RETRIES) {
+          transientAttempts += 1;
+          await delay(GENERATE_RETRY_MS * Math.min(transientAttempts, 5), signal);
           continue;
         }
         throw error;
       }
 
       if (!payload.title?.trim() || !payload.markdown?.trim()) {
-        await delay(GENERATE_RETRY_MS, signal);
-        continue;
+        if (transientAttempts < TRANSIENT_RETRIES) {
+          transientAttempts += 1;
+          await delay(GENERATE_RETRY_MS, signal);
+          continue;
+        }
+        throw new MediaGenerationError(
+          "inference_failed",
+          "The API returned an incomplete response",
+          { status: response.status, retryable: false },
+        );
       }
 
       return {
@@ -292,17 +319,18 @@ async function infer(
       }
       const retryable =
         error instanceof MediaGenerationError ? error.retryable : true;
-      if (!retryable || attempt >= GENERATE_ATTEMPTS - 1) {
-        throw error;
+      if (!retryable || transientAttempts >= TRANSIENT_RETRIES) {
+        throw toMediaGenerationError(error);
       }
-      await delay(GENERATE_RETRY_MS * Math.min(attempt + 1, 5), signal);
+      transientAttempts += 1;
+      await delay(GENERATE_RETRY_MS * Math.min(transientAttempts, 5), signal);
     }
   }
 
   throw new MediaGenerationError(
     "timeout",
     "Gemini is still processing the file",
-    { retryable: true },
+    { retryable: false },
   );
 }
 
@@ -351,25 +379,18 @@ async function executeJob(
   } catch (error) {
     if (isAbortError(error, options.signal)) {
       await cleanupGemini(current);
+      const note =
+        current.noteId != null ? loadNoteMeta(current.noteId) : null;
+      if (note && current.noteId && noteStillNeedsGeneration(current.noteId)) {
+        throw failGeneration(current, cancelledError(error));
+      }
       clearJob();
-      drainNoteGenerationQueue();
+      notifyNoteCatalogChanged();
       throw cancelledError(error);
     }
 
-    const retryable =
-      error instanceof MediaGenerationError ? error.retryable : true;
-    if (!retryable) {
-      await cleanupGemini(current);
-      failJob(current, error);
-    }
-
-    patchJob(current, {
-      error: {
-        code: error instanceof MediaGenerationError ? error.code : "network",
-        message: error instanceof Error ? error.message : "Generation failed",
-      },
-    });
-    throw error;
+    await cleanupGemini(current);
+    throw failGeneration(current, error);
   }
 }
 
@@ -439,21 +460,45 @@ export async function resumePendingGeneration(options?: {
   }
 
   if (job.phase === "failed") {
-    clearJob();
+    failGeneration(
+      job,
+      new MediaGenerationError(
+        job.error?.code ?? "inference_failed",
+        job.error?.message ?? "Generation failed",
+        { retryable: false },
+      ),
+    );
     drainNoteGenerationQueue();
     return null;
   }
 
   if (!job.userInitiated) {
     await cleanupGemini(job);
-    clearJob();
+    if (job.noteId && noteStillNeedsGeneration(job.noteId)) {
+      failGeneration(
+        job,
+        new MediaGenerationError(
+          "upload_interrupted",
+          "Overview generation was interrupted",
+          { retryable: false },
+        ),
+      );
+    } else {
+      clearJob();
+      notifyNoteCatalogChanged();
+    }
     drainNoteGenerationQueue();
     return null;
   }
 
   if (Date.now() - job.createdAt > RUNTIME_JOB_MAX_AGE_MS) {
     await cleanupGemini(job);
-    clearJob();
+    failGeneration(
+      job,
+      new MediaGenerationError("timeout", "Overview generation timed out", {
+        retryable: false,
+      }),
+    );
     drainNoteGenerationQueue();
     return null;
   }
@@ -461,7 +506,12 @@ export async function resumePendingGeneration(options?: {
   const source = new File(job.localUri);
   if (!source.exists) {
     await cleanupGemini(job);
-    clearJob();
+    failGeneration(
+      job,
+      new MediaGenerationError("upload_failed", "The recording file is missing", {
+        retryable: false,
+      }),
+    );
     drainNoteGenerationQueue();
     return null;
   }
@@ -508,7 +558,12 @@ export function startGenerationRuntime(): () => void {
     appStateSubscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         void resumeGenerationPipeline().catch((error) => {
-          console.warn("[note-generation] Failed to resume on foreground", error);
+          const active = loadJob();
+          if (active) {
+            failGeneration(active, error);
+            return;
+          }
+          saveGenerationFailure(UNSCOPED_GENERATION_FAILURE_ID, error);
         });
       }
     });
@@ -523,7 +578,12 @@ export function startGenerationRuntime(): () => void {
 export function resumeGenerationPipeline(): Promise<void> {
   return resumePendingGeneration()
     .catch((error) => {
-      console.warn("[note-generation] Failed to resume pending generation", error);
+      const active = loadJob();
+      if (active) {
+        failGeneration(active, error);
+      } else {
+        saveGenerationFailure(UNSCOPED_GENERATION_FAILURE_ID, error);
+      }
       return null;
     })
     .then(() => undefined)
@@ -556,7 +616,12 @@ export function consumeInterruptedUpload(): boolean {
   if (file.exists) {
     return false;
   }
-  clearJob();
+  failGeneration(
+    job,
+    new MediaGenerationError("upload_interrupted", "The upload was interrupted", {
+      retryable: false,
+    }),
+  );
   return true;
 }
 

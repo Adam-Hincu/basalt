@@ -1,6 +1,7 @@
 import { listNotes, loadNoteMeta } from "@/api/audio/recordings";
 
 import { generateWithMedia, resumeGenerationPipeline, startGenerationRuntime } from "./generate-with-media";
+import { saveGenerationFailure, peekGenerationFailure } from "./generation-failures";
 import {
     enqueueNoteGenerationRequest,
     type QueuedNoteGeneration
@@ -65,41 +66,32 @@ export function enqueueNoteGeneration(input: EnqueueNoteGenerationInput): void {
     return;
   }
 
-  void generateWithMedia({
-    noteId: input.noteId,
-    userInitiated: true,
-    file: {
-      uri: input.audioUri,
-      mimeType: input.mimeType ?? "audio/mp4",
-      sizeBytes: input.sizeBytes,
-      name: input.displayName,
-    },
-    prompt: input.prompt,
-  }).catch((error) => {
-    logBackgroundGenerationFailure("Background analysis failed", input.noteId, error);
-  });
+  try {
+    const promise = generateWithMedia({
+      noteId: input.noteId,
+      userInitiated: true,
+      file: {
+        uri: input.audioUri,
+        mimeType: input.mimeType ?? "audio/mp4",
+        sizeBytes: input.sizeBytes,
+        name: input.displayName,
+      },
+      prompt: input.prompt,
+    });
+    void promise.catch((error) => {
+      saveGenerationFailure(input.noteId, error);
+    });
+  } catch (error) {
+    saveGenerationFailure(input.noteId, error);
+  }
 }
 
 export { isNoteGenerationActive, isNoteGenerationPending };
 
-function logBackgroundGenerationFailure(
-  context: string,
-  noteId: string | undefined,
-  error: unknown,
-): void {
-  console.warn(
-    `[note-generation] ${context}`,
-    noteId ?? "unknown",
-    error,
-  );
-}
-
 /** Starts the generation runtime and resumes in-flight user-initiated analysis. */
 export function bootstrapNoteGeneration(): () => void {
   const stop = startGenerationRuntime();
-  void resumeGenerationPipeline().catch((error) => {
-    logBackgroundGenerationFailure("Failed to resume pipeline", undefined, error);
-  });
+  void resumeGenerationPipeline();
   return stop;
 }
 
@@ -108,6 +100,9 @@ export async function reconcilePendingNoteGenerations(): Promise<void> {
   const notes = await listNotes();
   for (const summary of notes) {
     if (isNoteGenerationPending(summary.id)) {
+      continue;
+    }
+    if (peekGenerationFailure(summary.id)) {
       continue;
     }
     if (!summary.audio) {

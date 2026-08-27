@@ -112,8 +112,11 @@ export async function backgroundJsonPost(
   path: string,
   body: unknown,
   signal?: AbortSignal,
+  options?: { timeoutMs?: number },
 ): Promise<{ status: number; json: unknown }> {
   throwIfAborted(signal);
+  const timeoutMs = options?.timeoutMs ?? 320_000;
+  const timeout = linkTimeout(signal, timeoutMs);
   const file = new File(Paths.cache, `basalt-api-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`);
   if (!file.exists) {
     file.create();
@@ -125,7 +128,7 @@ export async function backgroundJsonPost(
     uploadType: UploadType.BINARY_CONTENT,
     sessionType: "background",
     mimeType: "application/json",
-    signal,
+    signal: timeout.signal,
     headers: {
       authorization: `Bearer ${apiKey()}`,
       "content-type": "application/json",
@@ -143,44 +146,108 @@ export async function backgroundJsonPost(
       // ignore
     }
 
-    let json: unknown = {};
-    if (result.body) {
-      try {
-        json = JSON.parse(result.body) as unknown;
-      } catch {
-        throw new MediaGenerationError(
-          "inference_failed",
-          "The API returned an invalid response",
-          { status: result.status, retryable: true },
-        );
-      }
-    }
-    return { status: result.status, json };
+    return parseBackgroundResponse(result.status, result.body);
   } catch (error) {
-    if (isAbortError(error, signal)) {
-      try {
-        task.cancel();
-      } catch {
-        // ignore
-      }
-      task.release();
-      try {
-        if (file.exists) {
-          file.delete();
-        }
-      } catch {
-        // ignore
-      }
-      throw cancelledError(error);
+    try {
+      task.cancel();
+    } catch {
+      // ignore
     }
+    task.release();
+    try {
+      if (file.exists) {
+        file.delete();
+      }
+    } catch {
+      // ignore
+    }
+
     if (error instanceof MediaGenerationError) {
       throw error;
     }
-    // Keep the request file and native session so iOS can finish the transfer.
+    if (signal?.aborted) {
+      throw cancelledError(error);
+    }
+    if (timeout.timedOut) {
+      throw new MediaGenerationError("timeout", "The request timed out", {
+        cause: error,
+        retryable: false,
+      });
+    }
+    if (isAbortError(error, signal)) {
+      throw cancelledError(error);
+    }
     throw new MediaGenerationError("network", "Could not reach the API", {
       cause: error,
       retryable: true,
     });
+  } finally {
+    timeout.clear();
+  }
+}
+
+function linkTimeout(
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): { signal: AbortSignal; timedOut: boolean; clear: () => void } {
+  const controller = new AbortController();
+  const state = { timedOut: false };
+  const timer = setTimeout(() => {
+    state.timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort, { once: true });
+  if (signal?.aborted) {
+    controller.abort();
+  }
+  return {
+    get timedOut() {
+      return state.timedOut;
+    },
+    signal: controller.signal,
+    clear: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    },
+  };
+}
+
+function parseBackgroundResponse(
+  status: number,
+  body: string | undefined,
+): { status: number; json: unknown } {
+  const text = body?.trim() ?? "";
+  if (!text) {
+    if (status === 504 || status === 408) {
+      throw new MediaGenerationError("timeout", "The request timed out", {
+        status,
+        retryable: false,
+      });
+    }
+    if (status === 0 || status >= 500) {
+      throw new MediaGenerationError("network", "Could not reach the API", {
+        status,
+        retryable: true,
+      });
+    }
+    return { status, json: {} };
+  }
+
+  try {
+    return { status, json: JSON.parse(text) as unknown };
+  } catch {
+    if (status === 504 || status === 408 || /timed?\s*out/i.test(text)) {
+      throw new MediaGenerationError("timeout", "The request timed out", {
+        status,
+        retryable: false,
+      });
+    }
+    throw new MediaGenerationError(
+      "inference_failed",
+      "The API returned an invalid response",
+      { status, retryable: status >= 500 },
+    );
   }
 }
 

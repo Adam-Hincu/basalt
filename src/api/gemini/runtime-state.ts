@@ -1,4 +1,4 @@
-import { loadJob, sameMedia, type GenerationJob } from "./job";
+import { isOpenJob, loadJob, sameMedia, type GenerationJob } from "./job";
 import {
   isNoteGenerationQueued,
   queuedNoteGeneration,
@@ -13,7 +13,7 @@ export function isNoteGenerationActive(noteId: string): boolean {
   if (!job?.noteId || job.noteId !== noteId) {
     return false;
   }
-  return job.phase !== "failed";
+  return isOpenJob(job);
 }
 
 export function isGenerationBusyForOtherNote(noteId: string): boolean {

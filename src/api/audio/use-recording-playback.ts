@@ -18,6 +18,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
   const loadedWaiter = useRef<(() => void) | null>(null);
   const busyRef = useRef(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState(false);
 
   const setBusy = useCallback((next: boolean) => {
     busyRef.current = next;
@@ -71,6 +72,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
       }
 
       void (async () => {
+        setError(false);
         try {
           if (loadedSource.current === target) {
             await configureAudioForPlayback();
@@ -91,6 +93,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
         } catch (playError) {
           console.error("[recording] Failed to play take", playError);
           loadedSource.current = null;
+          setError(true);
         } finally {
           setBusy(false);
         }
@@ -112,6 +115,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     }
 
     void (async () => {
+      setError(false);
       try {
         const needsLoad = loadedSource.current !== source;
         if (needsLoad) {
@@ -124,6 +128,7 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
       } catch (replayError) {
         console.error("[recording] Failed to replay take", replayError);
         loadedSource.current = null;
+        setError(true);
       } finally {
         setBusy(false);
       }
@@ -140,6 +145,10 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
     [player],
   );
 
+  const clearError = useCallback(() => {
+    setError(false);
+  }, []);
+
   return {
     status: {
       playing: status.playing,
@@ -147,11 +156,13 @@ export function useRecordingPlayback(source: string | null): RecordingPlayback {
       duration: status.duration,
       isLoaded: status.isLoaded,
       isBusy,
+      error,
     },
     isReady: source != null,
     play,
     pause,
     replay,
     seek,
+    clearError,
   };
 }

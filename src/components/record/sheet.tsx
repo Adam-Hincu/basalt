@@ -106,7 +106,12 @@ export function RecordSheet() {
       return;
     }
 
-    if (status.permission === "denied" || (status.error != null && status.error !== "resume")) {
+    if (
+      status.permission === "denied" ||
+      status.error === "start" ||
+      status.error === "storage" ||
+      status.error === "save"
+    ) {
       dismissSheet();
     }
   }, [
@@ -216,9 +221,6 @@ export function RecordSheet() {
                     void (async () => {
                       const ok = status.isPaused ? await resume() : await pause();
                       if (!ok) {
-                        void Haptics.notificationAsync(
-                          Haptics.NotificationFeedbackType.Warning,
-                        );
                         return;
                       }
                       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -236,9 +238,6 @@ export function RecordSheet() {
                     void (async () => {
                       const result = await stop();
                       if (!result.ended) {
-                        void Haptics.notificationAsync(
-                          Haptics.NotificationFeedbackType.Warning,
-                        );
                         return;
                       }
 

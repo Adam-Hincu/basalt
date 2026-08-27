@@ -16,7 +16,20 @@ export const recordingFailureMessageKey = {
   start: "record.statusStartFailed",
   stop: "record.statusStopFailed",
   resume: "record.statusResumeFailed",
+  pause: "record.statusPauseFailed",
   storage: "record.statusStorageFailed",
+  save: "record.statusSaveFailed",
+  load: "notes.loadFailed",
+} as const;
+
+export const recordingFailureTitleKey = {
+  start: "record.failedTitle",
+  stop: "record.failedTitle",
+  resume: "record.failedTitle",
+  pause: "record.failedTitle",
+  storage: "record.failedTitle",
+  save: "record.failedTitle",
+  load: "notes.loadFailedTitle",
 } as const;
 
 export type RecordingFailure = keyof typeof recordingFailureMessageKey;
@@ -62,6 +75,7 @@ export type MicrophoneRecordingControls = {
   toggleNotePinned: (id: string) => Promise<void>;
   refreshRecordings: () => Promise<void>;
   refreshTrash: () => Promise<void>;
+  clearError: () => void;
 };
 
 export type MicrophoneRecording = {
@@ -81,6 +95,7 @@ export type RecordingPlaybackStatus = {
   duration: number;
   isLoaded: boolean;
   isBusy: boolean;
+  error: boolean;
 };
 
 export type RecordingPlaybackControls = {
@@ -88,6 +103,7 @@ export type RecordingPlaybackControls = {
   pause: () => void;
   replay: () => void;
   seek: (seconds: number) => void;
+  clearError: () => void;
 };
 
 export type RecordingPlayback = {

@@ -1,3 +1,4 @@
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import { formatShareNoteMessage } from "@/constants/share";
 import { useTranslation } from "@/i18n";
 import { Stack, useRouter } from "expo-router";
@@ -15,6 +16,7 @@ function shareableMarkdown(note: Note | undefined): string | null {
 
 export function NoteToolbar({ note }: NoteToolbarProps) {
   const { t } = useTranslation();
+  const { present } = useErrorDialog();
   const router = useRouter();
   const markdown = shareableMarkdown(note);
   const canShare = markdown != null;
@@ -45,6 +47,11 @@ export function NoteToolbar({ note }: NoteToolbarProps) {
                 header: t("note.shareHeader"),
                 footer: t("note.shareFooter"),
               }),
+            }).catch(() => {
+              present({
+                title: "note.shareFailedTitle",
+                message: "note.shareFailed",
+              });
             });
           }}
         />

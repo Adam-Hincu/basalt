@@ -1,5 +1,6 @@
 import { useRecording } from "@/api/audio";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesCatalog } from "@/pages/shared";
@@ -35,6 +36,7 @@ export function TrashSheet({
     clearTrash,
     restoreFromTrash,
   } = useRecording();
+  const { present } = useErrorDialog();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const canClear = trashNotes.length > 0;
 
@@ -91,7 +93,12 @@ export function TrashSheet({
               ready={trashNotesReady && isPresented}
               onDelete={(id) => setConfirm({ kind: "item", id })}
               onRestore={(id) => {
-                void restoreFromTrash(id);
+                void restoreFromTrash(id).catch(() => {
+                  present({
+                    title: "notes.restoreFailedTitle",
+                    message: "notes.restoreFailed",
+                  });
+                });
               }}
               onRefresh={refreshTrash}
               groupPinned={false}
@@ -111,9 +118,19 @@ export function TrashSheet({
             role="destructive"
             onPress={() => {
               if (confirm?.kind === "all") {
-                void clearTrash();
+                void clearTrash().catch(() => {
+                  present({
+                    title: "notes.clearTrashFailedTitle",
+                    message: "notes.clearTrashFailed",
+                  });
+                });
               } else if (confirm?.kind === "item") {
-                void deleteRecording(confirm.id);
+                void deleteRecording(confirm.id).catch(() => {
+                  present({
+                    title: "notes.deleteFailedTitle",
+                    message: "notes.deleteFailed",
+                  });
+                });
               }
               setConfirm(null);
             }}

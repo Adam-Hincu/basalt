@@ -8,6 +8,7 @@ import { AppState } from "react-native";
 import { useTranslation } from "@/i18n";
 
 import { cancelGenerationForNote } from "@/api/gemini/generate-with-media";
+import { AudioFileError } from "./format";
 import { persistRecording } from "./ingest";
 import {
     dismissRecordingLiveActivities,
@@ -72,6 +73,7 @@ async function refreshNotesCatalog(input: {
   listAll: () => Promise<NoteSummary[]>;
   apply: (notes: readonly NoteSummary[]) => void;
   onReady: () => void;
+  onError?: () => void;
 }): Promise<void> {
   try {
     if (input.firstLoad) {
@@ -101,6 +103,7 @@ async function refreshNotesCatalog(input: {
   } catch (error) {
     console.warn("[recording] Failed to list notes", error);
     if (input.generation === input.currentGeneration()) {
+      input.onError?.();
       input.onReady();
     }
   }
@@ -170,6 +173,7 @@ export function useMicrophoneRecording(
         catalogLoadedRef.current = true;
         setNotesReady(true);
       },
+      onError: () => setError("load"),
     });
   }, [applyNotes]);
 
@@ -186,6 +190,7 @@ export function useMicrophoneRecording(
         trashCatalogLoadedRef.current = true;
         setTrashNotesReady(true);
       },
+      onError: () => setError("load"),
     });
   }, []);
 
@@ -506,6 +511,11 @@ export function useMicrophoneRecording(
           console.warn("[recording] Failed to catalog take; keeping file", persistError);
           preservedUri = uri;
           setSavedUri(uri);
+          setError(
+            persistError instanceof AudioFileError && persistError.code === "storage"
+              ? "storage"
+              : "save",
+          );
           await refreshRecordings();
         }
       }
@@ -588,11 +598,13 @@ export function useMicrophoneRecording(
           recorder.pause();
         } catch (pauseError) {
           console.warn("[recording] Failed to pause recorder", pauseError);
+          setError("pause");
           return false;
         }
 
         if (nativeIsRecording(recorder)) {
           console.warn("[recording] Pause did not leave the recording state");
+          setError("pause");
           return false;
         }
       }
@@ -726,6 +738,7 @@ export function useMicrophoneRecording(
         console.warn("[recording] Failed to delete note", error);
         await refreshRecordings();
         await refreshTrash();
+        throw error;
       }
     },
     [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
@@ -747,6 +760,7 @@ export function useMicrophoneRecording(
     } catch (error) {
       console.warn("[recording] Failed to clear trash", error);
       await refreshTrash();
+      throw error;
     }
   }, [refreshTrash, trashNotes]);
 
@@ -775,6 +789,7 @@ export function useMicrophoneRecording(
         console.warn("[recording] Failed to move note to trash", error);
         await refreshRecordings();
         await refreshTrash();
+        throw error;
       }
     },
     [applyNotes, notes, recordings, refreshRecordings, refreshTrash, savedUri],
@@ -798,6 +813,7 @@ export function useMicrophoneRecording(
         console.warn("[recording] Failed to restore note from trash", error);
         await refreshRecordings();
         await refreshTrash();
+        throw error;
       }
     },
     [applyNotes, notes, refreshRecordings, refreshTrash, trashNotes],
@@ -841,10 +857,15 @@ export function useMicrophoneRecording(
         console.warn("[recording] Failed to pin note", error);
         await refreshRecordings();
         await refreshTrash();
+        throw error;
       }
     },
     [applyNotes, notes, refreshRecordings, refreshTrash, trashNotes],
   );
+
+  const clearError = useCallback(() => {
+    setError(null);
+  }, []);
 
   const status = useMemo(
     (): MicrophoneRecordingStatus => ({
@@ -895,5 +916,6 @@ export function useMicrophoneRecording(
     toggleNotePinned,
     refreshRecordings,
     refreshTrash,
+    clearError,
   };
 }

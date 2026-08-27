@@ -1,4 +1,9 @@
 import { subscribeNoteCatalog } from "@/api/audio/note-catalog-events";
+import { MediaGenerationError } from "@/api/gemini/errors";
+import {
+    consumeGenerationFailure,
+    saveGenerationFailure,
+} from "@/api/gemini/generation-failures";
 import { enqueueNoteGeneration } from "@/api/gemini/note-generation";
 import { isNoteGenerationPending } from "@/api/gemini/runtime-state";
 import { File } from "expo-file-system";
@@ -60,9 +65,19 @@ export function useNoteSummarize(note: Note) {
 
     const meta = audioMetaForNote(note);
     if (!meta) {
+      saveGenerationFailure(
+        note.id,
+        new MediaGenerationError(
+          "upload_failed",
+          "The recording file is missing",
+          { retryable: false },
+        ),
+      );
+      refresh();
       return;
     }
 
+    consumeGenerationFailure(note.id);
     enqueueNoteGeneration({
       noteId: note.id,
       audioUri: meta.uri,

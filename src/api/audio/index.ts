@@ -75,7 +75,7 @@ export {
   updateNote,
 } from "./recordings";
 export type { NoteRetentionResult } from "./recordings";
-export { recordingFailureMessageKey } from "./types";
+export { recordingFailureMessageKey, recordingFailureTitleKey } from "./types";
 export type {
   MicrophoneRecording,
   RecordingFailure,

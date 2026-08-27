@@ -1,5 +1,5 @@
 export type { GenerationJob } from "./job";
-export { MediaGenerationError, isUploadInterruptedError } from "./errors";
+export { MediaGenerationError, isUploadInterruptedError, generationErrorMessageKey } from "./errors";
 export {
   cancelGenerationForNote,
   consumeInterruptedUpload,
@@ -9,6 +9,11 @@ export {
   resumePendingGeneration,
   startGenerationRuntime,
 } from "./generate-with-media";
+export {
+  consumeGenerationFailure,
+  listGenerationFailures,
+  peekGenerationFailure,
+} from "./generation-failures";
 export {
   bootstrapNoteGeneration,
   enqueueNoteGeneration,

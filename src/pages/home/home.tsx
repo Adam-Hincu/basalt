@@ -5,6 +5,7 @@ import {
   recordButtonOuter,
 } from "@/components/record/record-button";
 import { RecordSheet } from "@/components/record/sheet";
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import {
   ProgressiveBlur,
   progressiveBlurExtent,
@@ -29,6 +30,7 @@ export function Home() {
   const [importPresented, setImportPresented] = useState(false);
   const { notes, notesReady, moveToTrash, refreshRecordings, toggleNotePinned } =
     useRecording();
+  const { present } = useErrorDialog();
   const openNote = useCallback(
     (note: NoteListItemModel) => {
       router.push({
@@ -55,10 +57,20 @@ export function Home() {
               onPress={openNote}
               onRefresh={refreshRecordings}
               onPin={(id) => {
-                void toggleNotePinned(id);
+                void toggleNotePinned(id).catch(() => {
+                  present({
+                    title: "notes.pinFailedTitle",
+                    message: "notes.pinFailed",
+                  });
+                });
               }}
               onDelete={(id) => {
-                void moveToTrash(id);
+                void moveToTrash(id).catch(() => {
+                  present({
+                    title: "notes.deleteFailedTitle",
+                    message: "notes.deleteFailed",
+                  });
+                });
               }}
               footerHeight={recordButtonClearance}
             />

@@ -1,6 +1,7 @@
 {
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "ok": "OK"
   },
   "home": {
     "title": "My Notes",
@@ -81,7 +82,13 @@
     "notFoundTitle": "Note Not Found",
     "notFoundBody": "This note may have been deleted or is no longer available.",
     "shareHeader": "This note was created with Basalt: structured notes from your class or meeting audio recording, powered by AI.",
-    "shareFooter": "Create notes like this from lectures and meetings with Basalt AI. Download Now!"
+    "shareFooter": "Create notes like this from lectures and meetings with Basalt AI. Download Now!",
+    "playFailedTitle": "Couldn't Play Recording",
+    "playFailed": "Couldn't play this recording. Try again.",
+    "shareFailedTitle": "Couldn't Share Note",
+    "shareFailed": "Couldn't share this note. Try again.",
+    "loadFailedTitle": "Couldn't Open Note",
+    "loadFailed": "Couldn't load this note. Try again."
   },
   "record": {
     "title": "Record",
@@ -98,10 +105,13 @@
     "permissionDeniedDescription": "Turn on Microphone in Settings to record.",
     "permissionOpenSettings": "Open Settings",
     "cancel": "Cancel",
+    "failedTitle": "Couldn't Record",
     "statusStartFailed": "Couldn't start recording. Try again.",
     "statusStopFailed": "Couldn't stop recording. Try again.",
     "statusResumeFailed": "Couldn't resume recording. Try again.",
+    "statusPauseFailed": "Couldn't pause recording. Try again.",
     "statusStorageFailed": "Not enough storage to record. Free up space and try again.",
+    "statusSaveFailed": "Couldn't save this recording. Try again.",
     "liveActivityTitle": "Basalt Recording",
     "waveform": "Recording waveform",
     "timer": "Recording time",
@@ -122,6 +132,18 @@
     "ingestEmpty": "This audio file is empty.",
     "ingestStorage": "Not enough storage to save this audio file. Free up space and try again."
   },
+  "notes": {
+    "loadFailedTitle": "Couldn't Load Notes",
+    "loadFailed": "Couldn't load your notes. Pull to refresh.",
+    "deleteFailedTitle": "Couldn't Delete Note",
+    "deleteFailed": "Couldn't move this note to Recently Deleted. Try again.",
+    "restoreFailedTitle": "Couldn't Recover Note",
+    "restoreFailed": "Couldn't recover this note. Try again.",
+    "clearTrashFailedTitle": "Couldn't Delete Notes",
+    "clearTrashFailed": "Couldn't permanently delete these notes. Try again.",
+    "pinFailedTitle": "Couldn't Update Note",
+    "pinFailed": "Couldn't update the pin. Try again."
+  },
   "import": {
     "title": "Import Audio",
     "fromFiles": "Files",
@@ -132,7 +154,8 @@
     "ok": "OK"
   },
   "generate": {
-    "uploadInterrupted": "The upload was cancelled.",
+    "failedTitle": "Couldn't Generate Overview",
+    "uploadInterrupted": "Overview generation was interrupted. Try again.",
     "uploadFailed": "Couldn't upload the file. Try again.",
     "inferenceFailed": "Couldn't generate a response. Try again.",
     "fileTooLarge": "This file is too large to send.",
@@ -141,7 +164,8 @@
     "rateLimited": "Too many requests. Wait a moment and try again.",
     "processingFailed": "The file couldn't be processed. Try a different file.",
     "unauthorized": "Couldn't reach the note service. Check the API key and try again.",
-    "network": "Couldn't reach the note service. Check your connection and try again."
+    "network": "Couldn't reach the note service. Check your connection and try again.",
+    "busy": "The note service is busy. Try again in a moment."
   },
   "markdown": {
     "title": "Markdown",

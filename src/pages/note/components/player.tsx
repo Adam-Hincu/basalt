@@ -1,4 +1,5 @@
 import { useRecordingPlayback } from "@/api/audio";
+import { useErrorDialog } from "@/components/ui/error-dialog";
 import {
   buttonBorder,
   color,
@@ -32,6 +33,7 @@ import {
   scaleEffect,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { useEffect } from "react";
 import { ProgressBar } from "./progress-bar";
 
 const SKIP_SEC = 10;
@@ -58,7 +60,21 @@ export function NotePlayer({
   onScrubbingChange,
 }: NotePlayerProps) {
   const { t } = useTranslation();
-  const { status, play, pause, seek } = useRecordingPlayback(uri);
+  const { present } = useErrorDialog();
+  const { status, play, pause, seek, clearError } = useRecordingPlayback(uri);
+
+  useEffect(() => {
+    if (!status.error) {
+      return;
+    }
+
+    present({
+      title: "note.playFailedTitle",
+      message: "note.playFailed",
+    });
+    clearError();
+  }, [clearError, present, status.error]);
+
   const previewDurationSec = Math.max(0, durationMillis / 1000);
   const durationSec =
     status.isLoaded && status.duration > 0 ? status.duration : previewDurationSec;
