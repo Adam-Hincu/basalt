@@ -1,5 +1,5 @@
-import { TabStack } from "@/navigation/tab-stack";
 import { useTranslation } from "@/i18n";
+import { TabStack } from "@/navigation/tab-stack";
 
 export default function DraftsLayout() {
   const { t } = useTranslation();

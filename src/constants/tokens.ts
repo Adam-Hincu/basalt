@@ -268,12 +268,22 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     largeStyle: { color: color.label },
   } as const;
 
-  /** Nested tab stacks — large titles, grouped canvas. */
+  /**
+   * Nested tab stacks — large titles, grouped canvas.
+   * Transparent header lets the grouped background show through (Apple Settings /
+   * Expo `Stack.Header` with `backgroundColor: "transparent"`). Do not paint an
+   * opaque bar color; that bands darker than the canvas and fights the iOS 26
+   * scroll-edge material.
+   */
   export const stackScreenOptions = {
     headerLargeTitleEnabled: true,
     headerTitleStyle: stackTitle.style,
     headerLargeTitleStyle: stackTitle.largeStyle,
     headerTintColor: color.tint,
+    headerTransparent: true,
+    headerShadowVisible: true,
+    headerStyle: { backgroundColor: "transparent" },
+    headerLargeStyle: { backgroundColor: "transparent" },
     contentStyle: { backgroundColor: color.groupedBackground },
   } as const;
   

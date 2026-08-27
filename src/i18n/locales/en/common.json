@@ -35,6 +35,13 @@
     },
     "about": {
       "title": "About"
+    },
+    "invite": {
+      "title": "Invite a Friend",
+      "message": "Check out Basalt"
+    },
+    "website": {
+      "title": "Website"
     }
   }
 }
