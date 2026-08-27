@@ -26,8 +26,14 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: color.groupedBackground },
         }}
       >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" options={{ animation: "none" }} />
+        <Stack.Screen
+          name="index"
+          options={{ animation: "none", gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="(tabs)"
+          options={{ animation: "none", gestureEnabled: false }}
+        />
         <Stack.Screen
           name="settings"
           options={{ animation: "ios_from_right" }}
