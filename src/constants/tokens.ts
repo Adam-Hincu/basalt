@@ -2,6 +2,7 @@ import {
     background,
     buttonBorderShape,
     containerShape,
+    contentShape,
     createModifier,
     fixedSize,
     font,
@@ -215,6 +216,19 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     maxWidth: Infinity,
     alignment: "leading",
   });
+
+  /**
+   * Full-width Form/List row hit target. Apply to the row container so empty
+   * space is tappable, not only `Text` / `Image`.
+   */
+  export const formRow = [
+    frame({
+      minWidth: 0,
+      maxWidth: Infinity,
+      alignment: "leading",
+    }),
+    contentShape(shapes.rectangle()),
+  ] as const;
   
   /** Proposed width, unlimited lines, height follows wrapped text. */
   export const wrapText = [

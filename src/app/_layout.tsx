@@ -1,3 +1,4 @@
+import "@/appearance";
 import "@/i18n";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";

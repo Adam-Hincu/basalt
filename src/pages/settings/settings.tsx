@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/ui/avatar";
+import { FormRow } from "@/components/ui/form-row";
 import {
   avatar,
   color,
@@ -12,20 +13,13 @@ import { useTranslation } from "@/i18n";
 import {
   Form,
   Host,
-  HStack,
   Image,
   Label,
   Section,
-  Spacer,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
-import {
-  contentShape,
-  listRowInsets,
-  onTapGesture,
-  shapes,
-} from "@expo/ui/swift-ui/modifiers";
+import { listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter, type Href } from "expo-router";
 import type { ComponentProps } from "react";
 
@@ -36,19 +30,18 @@ function AccountRow() {
   const router = useRouter();
 
   return (
-    <HStack
+    <FormRow
       spacing={space.md}
       alignment="center"
+      onPress={() => {
+        router.push("/settings/account");
+      }}
       modifiers={[
         listRowInsets({
           top: avatar.profileInset,
           leading: avatar.profileInset,
           bottom: avatar.profileInset,
           trailing: avatar.profileInset,
-        }),
-        contentShape(shapes.rectangle()),
-        onTapGesture(() => {
-          router.push("/settings/account");
         }),
       ]}
     >
@@ -65,13 +58,12 @@ function AccountRow() {
           {t("settings.account.subtitle")}
         </Text>
       </VStack>
-      <Spacer />
       <Image
         systemName="chevron.right"
         color={color.tertiaryLabel}
         modifiers={[fontStyle("footnote")]}
       />
-    </HStack>
+    </FormRow>
   );
 }
 
@@ -87,28 +79,24 @@ function SettingsLink({
   const router = useRouter();
 
   return (
-    <HStack
-      modifiers={[
-        contentShape(shapes.rectangle()),
-        onTapGesture(() => {
-          if (href) {
-            router.push(href);
-          }
-        }),
-      ]}
+    <FormRow
+      onPress={() => {
+        if (href) {
+          router.push(href);
+        }
+      }}
     >
       <Label
         title={title}
         systemImage={systemImage}
         modifiers={[flexLeading]}
       />
-      <Spacer />
       <Image
         systemName={href ? "chevron.right" : "arrow.up.right"}
         color={color.tertiaryLabel}
         modifiers={[fontStyle("footnote")]}
       />
-    </HStack>
+    </FormRow>
   );
 }
 
@@ -152,10 +140,6 @@ export function SettingsPage() {
             <SettingsLink
               title={t("settings.help.title")}
               systemImage="questionmark.circle"
-            />
-            <SettingsLink
-              title={t("settings.contact.title")}
-              systemImage="envelope"
             />
             <SettingsLink
               title={t("settings.website.title")}

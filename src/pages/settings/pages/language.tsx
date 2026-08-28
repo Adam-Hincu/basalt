@@ -1,3 +1,4 @@
+import { FormRow } from "@/components/ui/form-row";
 import {
   color,
   fg,
@@ -6,22 +7,7 @@ import {
   hostStyle,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import {
-  Button,
-  Form,
-  Host,
-  HStack,
-  Image,
-  Section,
-  Spacer,
-  Text,
-} from "@expo/ui/swift-ui";
-import {
-  buttonStyle,
-  contentShape,
-  onTapGesture,
-  shapes,
-} from "@expo/ui/swift-ui/modifiers";
+import { Form, Host, Image, Section, Text } from "@expo/ui/swift-ui";
 import { Stack, useRouter, type Href } from "expo-router";
 
 function LanguageLink({
@@ -36,23 +22,19 @@ function LanguageLink({
   const router = useRouter();
 
   return (
-    <HStack
-      modifiers={[
-        contentShape(shapes.rectangle()),
-        onTapGesture(() => {
-          router.push(href);
-        }),
-      ]}
+    <FormRow
+      onPress={() => {
+        router.push(href);
+      }}
     >
       <Text modifiers={[flexLeading]}>{title}</Text>
-      <Spacer />
       <Text modifiers={[fg.secondary]}>{value}</Text>
       <Image
         systemName="chevron.right"
         color={color.tertiaryLabel}
         modifiers={[fontStyle("footnote")]}
       />
-    </HStack>
+    </FormRow>
   );
 }
 
@@ -100,18 +82,16 @@ export function LanguageOptionsPage() {
       <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
         <Form>
           <Section>
-            <Button onPress={() => {}} modifiers={[buttonStyle("plain")]}>
-              <HStack>
-                <Text modifiers={[flexLeading]}>
-                  {t("settings.language.english")}
-                </Text>
-                <Image
-                  systemName="checkmark"
-                  color={color.tint}
-                  modifiers={[fontStyle("body")]}
-                />
-              </HStack>
-            </Button>
+            <FormRow onPress={() => {}}>
+              <Text modifiers={[flexLeading]}>
+                {t("settings.language.english")}
+              </Text>
+              <Image
+                systemName="checkmark"
+                color={color.tint}
+                modifiers={[fontStyle("body")]}
+              />
+            </FormRow>
           </Section>
         </Form>
       </Host>

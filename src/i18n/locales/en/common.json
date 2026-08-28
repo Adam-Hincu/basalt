@@ -63,7 +63,11 @@
       "english": "English"
     },
     "theme": {
-      "title": "Theme"
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "systemDescription": "System matches Light or Dark to the appearance you choose in iOS Settings."
     },
     "about": {
       "title": "About"
@@ -80,9 +84,6 @@
     },
     "help": {
       "title": "Help"
-    },
-    "contact": {
-      "title": "Contact"
     }
   }
 }

@@ -1,11 +1,9 @@
-import { color, fg, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { color, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, HStack, Image, SwipeActions, Text, VStack } from "@expo/ui/swift-ui";
 import {
-  contentShape,
   lineLimit,
   onTapGesture,
-  shapes,
   tag,
   tint,
   truncationMode,
@@ -62,10 +60,8 @@ export function NoteItem({
         alignment="leading"
         spacing={space.xxs}
         modifiers={[
-          flexLeading,
-          ...(onPress
-            ? [contentShape(shapes.rectangle()), onTapGesture(onPress)]
-            : []),
+          ...formRow,
+          ...(onPress ? [onTapGesture(onPress)] : []),
         ]}
       >
         <Text modifiers={[fontStyle("headline"), fg.primary, ...ellipsis]}>

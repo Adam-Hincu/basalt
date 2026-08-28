@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/ui/avatar";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { FormRow } from "@/components/ui/form-row";
 import { NavigationStack } from "@/components/ui/navigation-stack";
 import {
   avatar,
@@ -10,23 +11,18 @@ import {
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  Button,
   Form,
   Host,
-  HStack,
   Section,
   Spacer,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
-  buttonStyle,
-  contentShape,
   frame,
   listRowBackground,
   multilineTextAlignment,
   presentationDetents,
-  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 import type { ReactNode } from "react";
@@ -78,18 +74,11 @@ export function AccountPage() {
         <AccountHero />
       </Section>
       <Section>
-        <Button onPress={() => {}} modifiers={[buttonStyle("plain")]}>
-          <HStack
-            modifiers={[
-              frame({ maxWidth: Infinity }),
-              contentShape(shapes.rectangle()),
-            ]}
-          >
-            <Spacer />
-            <Text modifiers={[fg.primary]}>{t("settings.account.signIn")}</Text>
-            <Spacer />
-          </HStack>
-        </Button>
+        <FormRow onPress={() => {}}>
+          <Spacer />
+          <Text modifiers={[fg.primary]}>{t("settings.account.signIn")}</Text>
+          <Spacer />
+        </FormRow>
       </Section>
     </Form>
   );
