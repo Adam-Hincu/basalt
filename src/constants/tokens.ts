@@ -95,6 +95,15 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
      * More generous than default form rows.
      */
     profileInset: space.lg,
+    /**
+     * Apple Account detail header photo diameter.
+     * Measured against system Settings → Apple Account profile hero.
+     */
+    header: 100,
+    /** Vertical gap between the account header avatar and the display name. */
+    headerToName: space.lg,
+    /** Vertical gap between the account header name and email. */
+    nameToEmail: space.xs,
   } as const;
   
   export type Space = keyof typeof space;

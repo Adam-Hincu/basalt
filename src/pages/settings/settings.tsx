@@ -33,6 +33,7 @@ type SystemImage = NonNullable<ComponentProps<typeof Label>["systemImage"]>;
 
 function AccountRow() {
   const { t } = useTranslation();
+  const router = useRouter();
 
   return (
     <HStack
@@ -44,6 +45,10 @@ function AccountRow() {
           leading: avatar.profileInset,
           bottom: avatar.profileInset,
           trailing: avatar.profileInset,
+        }),
+        contentShape(shapes.rectangle()),
+        onTapGesture(() => {
+          router.push("/settings/account");
         }),
       ]}
     >
