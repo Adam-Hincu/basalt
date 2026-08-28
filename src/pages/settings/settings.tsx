@@ -156,6 +156,8 @@ export function SettingsPage() {
               title={t("settings.website.title")}
               systemImage="safari"
             />
+          </Section>
+          <Section>
             <SettingsLink
               title={t("settings.about.title")}
               systemImage="info.circle"
