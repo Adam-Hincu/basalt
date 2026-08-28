@@ -21,27 +21,28 @@ export const NavigationStack = Object.assign(NativeNavigationStack, {
   CloseButton,
 });
 
-export type {
-  NavigationChromeProps,
-  NavigationHeaderProps,
-  NavigationStackProps,
-  NavigationToolbarProps,
-  TitleDisplayMode,
-  ToolbarBar,
-  ToolbarColorScheme,
-  ToolbarPlacement,
-  ToolbarRole,
-  ToolbarTitleDisplayMode,
-  Visibility,
-} from "../../../modules/navigation-stack";
 export {
-  navigationBarBackButtonHidden,
-  navigationBarTitleDisplayMode,
-  navigationTitle,
-  toolbarBackground,
-  toolbarBackgroundVisibility,
-  toolbarColorScheme,
-  toolbarRole,
-  toolbarTitleDisplayMode,
-  toolbarVisibility,
+    navigationBarBackButtonHidden,
+    navigationBarTitleDisplayMode,
+    navigationTitle,
+    toolbarBackground,
+    toolbarBackgroundVisibility,
+    toolbarColorScheme,
+    toolbarRole,
+    toolbarTitleDisplayMode,
+    toolbarVisibility
 } from "../../../modules/navigation-stack";
+export type {
+    NavigationChromeProps,
+    NavigationHeaderProps,
+    NavigationStackProps,
+    NavigationToolbarProps,
+    TitleDisplayMode,
+    ToolbarBar,
+    ToolbarColorScheme,
+    ToolbarPlacement,
+    ToolbarRole,
+    ToolbarTitleDisplayMode,
+    Visibility
+} from "../../../modules/navigation-stack";
+
