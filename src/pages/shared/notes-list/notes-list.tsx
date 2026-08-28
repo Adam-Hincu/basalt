@@ -1,4 +1,4 @@
-import { brandTint, color, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
+import { color, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
   ContentUnavailableView,
@@ -20,6 +20,7 @@ import {
   listRowSeparator,
   onAppear,
   progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -258,7 +259,10 @@ export function NotesList({ items, empty }: NotesListProps) {
               >
                 <Spacer />
                 <ProgressView
-                  modifiers={[progressViewStyle("circular"), brandTint]}
+                  modifiers={[
+                    progressViewStyle("circular"),
+                    tint(color.secondaryLabel),
+                  ]}
                 />
                 <Spacer />
               </HStack>
