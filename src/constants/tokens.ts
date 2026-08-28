@@ -10,6 +10,7 @@ import {
     frame,
     lineLimit,
     padding,
+    shadow,
     shapes,
     tint,
 } from "@expo/ui/swift-ui/modifiers";
@@ -106,6 +107,40 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     /** Vertical gap between the account header name and email. */
     nameToEmail: space.xs,
   } as const;
+
+  /**
+   * Soft contact shadow — sits *under* a tile, not as a halo.
+   * Scale from `appIcon.shadowReference` when the icon is smaller than welcome size.
+   */
+  export const shadows = {
+    soft: {
+      x: 0,
+      y: space.xxs,
+      radius: space.sm,
+      opacity: 0.12,
+    },
+  } as const;
+
+  /** About screen app icon tile — same edge as the profile avatar. */
+  export const appIcon = {
+    header: avatar.profile,
+    /**
+     * Welcome-badge size the contact shadow is authored against
+     * (`(xxxl + md) * 2` = 88).
+     */
+    shadowReference: (space.xxxl + space.md) * 2,
+  } as const;
+
+  /** Contact shadow for the about app icon, scaled to `size`. */
+  export function appIconShadow(size: number = appIcon.header) {
+    const scale = size / appIcon.shadowReference;
+    return shadow({
+      radius: (shadows.soft.radius - space.xxs) * scale,
+      x: shadows.soft.x * scale,
+      y: shadows.soft.y * scale,
+      color: `rgba(0, 0, 0, ${shadows.soft.opacity})`,
+    });
+  }
   
   export type Space = keyof typeof space;
   

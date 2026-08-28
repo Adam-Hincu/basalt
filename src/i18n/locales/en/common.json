@@ -70,7 +70,12 @@
       "systemDescription": "System matches Light or Dark to the appearance you choose in iOS Settings."
     },
     "about": {
-      "title": "About"
+      "title": "About",
+      "appName": "Basalt AI",
+      "version": "Version {{version}}",
+      "copyright": "© {{year}} Adam Hincu",
+      "termsOfService": "Terms of Service",
+      "privacyPolicy": "Privacy Policy"
     },
     "invite": {
       "title": "Invite a Friend",
