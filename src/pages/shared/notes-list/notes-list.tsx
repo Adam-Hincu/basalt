@@ -64,6 +64,7 @@ function PinnedSectionHeader({ title }: { title: string }) {
   );
 }
 
+const INITIAL_VISIBLE_COUNT = 10;
 const VISIBLE_PAGE_SIZE = 20;
 /** Matches SwiftUI's default list insert/delete duration so the empty state waits for the last row. */
 const EMPTY_REVEAL_MS = 350;
@@ -104,7 +105,7 @@ export function NotesListView({
   onAppear: onListAppear,
 }: NotesListProps) {
   const { t, i18n } = useTranslation();
-  const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
   const [pinOverrides, setPinOverrides] = useState(
     () => new Map<string, boolean>(),
@@ -117,7 +118,7 @@ export function NotesListView({
   pinOverridesRef.current = pinOverrides;
 
   useEffect(() => {
-    setVisibleCount(VISIBLE_PAGE_SIZE);
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
   }, [items]);
 
   const remainingItems = useMemo(
