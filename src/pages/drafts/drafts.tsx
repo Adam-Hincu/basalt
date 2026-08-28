@@ -14,7 +14,7 @@ export function DraftsPage() {
         empty={{
           title: t("drafts.empty.title"),
           description: t("drafts.empty.description"),
-          systemImage: "square.and.pencil",
+          systemImage: "square.dashed",
         }}
       />
     </>

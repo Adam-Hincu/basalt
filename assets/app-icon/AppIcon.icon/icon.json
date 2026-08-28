@@ -7,7 +7,11 @@
             { "value": "basalt-dark.svg" },
             { "appearance": "dark", "value": "basalt-light.svg" },
             { "appearance": "tinted", "value": "basalt-white.svg" }
-          ]
+          ],
+          "position": {
+            "scale": 0.75,
+            "translation-in-points": [0, 0]
+          }
         }
       ]
     }
