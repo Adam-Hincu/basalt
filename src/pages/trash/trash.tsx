@@ -1,6 +1,6 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
-import { color } from "@/constants/tokens";
+import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesListView } from "@/pages/shared/notes-list";
 import placeholderItems from "@/pages/shared/trash-place-holder-item-data.json";
@@ -9,7 +9,6 @@ import {
   buttonStyle,
   labelStyle,
   presentationDetents,
-  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
@@ -63,7 +62,7 @@ export function TrashSheet({
               modifiers={[
                 labelStyle("iconOnly"),
                 buttonStyle("plain"),
-                tint(color.destructive),
+                fg.destructive,
               ]}
             />
           </NavigationStack.Toolbar>

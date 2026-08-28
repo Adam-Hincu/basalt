@@ -52,8 +52,7 @@
     "title": "Settings",
     "account": {
       "title": "Basalt Account",
-      "signIn": "Sign In",
-      "subtitle": "Sync notes across devices"
+      "signIn": "Sign In"
     },
     "language": {
       "title": "Language",

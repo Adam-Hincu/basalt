@@ -55,7 +55,7 @@ function AccountRow() {
           {t("settings.account.signIn")}
         </Text>
         <Text modifiers={[fontStyle("subheadline"), fg.secondary]}>
-          {t("settings.account.subtitle")}
+          {t("settings.account.title")}
         </Text>
       </VStack>
       <Image
