@@ -73,13 +73,7 @@ struct NavigationStackView: ExpoSwiftUI.View {
       stackContentViews(contentChildren())
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(NavigationChromeModifier(chrome: resolvedChrome))
-        .toolbar {
-          ForEach(toolbars) { item in
-            ToolbarItem(id: item.toolbarId, placement: item.view.props.placement.toNative()) {
-              toolbarLabel(item.view)
-            }
-          }
-        }
+        .modifier(ToolbarItemsModifier(items: toolbars))
     }
   }
 
@@ -134,22 +128,34 @@ struct NavigationStackView: ExpoSwiftUI.View {
     return mergeChrome(header.props.chrome, over: props.chrome)
   }
 
-  @ViewBuilder
-  private func toolbarLabel(_ item: ToolbarItemView) -> some View {
-    toolbarLabelViews(item.props.children ?? [])
-  }
+}
 
-  @ViewBuilder
-  private func toolbarLabelViews(_ children: [any ExpoSwiftUI.AnyChild]) -> some View {
-    if children.count == 1, let child = children.first {
-      let view: any View = child.childView
-      AnyView(view)
-    } else {
-      HStack(spacing: 0) {
-        ForEach(children, id: \.id) { child in
-          let view: any View = child.childView
-          AnyView(view)
+struct ToolbarItemsModifier: ViewModifier {
+  let items: [CollectedToolbarItem]
+
+  func body(content: Content) -> some View {
+    items.reduce(AnyView(content)) { view, item in
+      AnyView(
+        view.toolbar {
+          ToolbarItem(id: item.toolbarId, placement: item.view.props.placement.toNative()) {
+            toolbarLabelViews(item.view.props.children ?? [])
+          }
         }
+      )
+    }
+  }
+}
+
+@ViewBuilder
+func toolbarLabelViews(_ children: [any ExpoSwiftUI.AnyChild]) -> some View {
+  if children.count == 1, let child = children.first {
+    let view: any View = child.childView
+    AnyView(view)
+  } else {
+    HStack(spacing: 0) {
+      ForEach(children, id: \.id) { child in
+        let view: any View = child.childView
+        AnyView(view)
       }
     }
   }
