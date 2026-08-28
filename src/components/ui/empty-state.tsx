@@ -2,6 +2,7 @@ import {
     ContentUnavailableView,
     Group,
     type ContentUnavailableViewProps,
+    type CommonViewModifierProps,
 } from "@expo/ui/swift-ui";
 import type { ReactNode } from "react";
 
@@ -27,8 +28,8 @@ export function ContentUnavailable({
 
 type EmptyStateProps = {
   children: ReactNode;
-};
+} & CommonViewModifierProps;
 
-export function EmptyState({ children }: EmptyStateProps) {
-  return <Group>{children}</Group>;
+export function EmptyState({ children, modifiers }: EmptyStateProps) {
+  return <Group modifiers={modifiers}>{children}</Group>;
 }

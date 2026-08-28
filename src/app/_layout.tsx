@@ -1,8 +1,12 @@
 import "@/i18n";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "react-native";
+
+SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ fade: true });
 
 export const unstable_settings = {
   initialRouteName: "(tabs)",
@@ -26,10 +30,6 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: color.groupedBackground },
         }}
       >
-        <Stack.Screen
-          name="index"
-          options={{ animation: "none", gestureEnabled: false }}
-        />
         <Stack.Screen
           name="(tabs)"
           options={{ animation: "none", gestureEnabled: false }}

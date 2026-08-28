@@ -3,7 +3,7 @@ import { useTranslation } from "@/i18n";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 export const unstable_settings = {
-  initialRouteName: "notes",
+  initialRouteName: "(notes)",
 };
 
 function composeNote() {}
@@ -13,13 +13,13 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs tintColor={color.tint} minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="(notes)">
+        <NativeTabs.Trigger.Label>{t("tabs.notes")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="note.text" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="drafts">
         <NativeTabs.Trigger.Label>{t("tabs.drafts")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="square.and.pencil" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="notes">
-        <NativeTabs.Trigger.Label>{t("tabs.notes")}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="note.text" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Label>

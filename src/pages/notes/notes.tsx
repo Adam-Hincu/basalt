@@ -1,6 +1,7 @@
 import { useTranslation } from "@/i18n";
 import { NotesList, type NoteListItem } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
+import * as SplashScreen from "expo-splash-screen";
 
 const notes: NoteListItem[] = [];
 
@@ -17,6 +18,7 @@ export function NotesPage() {
           description: t("notes.empty.description"),
           systemImage: "note.text",
         }}
+        onAppear={() => SplashScreen.hide()}
       />
     </>
   );

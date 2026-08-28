@@ -48,6 +48,7 @@ type NotesListProps = {
   items: readonly NoteListItem[];
   empty: NotesListEmpty;
   trashed?: boolean;
+  onAppear?: () => void;
 };
 
 function PinnedSectionHeader({ title }: { title: string }) {
@@ -96,7 +97,12 @@ function isTrashedValue(item: NoteListItem, listTrashed: boolean) {
 }
 
 /** List body without `Host` — use inside an existing Host or a sheet. */
-export function NotesListView({ items, empty, trashed = false }: NotesListProps) {
+export function NotesListView({
+  items,
+  empty,
+  trashed = false,
+  onAppear: onListAppear,
+}: NotesListProps) {
   const { t, i18n } = useTranslation();
   const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
   const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
@@ -157,6 +163,7 @@ export function NotesListView({ items, empty, trashed = false }: NotesListProps)
   );
   const hasMore = visibleCount < remainingCount;
   const listAnimation = animation(Animation.default, layoutEpoch);
+  const appear = onListAppear ? [onAppear(onListAppear)] : [];
 
   const loadMore = useCallback(() => {
     setVisibleCount((count) =>
@@ -211,7 +218,7 @@ export function NotesListView({ items, empty, trashed = false }: NotesListProps)
   };
 
   return showEmpty ? (
-    <EmptyState>
+    <EmptyState modifiers={appear}>
       <ContentUnavailable
         title={empty.title}
         systemImage={empty.systemImage}
@@ -219,7 +226,7 @@ export function NotesListView({ items, empty, trashed = false }: NotesListProps)
       />
     </EmptyState>
   ) : (
-    <Form modifiers={[listAnimation]}>
+    <Form modifiers={[listAnimation, ...appear]}>
       {visibleGroups.map((group) => {
         const title = formatDateGroupLabel(
           group.group,
