@@ -1,7 +1,11 @@
+import {
+  ContentUnavailable,
+  EmptyState,
+  type ContentUnavailableProps,
+} from "@/components/ui/empty-state";
 import { color, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  ContentUnavailableView,
   Form,
   Host,
   HStack,
@@ -10,7 +14,6 @@ import {
   Section,
   Spacer,
   Text,
-  type ContentUnavailableViewProps,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
@@ -38,11 +41,7 @@ export type NoteListItem = {
   pinned?: boolean;
 };
 
-export type NotesListEmpty = {
-  title: string;
-  description: string;
-  systemImage: NonNullable<ContentUnavailableViewProps["systemImage"]>;
-};
+export type NotesListEmpty = ContentUnavailableProps;
 
 type NotesListProps = {
   items: readonly NoteListItem[];
@@ -203,11 +202,13 @@ export function NotesList({ items, empty }: NotesListProps) {
   return (
     <Host style={hostStyle.screen} seedColor={color.tint}>
       {showEmpty ? (
-        <ContentUnavailableView
-          title={empty.title}
-          systemImage={empty.systemImage}
-          description={empty.description}
-        />
+        <EmptyState>
+          <ContentUnavailable
+            title={empty.title}
+            systemImage={empty.systemImage}
+            description={empty.description}
+          />
+        </EmptyState>
       ) : (
         <Form modifiers={[listAnimation]}>
           {visibleGroups.map((group) => {
