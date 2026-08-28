@@ -56,7 +56,11 @@
       "subtitle": "Sync notes across devices"
     },
     "language": {
-      "title": "Language"
+      "title": "Language",
+      "app": "App",
+      "aiOverview": "AI Overview",
+      "aiOverviewDescription": "This language is used for AI-generated overviews of your notes.",
+      "english": "English"
     },
     "theme": {
       "title": "Theme"
