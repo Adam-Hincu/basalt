@@ -1,35 +1,35 @@
 import {
-  ContentUnavailable,
-  EmptyState,
-  type ContentUnavailableProps,
+    ContentUnavailable,
+    EmptyState,
+    type ContentUnavailableProps,
 } from "@/components/ui/empty-state";
 import { color, fontStyle, hostStyle, pad, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
-  Form,
-  Host,
-  HStack,
-  Image,
-  ProgressView,
-  Section,
-  Spacer,
-  Text,
+    Form,
+    Host,
+    HStack,
+    Image,
+    ProgressView,
+    Section,
+    Spacer,
+    Text,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
-  animation,
-  Animation,
-  listRowBackground,
-  listRowSeparator,
-  onAppear,
-  progressViewStyle,
-  tint,
+    accessibilityLabel,
+    animation,
+    Animation,
+    listRowBackground,
+    listRowSeparator,
+    onAppear,
+    progressViewStyle,
+    tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  formatDateGroupLabel,
-  groupNotesByDate,
-  type NotesDateGroup,
+    formatDateGroupLabel,
+    groupNotesByDate,
+    type NotesDateGroup,
 } from "./group-notes-by-date";
 import { NoteItem } from "./note-item";
 

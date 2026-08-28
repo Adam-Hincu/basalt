@@ -12,6 +12,7 @@
     "tsconfig.json": true,
     "package-lock.json": true,
     ".gitignore": true,
-    ".expo": true
+    ".expo": true,
+    "expo-env.d.ts": true
   }
 }

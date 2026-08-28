@@ -1,7 +1,7 @@
 import {
-  ContentUnavailableView,
-  Group,
-  type ContentUnavailableViewProps,
+    ContentUnavailableView,
+    Group,
+    type ContentUnavailableViewProps,
 } from "@expo/ui/swift-ui";
 import type { ReactNode } from "react";
 
