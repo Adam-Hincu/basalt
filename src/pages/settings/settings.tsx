@@ -139,11 +139,23 @@ export function SettingsPage() {
               systemImage="person.badge.plus"
             />
             <SettingsLink
-              title={t("settings.website.title")}
-              systemImage="safari"
+              title={t("settings.rate.title")}
+              systemImage="star"
             />
           </Section>
           <Section>
+            <SettingsLink
+              title={t("settings.help.title")}
+              systemImage="questionmark.circle"
+            />
+            <SettingsLink
+              title={t("settings.contact.title")}
+              systemImage="envelope"
+            />
+            <SettingsLink
+              title={t("settings.website.title")}
+              systemImage="safari"
+            />
             <SettingsLink
               title={t("settings.about.title")}
               systemImage="info.circle"

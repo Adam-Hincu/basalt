@@ -57,8 +57,17 @@
       "title": "Invite a Friend",
       "message": "Check out Basalt"
     },
+    "rate": {
+      "title": "Rate Basalt"
+    },
     "website": {
       "title": "Website"
+    },
+    "help": {
+      "title": "Help"
+    },
+    "contact": {
+      "title": "Contact"
     }
   }
 }
