@@ -11,12 +11,10 @@ import {
   buttonStyle,
   controlSize,
   labelStyle,
-  presentationBackgroundInteraction,
-  presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 
 export type BottomSheetProps = NativeBottomSheetProps & {
-  /** Trailing glass close button. Hidden when omitted. */
+  /** Trailing glass close button. Off by default. */
   closeButton?: boolean;
 };
 
@@ -28,25 +26,9 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useTranslation();
 
-  if (!closeButton) {
-    return (
-      <NativeBottomSheet
-        onIsPresentedChange={onIsPresentedChange}
-        {...props}
-      >
-        {children}
-      </NativeBottomSheet>
-    );
-  }
-
   return (
     <NativeBottomSheet onIsPresentedChange={onIsPresentedChange} {...props}>
-      <Group
-        modifiers={[
-          presentationDragIndicator("hidden"),
-          presentationBackgroundInteraction("disabled"),
-        ]}
-      >
+      {closeButton ? (
         <Overlay alignment="topTrailing">
           {children}
           <Overlay.Content>
@@ -66,7 +48,9 @@ export function BottomSheet({
             </Group>
           </Overlay.Content>
         </Overlay>
-      </Group>
+      ) : (
+        children
+      )}
     </NativeBottomSheet>
   );
 }

@@ -5,6 +5,7 @@
     "settings": "Settings"
   },
   "actions": {
+    "close": "Close",
     "delete": "Delete",
     "pin": "Pin",
     "unpin": "Unpin",

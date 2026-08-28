@@ -125,6 +125,7 @@ export function AccountSheet({
       isPresented={isPresented}
       onIsPresentedChange={onIsPresentedChange}
       anchor={anchor}
+      closeButton
     >
       <Group
         modifiers={[
