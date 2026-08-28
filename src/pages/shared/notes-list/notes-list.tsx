@@ -14,12 +14,14 @@ import {
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
+  animation,
+  Animation,
   listRowBackground,
   listRowSeparator,
   onAppear,
   progressViewStyle,
 } from "@expo/ui/swift-ui/modifiers";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   formatDateGroupLabel,
   groupNotesByDate,
@@ -60,6 +62,8 @@ function PinnedSectionHeader({ title }: { title: string }) {
 }
 
 const VISIBLE_PAGE_SIZE = 20;
+/** Matches SwiftUI's default list insert/delete duration so the empty state waits for the last row. */
+const EMPTY_REVEAL_MS = 350;
 
 function takeVisibleGroups<T>(
   groups: NotesDateGroup<T>[],
@@ -78,24 +82,59 @@ function takeVisibleGroups<T>(
   return visible;
 }
 
+function isPinnedValue(
+  item: NoteListItem,
+  pinOverrides: ReadonlyMap<string, boolean>,
+) {
+  return pinOverrides.get(item.id) ?? Boolean(item.pinned);
+}
+
 export function NotesList({ items, empty }: NotesListProps) {
   const { t, i18n } = useTranslation();
   const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
-  const [pinnedIds, setPinnedIds] = useState(
-    () => new Set(items.filter((item) => item.pinned).map((item) => item.id)),
+  const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
+  const [pinOverrides, setPinOverrides] = useState(
+    () => new Map<string, boolean>(),
   );
+  const [layoutEpoch, setLayoutEpoch] = useState(0);
+  const [showEmpty, setShowEmpty] = useState(items.length === 0);
+  const deletedIdsRef = useRef(deletedIds);
+  const pinOverridesRef = useRef(pinOverrides);
+  deletedIdsRef.current = deletedIds;
+  pinOverridesRef.current = pinOverrides;
 
   useEffect(() => {
     setVisibleCount(VISIBLE_PAGE_SIZE);
   }, [items]);
 
+  const remainingItems = useMemo(
+    () => items.filter((item) => !deletedIds.has(item.id)),
+    [items, deletedIds],
+  );
+  const remainingCount = remainingItems.length;
+
+  useEffect(() => {
+    if (remainingCount > 0) {
+      setShowEmpty(false);
+      return;
+    }
+
+    if (items.length === 0) {
+      setShowEmpty(true);
+      return;
+    }
+
+    const timeout = setTimeout(() => setShowEmpty(true), EMPTY_REVEAL_MS);
+    return () => clearTimeout(timeout);
+  }, [items.length, remainingCount]);
+
   const resolvedItems = useMemo(
     () =>
-      items.map((item) => ({
+      remainingItems.map((item) => ({
         ...item,
-        pinned: pinnedIds.has(item.id),
+        pinned: isPinnedValue(item, pinOverrides),
       })),
-    [items, pinnedIds],
+    [remainingItems, pinOverrides],
   );
   const groups = useMemo(
     () => groupNotesByDate(resolvedItems),
@@ -105,20 +144,53 @@ export function NotesList({ items, empty }: NotesListProps) {
     () => takeVisibleGroups(groups, visibleCount),
     [groups, visibleCount],
   );
-  const hasMore = visibleCount < items.length;
+  const hasMore = visibleCount < remainingCount;
+  const listAnimation = animation(Animation.default, layoutEpoch);
+
   const loadMore = useCallback(() => {
     setVisibleCount((count) =>
-      Math.min(count + VISIBLE_PAGE_SIZE, items.length),
+      Math.min(count + VISIBLE_PAGE_SIZE, remainingCount),
     );
-  }, [items.length]);
-  const togglePin = useCallback((id: string) => {
-    setPinnedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  }, [remainingCount]);
+
+  const togglePin = useCallback(
+    (id: string) => {
+      if (deletedIdsRef.current.has(id)) return;
+      const item = items.find((entry) => entry.id === id);
+      if (!item) return;
+
+      const nextPinned = !isPinnedValue(item, pinOverridesRef.current);
+      const nextOverrides = new Map(pinOverridesRef.current);
+      if (nextPinned === Boolean(item.pinned)) nextOverrides.delete(id);
+      else nextOverrides.set(id, nextPinned);
+
+      pinOverridesRef.current = nextOverrides;
+      setLayoutEpoch((epoch) => epoch + 1);
+      setPinOverrides(nextOverrides);
+    },
+    [items],
+  );
+
+  const deleteNote = useCallback(
+    (id: string) => {
+      if (deletedIdsRef.current.has(id)) return;
+      if (!items.some((item) => item.id === id)) return;
+
+      const nextDeleted = new Set(deletedIdsRef.current);
+      nextDeleted.add(id);
+      deletedIdsRef.current = nextDeleted;
+
+      const nextOverrides = new Map(pinOverridesRef.current);
+      nextOverrides.delete(id);
+      pinOverridesRef.current = nextOverrides;
+
+      setLayoutEpoch((epoch) => epoch + 1);
+      setDeletedIds(nextDeleted);
+      setPinOverrides(nextOverrides);
+    },
+    [items],
+  );
+
   const labels = {
     pinned: t("notesList.pinned"),
     today: t("notesList.today"),
@@ -129,14 +201,14 @@ export function NotesList({ items, empty }: NotesListProps) {
 
   return (
     <Host style={hostStyle.screen} seedColor={color.tint}>
-      {items.length === 0 ? (
+      {showEmpty ? (
         <ContentUnavailableView
           title={empty.title}
           systemImage={empty.systemImage}
           description={empty.description}
         />
       ) : (
-        <Form>
+        <Form modifiers={[listAnimation]}>
           {visibleGroups.map((group) => {
             const title = formatDateGroupLabel(
               group.group,
@@ -152,10 +224,12 @@ export function NotesList({ items, empty }: NotesListProps) {
                 header={
                   isPinned ? <PinnedSectionHeader title={title} /> : undefined
                 }
+                modifiers={[listAnimation]}
               >
                 {group.items.map((item) => (
                   <NoteItem
                     key={item.id}
+                    id={item.id}
                     title={item.title}
                     description={item.description}
                     date={
@@ -165,13 +239,14 @@ export function NotesList({ items, empty }: NotesListProps) {
                     }
                     pinned={item.pinned}
                     onPin={() => togglePin(item.id)}
+                    onDelete={() => deleteNote(item.id)}
                   />
                 ))}
               </Section>
             );
           })}
           {hasMore ? (
-            <Section>
+            <Section key="loading">
               <HStack
                 modifiers={[
                   listRowBackground(color.groupedBackground),

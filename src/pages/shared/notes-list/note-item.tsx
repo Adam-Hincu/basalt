@@ -6,6 +6,7 @@ import {
   lineLimit,
   onTapGesture,
   shapes,
+  tag,
   tint,
   truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
@@ -28,27 +29,31 @@ function formatNoteDate(date: Date, locale: string) {
 }
 
 type NoteItemProps = {
+  id: string;
   title: string;
   description?: string;
   date: Date;
   pinned?: boolean;
   onPress?: () => void;
   onPin?: () => void;
+  onDelete?: () => void;
 };
 
 export function NoteItem({
+  id,
   title,
   description,
   date,
   pinned = false,
   onPress,
   onPin,
+  onDelete,
 }: NoteItemProps) {
   const { t, i18n } = useTranslation();
   const preview = description?.trim() || t("noteItem.emptyDescription");
 
   return (
-    <SwipeActions>
+    <SwipeActions modifiers={[tag(id)]}>
       <VStack
         alignment="leading"
         spacing={space.xxs}
@@ -89,7 +94,7 @@ export function NoteItem({
           systemImage="trash"
           role="destructive"
           modifiers={[tint(color.destructive)]}
-          onPress={() => {}}
+          onPress={() => onDelete?.()}
         />
       </SwipeActions.Actions>
     </SwipeActions>
