@@ -1,9 +1,16 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
+import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesListView } from "@/pages/shared/notes-list";
 import placeholderItems from "@/pages/shared/trash-place-holder-item-data.json";
-import { presentationDetents } from "@expo/ui/swift-ui/modifiers";
+import { Button } from "@expo/ui/swift-ui";
+import {
+  buttonStyle,
+  labelStyle,
+  presentationDetents,
+  tint,
+} from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 /** Shared trash list — used inside the trash sheet. */
@@ -46,6 +53,19 @@ export function TrashSheet({
         modifiers={[presentationDetents(["large"], { selection: "large" })]}
       >
         <NavigationStack.Header title={t("trash.title")}>
+          <NavigationStack.Toolbar placement="topBarLeading">
+            <Button
+              label={t("trash.deleteAll")}
+              systemImage="minus.circle"
+              role="destructive"
+              onPress={() => {}}
+              modifiers={[
+                labelStyle("iconOnly"),
+                buttonStyle("plain"),
+                tint(color.destructive),
+              ]}
+            />
+          </NavigationStack.Toolbar>
           <NavigationStack.Toolbar placement="topBarTrailing">
             <NavigationStack.CloseButton
               onPress={() => onIsPresentedChange(false)}

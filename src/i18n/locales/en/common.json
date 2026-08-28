@@ -27,6 +27,7 @@
   },
   "trash": {
     "title": "Trash",
+    "deleteAll": "Delete All",
     "empty": {
       "title": "No Trash",
       "description": "Deleted notes will appear here."
