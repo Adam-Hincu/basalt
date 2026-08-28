@@ -1,6 +1,7 @@
+import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button } from "@expo/ui/swift-ui";
-import { labelStyle } from "@expo/ui/swift-ui/modifiers";
+import { buttonStyle, labelStyle, tint } from "@expo/ui/swift-ui/modifiers";
 import { NavigationStack as NativeNavigationStack } from "../../../modules/navigation-stack";
 
 function CloseButton({ onPress }: { onPress: () => void }) {
@@ -11,7 +12,7 @@ function CloseButton({ onPress }: { onPress: () => void }) {
       label={t("actions.close")}
       systemImage="xmark"
       onPress={onPress}
-      modifiers={[labelStyle("iconOnly")]}
+      modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), tint(color.label)]}
     />
   );
 }

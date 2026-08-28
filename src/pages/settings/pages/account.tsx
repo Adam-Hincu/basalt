@@ -119,6 +119,8 @@ export function AccountSheet({
   onIsPresentedChange,
   anchor,
 }: AccountSheetProps) {
+  const { t } = useTranslation();
+
   return (
     <BottomSheet
       isPresented={isPresented}
@@ -128,7 +130,10 @@ export function AccountSheet({
       <NavigationStack
         modifiers={[presentationDetents(["large"], { selection: "large" })]}
       >
-        <NavigationStack.Header>
+        <NavigationStack.Header
+          title={t("settings.account.title")}
+          toolbarBackgroundVisibility="hidden"
+        >
           <NavigationStack.Toolbar placement="topBarTrailing">
             <NavigationStack.CloseButton
               onPress={() => onIsPresentedChange(false)}
