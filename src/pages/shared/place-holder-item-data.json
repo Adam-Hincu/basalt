@@ -9,7 +9,8 @@
     "id": "20",
     "title": "Random thought",
     "description": "Leave room for pinned notes without making the layout feel crowded.",
-    "date": "2024-07-24T08:58:00.000Z"
+    "date": "2024-07-24T08:58:00.000Z",
+    "pinned": true
   },
   {
     "id": "21",
@@ -129,6 +130,7 @@
     "id": "40",
     "title": "Search results layout",
     "description": "Leave room for pinned notes without making the layout feel crowded.",
+    "pinned": true,
     "date": "2024-09-17T12:36:00.000Z"
   },
   {
@@ -183,6 +185,7 @@
     "id": "49",
     "title": "Things worth keeping",
     "description": "Leave room for pinned notes without making the layout feel crowded.",
+    "pinned": true,
     "date": "2024-04-16T00:44:00.000Z"
   },
   {

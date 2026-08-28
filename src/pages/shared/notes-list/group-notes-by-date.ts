@@ -1,6 +1,7 @@
 const MS_PER_DAY = 86_400_000;
 
 export type DateGroupKind =
+  | { kind: "pinned" }
   | { kind: "today" }
   | { kind: "yesterday" }
   | { kind: "previous7Days" }
@@ -8,6 +9,7 @@ export type DateGroupKind =
   | { kind: "month"; year: number; month: number };
 
 export type DateGroupLabels = {
+  pinned: string;
   today: string;
   yesterday: string;
   previous7Days: string;
@@ -22,6 +24,7 @@ export type NotesDateGroup<T> = {
 
 type DatedItem = {
   date: string | Date;
+  pinned?: boolean;
 };
 
 function toDate(value: string | Date): Date {
@@ -62,17 +65,28 @@ function groupKey(group: DateGroupKind): string {
   return group.kind;
 }
 
+function sortByDateDesc<T extends DatedItem>(items: readonly T[]): T[] {
+  return [...items].sort(
+    (a, b) => toDate(b.date).getTime() - toDate(a.date).getTime(),
+  );
+}
+
 export function groupNotesByDate<T extends DatedItem>(
   items: readonly T[],
   now = new Date(),
 ): NotesDateGroup<T>[] {
-  const sorted = [...items].sort(
-    (a, b) => toDate(b.date).getTime() - toDate(a.date).getTime(),
-  );
+  const pinned: T[] = [];
+  const unpinned: T[] = [];
+
+  for (const item of items) {
+    if (item.pinned) pinned.push(item);
+    else unpinned.push(item);
+  }
+
   const groups = new Map<string, NotesDateGroup<T>>();
   const order: string[] = [];
 
-  for (const item of sorted) {
+  for (const item of sortByDateDesc(unpinned)) {
     const group = classifyDate(toDate(item.date), now);
     const key = groupKey(group);
     const existing = groups.get(key);
@@ -86,7 +100,18 @@ export function groupNotesByDate<T extends DatedItem>(
     order.push(key);
   }
 
-  return order.map((key) => groups.get(key)!);
+  const dateGroups = order.map((key) => groups.get(key)!);
+
+  if (pinned.length === 0) return dateGroups;
+
+  return [
+    {
+      key: "pinned",
+      group: { kind: "pinned" },
+      items: sortByDateDesc(pinned),
+    },
+    ...dateGroups,
+  ];
 }
 
 export function formatDateGroupLabel(
@@ -96,6 +121,8 @@ export function formatDateGroupLabel(
   now = new Date(),
 ): string {
   switch (group.kind) {
+    case "pinned":
+      return labels.pinned;
     case "today":
       return labels.today;
     case "yesterday":

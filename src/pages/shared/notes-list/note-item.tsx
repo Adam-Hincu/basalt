@@ -31,10 +31,19 @@ type NoteItemProps = {
   title: string;
   description?: string;
   date: Date;
+  pinned?: boolean;
   onPress?: () => void;
+  onPin?: () => void;
 };
 
-export function NoteItem({ title, description, date, onPress }: NoteItemProps) {
+export function NoteItem({
+  title,
+  description,
+  date,
+  pinned = false,
+  onPress,
+  onPin,
+}: NoteItemProps) {
   const { t, i18n } = useTranslation();
   const preview = description?.trim() || t("noteItem.emptyDescription");
 
@@ -69,9 +78,9 @@ export function NoteItem({ title, description, date, onPress }: NoteItemProps) {
       </VStack>
       <SwipeActions.Actions edge="leading">
         <Button
-          label={t("actions.pin")}
-          systemImage="pin"
-          onPress={() => {}}
+          label={pinned ? t("actions.unpin") : t("actions.pin")}
+          systemImage={pinned ? "pin.slash" : "pin"}
+          onPress={() => onPin?.()}
         />
       </SwipeActions.Actions>
       <SwipeActions.Actions edge="trailing">
