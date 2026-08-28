@@ -34,8 +34,10 @@ type NoteItemProps = {
   description?: string;
   date: Date;
   pinned?: boolean;
+  trashed?: boolean;
   onPress?: () => void;
   onPin?: () => void;
+  onRecover?: () => void;
   onDelete?: () => void;
 };
 
@@ -45,8 +47,10 @@ export function NoteItem({
   description,
   date,
   pinned = false,
+  trashed = false,
   onPress,
   onPin,
+  onRecover,
   onDelete,
 }: NoteItemProps) {
   const { t, i18n } = useTranslation();
@@ -82,13 +86,25 @@ export function NoteItem({
         </HStack>
       </VStack>
       <SwipeActions.Actions edge="leading">
-        <Button
-          label={pinned ? t("actions.unpin") : t("actions.pin")}
-          systemImage={pinned ? "pin.slash" : "pin"}
-          onPress={() => onPin?.()}
-        />
+        {trashed ? (
+          <Button
+            label={t("actions.recover")}
+            systemImage="arrow.uturn.backward"
+            modifiers={[tint(color.success)]}
+            onPress={() => onRecover?.()}
+          />
+        ) : (
+          <Button
+            label={pinned ? t("actions.unpin") : t("actions.pin")}
+            systemImage={pinned ? "pin.slash" : "pin"}
+            onPress={() => onPin?.()}
+          />
+        )}
       </SwipeActions.Actions>
-      <SwipeActions.Actions edge="trailing">
+      <SwipeActions.Actions
+        edge="trailing"
+        allowsFullSwipe={!trashed}
+      >
         <Button
           label={t("actions.delete")}
           systemImage="trash"

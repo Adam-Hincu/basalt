@@ -39,6 +39,7 @@ export type NoteListItem = {
   description?: string;
   date: string | Date;
   pinned?: boolean;
+  trashed?: boolean;
 };
 
 export type NotesListEmpty = ContentUnavailableProps;
@@ -46,6 +47,7 @@ export type NotesListEmpty = ContentUnavailableProps;
 type NotesListProps = {
   items: readonly NoteListItem[];
   empty: NotesListEmpty;
+  trashed?: boolean;
 };
 
 function PinnedSectionHeader({ title }: { title: string }) {
@@ -89,8 +91,12 @@ function isPinnedValue(
   return pinOverrides.get(item.id) ?? Boolean(item.pinned);
 }
 
+function isTrashedValue(item: NoteListItem, listTrashed: boolean) {
+  return listTrashed || Boolean(item.trashed);
+}
+
 /** List body without `Host` — use inside an existing Host or a sheet. */
-export function NotesListView({ items, empty }: NotesListProps) {
+export function NotesListView({ items, empty, trashed = false }: NotesListProps) {
   const { t, i18n } = useTranslation();
   const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
   const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
@@ -131,11 +137,15 @@ export function NotesListView({ items, empty }: NotesListProps) {
 
   const resolvedItems = useMemo(
     () =>
-      remainingItems.map((item) => ({
-        ...item,
-        pinned: isPinnedValue(item, pinOverrides),
-      })),
-    [remainingItems, pinOverrides],
+      remainingItems.map((item) => {
+        const itemTrashed = isTrashedValue(item, trashed);
+        return {
+          ...item,
+          trashed: itemTrashed,
+          pinned: itemTrashed ? false : isPinnedValue(item, pinOverrides),
+        };
+      }),
+    [remainingItems, pinOverrides, trashed],
   );
   const groups = useMemo(
     () => groupNotesByDate(resolvedItems),
@@ -158,7 +168,7 @@ export function NotesListView({ items, empty }: NotesListProps) {
     (id: string) => {
       if (deletedIdsRef.current.has(id)) return;
       const item = items.find((entry) => entry.id === id);
-      if (!item) return;
+      if (!item || isTrashedValue(item, trashed)) return;
 
       const nextPinned = !isPinnedValue(item, pinOverridesRef.current);
       const nextOverrides = new Map(pinOverridesRef.current);
@@ -169,10 +179,10 @@ export function NotesListView({ items, empty }: NotesListProps) {
       setLayoutEpoch((epoch) => epoch + 1);
       setPinOverrides(nextOverrides);
     },
-    [items],
+    [items, trashed],
   );
 
-  const deleteNote = useCallback(
+  const removeNote = useCallback(
     (id: string) => {
       if (deletedIdsRef.current.has(id)) return;
       if (!items.some((item) => item.id === id)) return;
@@ -239,8 +249,10 @@ export function NotesListView({ items, empty }: NotesListProps) {
                     : new Date(item.date)
                 }
                 pinned={item.pinned}
+                trashed={item.trashed}
                 onPin={() => togglePin(item.id)}
-                onDelete={() => deleteNote(item.id)}
+                onRecover={() => removeNote(item.id)}
+                onDelete={() => removeNote(item.id)}
               />
             ))}
           </Section>

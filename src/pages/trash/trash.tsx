@@ -20,6 +20,7 @@ export function TrashPage() {
   return (
     <NotesListView
       items={placeholderItems}
+      trashed
       empty={{
         title: t("trash.empty.title"),
         description: t("trash.empty.description"),
