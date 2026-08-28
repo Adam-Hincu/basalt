@@ -25,6 +25,13 @@
       "description": "Unfinished notes will appear here."
     }
   },
+  "trash": {
+    "title": "Trash",
+    "empty": {
+      "title": "No Trash",
+      "description": "Deleted notes will appear here."
+    }
+  },
   "compose": {
     "title": "New Note"
   },

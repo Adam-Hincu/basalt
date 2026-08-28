@@ -89,7 +89,8 @@ function isPinnedValue(
   return pinOverrides.get(item.id) ?? Boolean(item.pinned);
 }
 
-export function NotesList({ items, empty }: NotesListProps) {
+/** List body without `Host` — use inside an existing Host or a sheet. */
+export function NotesListView({ items, empty }: NotesListProps) {
   const { t, i18n } = useTranslation();
   const [visibleCount, setVisibleCount] = useState(VISIBLE_PAGE_SIZE);
   const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
@@ -199,78 +200,82 @@ export function NotesList({ items, empty }: NotesListProps) {
     previous30Days: t("notesList.previous30Days"),
   };
 
+  return showEmpty ? (
+    <EmptyState>
+      <ContentUnavailable
+        title={empty.title}
+        systemImage={empty.systemImage}
+        description={empty.description}
+      />
+    </EmptyState>
+  ) : (
+    <Form modifiers={[listAnimation]}>
+      {visibleGroups.map((group) => {
+        const title = formatDateGroupLabel(
+          group.group,
+          i18n.language,
+          labels,
+        );
+        const isPinned = group.group.kind === "pinned";
+
+        return (
+          <Section
+            key={group.key}
+            title={isPinned ? undefined : title}
+            header={
+              isPinned ? <PinnedSectionHeader title={title} /> : undefined
+            }
+            modifiers={[listAnimation]}
+          >
+            {group.items.map((item) => (
+              <NoteItem
+                key={item.id}
+                id={item.id}
+                title={item.title}
+                description={item.description}
+                date={
+                  item.date instanceof Date
+                    ? item.date
+                    : new Date(item.date)
+                }
+                pinned={item.pinned}
+                onPin={() => togglePin(item.id)}
+                onDelete={() => deleteNote(item.id)}
+              />
+            ))}
+          </Section>
+        );
+      })}
+      {hasMore ? (
+        <Section key="loading">
+          <HStack
+            modifiers={[
+              listRowBackground(color.groupedBackground),
+              listRowSeparator("hidden"),
+              pad.y("md"),
+              onAppear(loadMore),
+              accessibilityLabel(t("notesList.loading")),
+            ]}
+          >
+            <Spacer />
+            <ProgressView
+              modifiers={[
+                progressViewStyle("circular"),
+                tint(color.secondaryLabel),
+              ]}
+            />
+            <Spacer />
+          </HStack>
+        </Section>
+      ) : null}
+    </Form>
+  );
+}
+
+export function NotesList(props: NotesListProps) {
   return (
     <Host style={hostStyle.screen} seedColor={color.tint}>
-      {showEmpty ? (
-        <EmptyState>
-          <ContentUnavailable
-            title={empty.title}
-            systemImage={empty.systemImage}
-            description={empty.description}
-          />
-        </EmptyState>
-      ) : (
-        <Form modifiers={[listAnimation]}>
-          {visibleGroups.map((group) => {
-            const title = formatDateGroupLabel(
-              group.group,
-              i18n.language,
-              labels,
-            );
-            const isPinned = group.group.kind === "pinned";
-
-            return (
-              <Section
-                key={group.key}
-                title={isPinned ? undefined : title}
-                header={
-                  isPinned ? <PinnedSectionHeader title={title} /> : undefined
-                }
-                modifiers={[listAnimation]}
-              >
-                {group.items.map((item) => (
-                  <NoteItem
-                    key={item.id}
-                    id={item.id}
-                    title={item.title}
-                    description={item.description}
-                    date={
-                      item.date instanceof Date
-                        ? item.date
-                        : new Date(item.date)
-                    }
-                    pinned={item.pinned}
-                    onPin={() => togglePin(item.id)}
-                    onDelete={() => deleteNote(item.id)}
-                  />
-                ))}
-              </Section>
-            );
-          })}
-          {hasMore ? (
-            <Section key="loading">
-              <HStack
-                modifiers={[
-                  listRowBackground(color.groupedBackground),
-                  listRowSeparator("hidden"),
-                  pad.y("md"),
-                  onAppear(loadMore),
-                  accessibilityLabel(t("notesList.loading")),
-                ]}
-              >
-                <Spacer />
-                <ProgressView
-                  modifiers={[
-                    progressViewStyle("circular"),
-                    tint(color.secondaryLabel),
-                  ]}
-                />
-                <Spacer />
-              </HStack>
-            </Section>
-          ) : null}
-        </Form>
-      )}
+      <NotesListView {...props} />
     </Host>
   );
 }

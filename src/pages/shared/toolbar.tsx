@@ -2,7 +2,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { avatar, color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { AccountSheet } from "@/pages/settings/pages/account";
-import { Button, Host } from "@expo/ui/swift-ui";
+import { TrashSheet } from "@/pages/trash/trash";
+import { Button, Host, ZStack } from "@expo/ui/swift-ui";
 import {
     accessibilityLabel,
     buttonStyle,
@@ -13,6 +14,7 @@ import { useState } from "react";
 export function Toolbar() {
   const { t } = useTranslation();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
 
   return (
     <>
@@ -22,26 +24,32 @@ export function Toolbar() {
             seedColor={color.tint}
             style={{ width: avatar.size, height: avatar.size }}
           >
-            <AccountSheet
-              isPresented={accountOpen}
-              onIsPresentedChange={setAccountOpen}
-              anchor={
-                <Button
-                  onPress={() => setAccountOpen(true)}
-                  modifiers={[
-                    buttonStyle("plain"),
-                    accessibilityLabel(t("actions.profile")),
-                  ]}
-                >
-                  <Avatar />
-                </Button>
-              }
-            />
+            <ZStack>
+              <AccountSheet
+                isPresented={accountOpen}
+                onIsPresentedChange={setAccountOpen}
+                anchor={
+                  <Button
+                    onPress={() => setAccountOpen(true)}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      accessibilityLabel(t("actions.profile")),
+                    ]}
+                  >
+                    <Avatar />
+                  </Button>
+                }
+              />
+              <TrashSheet
+                isPresented={trashOpen}
+                onIsPresentedChange={setTrashOpen}
+              />
+            </ZStack>
           </Host>
         </Stack.Toolbar.View>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button icon="trash" onPress={() => {}}>
+        <Stack.Toolbar.Button icon="trash" onPress={() => setTrashOpen(true)}>
           {t("actions.delete")}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "t1",
+    "title": "Old grocery list",
+    "description": "Most of this was already bought.",
+    "date": "2026-08-28T09:12:00.000Z"
+  },
+  {
+    "id": "t2",
+    "title": "Meeting dump",
+    "description": "Scratch notes from Tuesday, nothing to keep.",
+    "date": "2026-08-27T16:40:00.000Z"
+  },
+  {
+    "id": "t3",
+    "title": "Half-written intro",
+    "description": "Started over in a new note.",
+    "date": "2026-08-24T21:05:00.000Z"
+  },
+  {
+    "id": "t4",
+    "title": "Weekend packing",
+    "description": "",
+    "date": "2026-08-11T07:18:00.000Z"
+  },
+  {
+    "id": "t5",
+    "title": "Password reminder",
+    "description": "Moved this somewhere safer.",
+    "date": "2026-07-02T13:51:00.000Z"
+  },
+  {
+    "id": "t6",
+    "title": "Random thought",
+    "description": "Didn’t go anywhere.",
+    "date": "2025-11-19T18:27:00.000Z"
+  }
+]
