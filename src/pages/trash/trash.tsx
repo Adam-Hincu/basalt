@@ -1,12 +1,9 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { NavigationStack } from "@/components/ui/navigation-stack";
 import { useTranslation } from "@/i18n";
 import { NotesListView } from "@/pages/shared/notes-list";
 import placeholderItems from "@/pages/shared/trash-place-holder-item-data.json";
-import { Group } from "@expo/ui/swift-ui";
-import {
-  presentationDetents,
-  presentationDragIndicator,
-} from "@expo/ui/swift-ui/modifiers";
+import { presentationDetents } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 /** Shared trash list — used inside the trash sheet. */
@@ -44,16 +41,19 @@ export function TrashSheet({
       isPresented={isPresented}
       onIsPresentedChange={onIsPresentedChange}
       anchor={anchor}
-      title={t("trash.title")}
     >
-      <Group
-        modifiers={[
-          presentationDetents(["large"], { selection: "large" }),
-          presentationDragIndicator("visible"),
-        ]}
+      <NavigationStack
+        modifiers={[presentationDetents(["large"], { selection: "large" })]}
       >
+        <NavigationStack.Header title={t("trash.title")}>
+          <NavigationStack.Toolbar placement="topBarTrailing">
+            <NavigationStack.CloseButton
+              onPress={() => onIsPresentedChange(false)}
+            />
+          </NavigationStack.Toolbar>
+        </NavigationStack.Header>
         <TrashPage />
-      </Group>
+      </NavigationStack>
     </BottomSheet>
   );
 }

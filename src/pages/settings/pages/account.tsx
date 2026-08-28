@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/ui/avatar";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { NavigationStack } from "@/components/ui/navigation-stack";
 import {
   avatar,
   color,
@@ -11,7 +12,6 @@ import { useTranslation } from "@/i18n";
 import {
   Button,
   Form,
-  Group,
   Host,
   HStack,
   Section,
@@ -26,7 +26,6 @@ import {
   listRowBackground,
   multilineTextAlignment,
   presentationDetents,
-  presentationDragIndicator,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
@@ -125,16 +124,19 @@ export function AccountSheet({
       isPresented={isPresented}
       onIsPresentedChange={onIsPresentedChange}
       anchor={anchor}
-      closeButton
     >
-      <Group
-        modifiers={[
-          presentationDetents(["large"], { selection: "large" }),
-          presentationDragIndicator("visible"),
-        ]}
+      <NavigationStack
+        modifiers={[presentationDetents(["large"], { selection: "large" })]}
       >
+        <NavigationStack.Header>
+          <NavigationStack.Toolbar placement="topBarTrailing">
+            <NavigationStack.CloseButton
+              onPress={() => onIsPresentedChange(false)}
+            />
+          </NavigationStack.Toolbar>
+        </NavigationStack.Header>
         <AccountPage />
-      </Group>
+      </NavigationStack>
     </BottomSheet>
   );
 }
