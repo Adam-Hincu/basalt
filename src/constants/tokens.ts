@@ -319,6 +319,11 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     ] as const;
   }
   
+  /** Opaque sheet chrome — opts out of Liquid Glass. */
+  export const presentationFill = createModifier("presentationBackground", {
+    color: color.background,
+  });
+
   /**
    * Full-screen Host fill. Do not set `backgroundColor` here — painted wrappers
    * break UIKit large-title scroll linking (Expo / react-native-screens). Use
@@ -327,6 +332,12 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   export const hostStyle = {
     screen: {
       flex: 1,
+    } satisfies ViewStyle,
+    /** Off-layout Host used only to present sheets from non-SwiftUI parents. */
+    presentation: {
+      position: "absolute",
+      width: space.xxs,
+      height: space.xxs,
     } satisfies ViewStyle,
   } as const;
   
