@@ -1,5 +1,6 @@
 {
   "ios": {
-    "CFBundleDisplayName": "Basalt"
+    "CFBundleDisplayName": "Basalt",
+    "NSMicrophoneUsageDescription": "Basalt uses the microphone to record your notes."
   }
 }
