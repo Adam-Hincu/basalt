@@ -1,18 +1,37 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { color, fg, fontStyle, hostStyle } from "@/constants/tokens";
-import { useTranslation } from "@/i18n";
-import { Host, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  color,
+  hostStyle,
+  recordControl,
+  space,
+} from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
+import { Button, Host, HStack, Image, Spacer, VStack } from "@expo/ui/swift-ui";
+import {
+  accessibilityLabel,
+  buttonStyle,
   frame,
+  glassEffect,
   interactiveDismissDisabled,
-  multilineTextAlignment,
+  labelStyle,
   presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
+import { useEffect, useState } from "react";
 
 type RecordSheetProps = {
   isPresented: boolean;
   onIsPresentedChange: (isPresented: boolean) => void;
 };
+
+const recordGlass = [
+  buttonStyle("plain"),
+  labelStyle("iconOnly"),
+  frame({ width: recordControl.size, height: recordControl.size }),
+  glassEffect({
+    glass: { variant: "regular", interactive: true },
+    shape: "circle",
+  }),
+] as const;
 
 /** Medium, non-dismissible sheet opened from the compose tab. */
 export function RecordSheet({
@@ -20,6 +39,13 @@ export function RecordSheet({
   onIsPresentedChange,
 }: RecordSheetProps) {
   const { t } = useTranslation();
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (!isPresented) {
+      setPaused(false);
+    }
+  }, [isPresented]);
 
   return (
     <Host
@@ -40,15 +66,31 @@ export function RecordSheet({
           ]}
         >
           <Spacer />
-          <Text
-            modifiers={[
-              fontStyle("body"),
-              fg.primary,
-              multilineTextAlignment("center"),
-            ]}
-          >
-            {t("compose.title")}
-          </Text>
+          <HStack spacing={space.xxl} alignment="center">
+            <Button
+              onPress={() => setPaused((value) => !value)}
+              modifiers={[
+                ...recordGlass,
+                accessibilityLabel(
+                  paused ? t("compose.play") : t("compose.pause"),
+                ),
+              ]}
+            >
+              <Image
+                systemName={paused ? "play.fill" : "pause.fill"}
+                size={recordControl.icon}
+              />
+            </Button>
+            <Button
+              onPress={() => onIsPresentedChange(false)}
+              modifiers={[
+                ...recordGlass,
+                accessibilityLabel(t("compose.stop")),
+              ]}
+            >
+              <Image systemName="stop.fill" size={recordControl.icon} />
+            </Button>
+          </HStack>
           <Spacer />
         </VStack>
       </BottomSheet>

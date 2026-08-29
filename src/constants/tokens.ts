@@ -109,6 +109,15 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   } as const;
 
   /**
+   * Compose-sheet pause/stop glass controls.
+   * A step above the iOS 26 tab-bar search-role circle (62pt).
+   */
+  export const recordControl = {
+    size: space.xxxl * 2 + space.sm,
+    icon: space.xxl,
+  } as const;
+
+  /**
    * Soft contact shadow — sits *under* a tile, not as a halo.
    * Scale from `appIcon.shadowReference` when the icon is smaller than welcome size.
    */
