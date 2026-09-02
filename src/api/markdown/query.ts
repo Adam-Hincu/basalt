@@ -1,0 +1,96 @@
+import type {
+  MarkdownDocument,
+  MarkdownHeading,
+  MarkdownLinkRef,
+  MarkdownNode,
+  MarkdownTaskRef,
+} from "./types";
+import { walk } from "./events";
+
+export function toPlainText(document: MarkdownDocument): string {
+  const parts: string[] = [];
+  walk(document.tree, {
+    enter(node) {
+      if (node.type === "Text" || node.type === "Code") parts.push(node.content);
+      else if (node.type === "LatexMathInline" || node.type === "LatexMathDisplay") {
+        parts.push(node.content);
+      } else if (node.type === "LineBreak") parts.push("\n");
+      else if (node.type === "SoftBreak") parts.push(" ");
+      else if (node.type === "ThematicBreak" || node.type === "Blank") parts.push("\n");
+      else if (node.type === "CodeBlock") parts.push(node.content);
+    },
+    leave(node) {
+      if (
+        node.type === "Paragraph" ||
+        node.type === "Heading" ||
+        node.type === "ListItem" ||
+        node.type === "CodeBlock" ||
+        node.type === "TableRow"
+      ) {
+        if (parts.length > 0 && parts[parts.length - 1] !== "\n") parts.push("\n");
+      }
+    },
+  });
+  return parts.join("").replace(/\n+$/, "");
+}
+
+export function toOutline(document: MarkdownDocument): MarkdownHeading[] {
+  const headings: MarkdownHeading[] = [];
+  walk(document.tree, {
+    enter(node) {
+      if (node.type !== "Heading") return;
+      headings.push({
+        level: node.level,
+        text: inlineText(node),
+        range: node.range,
+      });
+    },
+  });
+  return headings;
+}
+
+export function toLinks(document: MarkdownDocument): MarkdownLinkRef[] {
+  const links: MarkdownLinkRef[] = [];
+  walk(document.tree, {
+    enter(node) {
+      if (node.type !== "Link") return;
+      links.push({
+        url: node.url,
+        title: node.title,
+        text: inlineText(node),
+        range: node.range,
+        autolink: node.autolink === true,
+      });
+    },
+  });
+  return links;
+}
+
+export function toTasks(document: MarkdownDocument): MarkdownTaskRef[] {
+  const tasks: MarkdownTaskRef[] = [];
+  walk(document.tree, {
+    enter(node) {
+      if (node.type !== "ListItem" || !node.task) return;
+      tasks.push({
+        index: node.task.index,
+        checked: node.task.checked,
+        text: inlineText(node),
+        range: node.range,
+      });
+    },
+  });
+  return tasks;
+}
+
+function inlineText(node: MarkdownNode): string {
+  const parts: string[] = [];
+  walk(node, {
+    enter(child) {
+      if (child === node) return;
+      if (child.type === "Text" || child.type === "Code") parts.push(child.content);
+      else if (child.type === "SoftBreak") parts.push(" ");
+      else if (child.type === "LineBreak") parts.push(" ");
+    },
+  });
+  return parts.join("").trim();
+}
