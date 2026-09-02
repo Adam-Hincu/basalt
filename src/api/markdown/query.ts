@@ -41,7 +41,7 @@ export function toOutline(document: MarkdownDocument): MarkdownHeading[] {
       if (node.type !== "Heading") return;
       headings.push({
         level: node.level,
-        text: inlineText(node),
+        text: toInlineText(node),
         range: node.range,
       });
     },
@@ -57,7 +57,7 @@ export function toLinks(document: MarkdownDocument): MarkdownLinkRef[] {
       links.push({
         url: node.url,
         title: node.title,
-        text: inlineText(node),
+        text: toInlineText(node),
         range: node.range,
         autolink: node.autolink === true,
       });
@@ -74,7 +74,7 @@ export function toTasks(document: MarkdownDocument): MarkdownTaskRef[] {
       tasks.push({
         index: node.task.index,
         checked: node.task.checked,
-        text: inlineText(node),
+        text: toInlineText(node),
         range: node.range,
       });
     },
@@ -82,7 +82,7 @@ export function toTasks(document: MarkdownDocument): MarkdownTaskRef[] {
   return tasks;
 }
 
-function inlineText(node: MarkdownNode): string {
+export function toInlineText(node: MarkdownNode): string {
   const parts: string[] = [];
   walk(node, {
     enter(child) {

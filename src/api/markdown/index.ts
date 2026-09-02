@@ -1,6 +1,6 @@
 export { parse } from "./parse";
 export { walk, eventsFromTree } from "./events";
-export { toPlainText, toOutline, toLinks, toTasks } from "./query";
+export { toPlainText, toOutline, toLinks, toTasks, toInlineText } from "./query";
 export {
   toEnrichedMarkdownTextProps,
   toEnrichedAst,

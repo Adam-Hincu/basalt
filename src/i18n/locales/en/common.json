@@ -38,6 +38,13 @@
   "note": {
     "title": "Note"
   },
+  "markdown": {
+    "imagesNotSupported": "Images not supported",
+    "taskChecked": "Completed",
+    "taskUnchecked": "Not completed",
+    "spoilerShow": "Show spoiler",
+    "spoilerHide": "Hide spoiler"
+  },
   "compose": {
     "title": "New Note",
     "pause": "Pause",
