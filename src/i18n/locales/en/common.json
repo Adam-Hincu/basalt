@@ -36,7 +36,10 @@
     }
   },
   "note": {
-    "title": "Note"
+    "title": "Note",
+    "placeholder": {
+      "title": "Placeholder: Playback drops when this title wraps onto a second line"
+    }
   },
   "markdown": {
     "imagesNotSupported": "Images not supported",
