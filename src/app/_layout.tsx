@@ -14,8 +14,9 @@ export const unstable_settings = {
 };
 
 /**
- * Settings details live at `app/settings/` so a root push slides the tab dock
- * away — NativeTabs `hidden` uses `setTabBarHidden:animated:NO`.
+ * Settings details live at `app/settings/` and note details at `app/note/`
+ * so a root push slides the tab dock away — NativeTabs `hidden` uses
+ * `setTabBarHidden:animated:NO`.
  *
  * @see https://reactnavigation.org/docs/hiding-tabbar-in-screens/
  */
@@ -37,6 +38,10 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="settings"
+          options={{ animation: "ios_from_right" }}
+        />
+        <Stack.Screen
+          name="note"
           options={{ animation: "ios_from_right" }}
         />
       </Stack>

@@ -5,6 +5,7 @@
     "settings": "Settings"
   },
   "actions": {
+    "back": "Back",
     "close": "Close",
     "delete": "Delete",
     "pin": "Pin",
@@ -33,6 +34,9 @@
       "title": "No Trash",
       "description": "Deleted notes will appear here."
     }
+  },
+  "note": {
+    "title": "Note"
   },
   "compose": {
     "title": "New Note",

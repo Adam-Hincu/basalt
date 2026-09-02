@@ -25,6 +25,7 @@ import {
     progressViewStyle,
     tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     formatDateGroupLabel,
@@ -105,6 +106,7 @@ export function NotesListView({
   onAppear: onListAppear,
 }: NotesListProps) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
   const [pinOverrides, setPinOverrides] = useState(
@@ -258,6 +260,15 @@ export function NotesListView({
                 }
                 pinned={item.pinned}
                 trashed={item.trashed}
+                onPress={
+                  item.trashed
+                    ? undefined
+                    : () =>
+                        router.push({
+                          pathname: "/note/[id]",
+                          params: { id: item.id },
+                        })
+                }
                 onPin={() => togglePin(item.id)}
                 onRecover={() => removeNote(item.id)}
                 onDelete={() => removeNote(item.id)}
