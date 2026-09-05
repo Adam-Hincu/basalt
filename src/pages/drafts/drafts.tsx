@@ -1,7 +1,9 @@
+import { listDrafts } from "@/api/library";
 import { useTranslation } from "@/i18n";
-import { NotesList } from "@/pages/shared/notes-list";
-import placeholderItems from "@/pages/shared/place-holder-item-data.json";
+import { noteListItemsFromIndex, NotesList } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
+
+const drafts = noteListItemsFromIndex(listDrafts());
 
 export function DraftsPage() {
   const { t } = useTranslation();
@@ -10,7 +12,7 @@ export function DraftsPage() {
     <>
       <Toolbar />
       <NotesList
-        items={placeholderItems}
+        items={drafts}
         empty={{
           title: t("drafts.empty.title"),
           description: t("drafts.empty.description"),

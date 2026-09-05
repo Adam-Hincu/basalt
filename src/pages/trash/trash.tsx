@@ -1,16 +1,21 @@
+import { listTrash } from "@/api/library";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { NotesListView } from "@/pages/shared/notes-list";
-import placeholderItems from "@/pages/shared/trash-place-holder-item-data.json";
+import {
+    noteListItemsFromIndex,
+    NotesListView,
+} from "@/pages/shared/notes-list";
 import { Button } from "@expo/ui/swift-ui";
 import {
-  buttonStyle,
-  labelStyle,
-  presentationDetents,
+    buttonStyle,
+    labelStyle,
+    presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
+
+const trash = noteListItemsFromIndex(listTrash());
 
 /** Shared trash list — used inside the trash sheet. */
 export function TrashPage() {
@@ -18,7 +23,7 @@ export function TrashPage() {
 
   return (
     <NotesListView
-      items={placeholderItems}
+      items={trash}
       trashed
       empty={{
         title: t("trash.empty.title"),

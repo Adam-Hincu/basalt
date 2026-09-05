@@ -37,8 +37,9 @@
   },
   "note": {
     "title": "Note",
-    "placeholder": {
-      "title": "Placeholder: Playback drops when this title wraps onto a second line"
+    "missing": {
+      "title": "Note Unavailable",
+      "description": "This note could not be found."
     },
     "audioPlayer": {
       "skipBack": "Skip back 10 seconds",
