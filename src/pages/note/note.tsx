@@ -1,4 +1,4 @@
-import { color, fg, fontStyle, hostStyle, wrapText } from "@/constants/tokens";
+import { color, fg, fontStyle, hostStyle, space, wrapText } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Host, Text, VStack } from "@expo/ui/swift-ui";
 import {
@@ -28,7 +28,7 @@ export function NotePage({ id: _id }: NotePageProps) {
               maxHeight: Infinity,
               alignment: "topLeading",
             }),
-            padding({ top: "default", horizontal: "default" }),
+            padding({ top: space.xs, horizontal: "default" }),
           ]}
         >
           <Text
