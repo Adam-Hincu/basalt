@@ -1,11 +1,12 @@
-import type { MarkdownBlock } from "@/api/markdown";
-import { flexLeading, pad } from "@/constants/tokens";
-import { Spacer, VStack } from "@expo/ui/swift-ui";
+import type { FootnoteDefinitionNode, MarkdownBlock } from "@/api/markdown";
+import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
+import { HStack, Text, VStack } from "@expo/ui/swift-ui";
 import { MarkdownBulletList } from "./blocks/MarkdownBulletList";
 import { MarkdownCodeBlock } from "./blocks/MarkdownCodeBlock";
 import { MarkdownDivider } from "./blocks/MarkdownDivider";
+import { MarkdownFallback } from "./blocks/MarkdownFallback";
 import { MarkdownHeading } from "./blocks/MarkdownHeading";
-import { MarkdownMath } from "./blocks/MarkdownMath";
 import { MarkdownNumberedList } from "./blocks/MarkdownNumberedList";
 import { MarkdownParagraph } from "./blocks/MarkdownParagraph";
 import { MarkdownQuote } from "./blocks/MarkdownQuote";
@@ -17,15 +18,60 @@ type MarkdownBlocksProps = {
 };
 
 export function MarkdownBlocks({ blocks }: MarkdownBlocksProps) {
+  const main: MarkdownBlock[] = [];
+  const footnotes: FootnoteDefinitionNode[] = [];
+  for (const block of blocks) {
+    if (block.type === "FootnoteDefinition") footnotes.push(block);
+    else main.push(block);
+  }
+
   return (
     <>
-      {blocks.map((block, index) => (
+      {main.map((block, index) => (
         <MarkdownBlockView
           key={`${block.type}-${block.range.start}-${index}`}
           block={block}
         />
       ))}
+      <MarkdownFootnotes items={footnotes} />
     </>
+  );
+}
+
+function MarkdownFootnotes({
+  items,
+}: {
+  items: readonly FootnoteDefinitionNode[];
+}) {
+  const { t } = useTranslation();
+  if (items.length === 0) return null;
+
+  return (
+    <VStack alignment="leading" spacing={space.sm} modifiers={[flexLeading]}>
+      <Text modifiers={[fontStyle("headline"), fg.primary]}>
+        {t("markdown.footnotes")}
+      </Text>
+      {items.map((item) => (
+        <HStack
+          key={`${item.identifier}-${item.index}`}
+          alignment="top"
+          spacing={space.sm}
+          modifiers={[flexLeading]}
+        >
+          <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
+            {`${item.index}.`}
+          </Text>
+          <VStack alignment="leading" spacing={space.xs} modifiers={[flexLeading]}>
+            {item.children.map((block, index) => (
+              <MarkdownBlockView
+                key={`${block.type}-${block.range.start}-${index}`}
+                block={block}
+              />
+            ))}
+          </VStack>
+        </HStack>
+      ))}
+    </VStack>
   );
 }
 
@@ -57,19 +103,10 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
       return <MarkdownCodeBlock node={block} />;
     case "ThematicBreak":
       return <MarkdownDivider node={block} />;
-    case "LatexMathDisplay":
-      return <MarkdownMath node={block} />;
-    case "Blank":
-      return (
-        <VStack
-          modifiers={[
-            flexLeading,
-            pad.y(block.lineCount > 1 ? "sm" : "xs"),
-          ]}
-        >
-          <Spacer />
-        </VStack>
-      );
+    case "Fallback":
+      return <MarkdownFallback node={block} />;
+    case "FootnoteDefinition":
+      return null;
     default:
       return null;
   }

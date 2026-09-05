@@ -3,7 +3,7 @@ import { NavigationStack } from "@/components/ui/navigation-stack";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesListView } from "@/pages/shared/notes-list";
-import placeholderItems from "@/pages/shared/trash-place-holder-item-data.json";
+import trash from "@/pages/shared/placeholder-data/trash/index.json";
 import { Button } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
@@ -18,7 +18,7 @@ export function TrashPage() {
 
   return (
     <NotesListView
-      items={placeholderItems}
+      items={trash}
       trashed
       empty={{
         title: t("trash.empty.title"),

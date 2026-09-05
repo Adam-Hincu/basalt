@@ -11,15 +11,11 @@ const SPAN_TYPES = new Set<MarkdownInline["type"]>([
   "Strong",
   "Emphasis",
   "Strikethrough",
-  "Underline",
-  "Superscript",
-  "Subscript",
   "Highlight",
   "Code",
   "Image",
   "Spoiler",
-  "LatexMathInline",
-  "LatexMathDisplay",
+  "FootnoteReference",
 ]);
 
 const TEXT_TYPES = new Set(["Text", "LineBreak", "SoftBreak"]);
@@ -80,18 +76,18 @@ function walkNode(node: MarkdownNode, events: MarkdownEvent[], parent: MarkdownN
     });
   }
 
-  if (node.type === "Code" || node.type === "LatexMathInline" || node.type === "LatexMathDisplay") {
+  if (node.type === "Code") {
     events.push({
       type: "text",
-      textKind: node.type === "Code" ? "code" : "math",
+      textKind: "code",
       value: node.content,
       start: node.range.start,
       end: node.range.end,
     });
-  } else if (node.type === "CodeBlock") {
+  } else if (node.type === "CodeBlock" || node.type === "Fallback") {
     events.push({
       type: "text",
-      textKind: "code",
+      textKind: node.type === "Fallback" ? "html" : "code",
       value: node.content,
       start: node.range.start,
       end: node.range.end,
@@ -118,13 +114,9 @@ function walkNode(node: MarkdownNode, events: MarkdownEvent[], parent: MarkdownN
 }
 
 function isSpan(node: MarkdownNode, parent: MarkdownNode | null): boolean {
-  if (node.type === "LatexMathDisplay") {
-    return (
-      parent !== null &&
-      parent.type !== "Document" &&
-      parent.type !== "Blockquote" &&
-      parent.type !== "ListItem"
-    );
+  if (node.type === "Fallback") {
+    return parent !== null && parent.type !== "Document" && parent.type !== "Blockquote" &&
+      parent.type !== "ListItem" && parent.type !== "FootnoteDefinition";
   }
   return SPAN_TYPES.has(node.type as MarkdownInline["type"]) && !TEXT_TYPES.has(node.type);
 }
@@ -156,8 +148,11 @@ function eventDetail(node: MarkdownNode): MarkdownEventDetail | undefined {
     case "TableHeaderCell":
     case "TableCell":
       return { align: node.align };
-    case "Blank":
-      return { lineCount: node.lineCount };
+    case "FootnoteReference":
+    case "FootnoteDefinition":
+      return { identifier: node.identifier, label: node.label, index: node.index };
+    case "Fallback":
+      return { kind: node.kind, language: node.language };
     default:
       return undefined;
   }
@@ -168,7 +163,11 @@ export type MarkdownVisitor = {
   leave?: (node: MarkdownNode, parent: MarkdownNode | null) => void;
 };
 
-export function walk(node: MarkdownNode, visitor: MarkdownVisitor, parent: MarkdownNode | null = null) {
+export function walk(
+  node: MarkdownNode,
+  visitor: MarkdownVisitor,
+  parent: MarkdownNode | null = null,
+) {
   const enter = visitor.enter?.(node, parent);
   if (enter === false) return;
   if ("children" in node && node.children) {
@@ -187,5 +186,6 @@ export function childrenOf(node: MarkdownNode): MarkdownNode[] {
 }
 
 export function isBlock(node: MarkdownNode, parent: MarkdownNode | null = null): boolean {
-  return !isSpan(node, parent) && node.type !== "Text" && node.type !== "LineBreak" && node.type !== "SoftBreak";
+  return !isSpan(node, parent) && node.type !== "Text" && node.type !== "LineBreak" &&
+    node.type !== "SoftBreak";
 }

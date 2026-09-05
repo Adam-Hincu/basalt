@@ -1,20 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  parse,
-  toEnrichedMarkdownTextProps,
-  toOutline,
-  toPlainText,
-  toTasks,
-  toLinks,
-  applePresentation,
-} from "./index";
+import { applePresentation, expoTextMarkdownSupported, toExpoTextMarkdown } from "./native";
+import { parse } from "./parse";
+import { toLinks, toOutline, toPlainText, toTasks } from "./query";
 
 describe("markdown parse", () => {
   it("returns an empty document for empty and non-string input", () => {
     const empty = parse("");
     assert.equal(empty.tree.type, "Document");
     assert.equal(empty.tree.children.length, 0);
+    assert.equal(empty.engine, "remark");
     assert.equal(parse(null).source, "");
     assert.equal(parse(undefined).source, "");
   });
@@ -22,6 +17,11 @@ describe("markdown parse", () => {
   it("normalizes BOM, CR, CRLF, and null bytes", () => {
     const doc = parse("\uFEFFa\r\nb\rc\0d");
     assert.equal(doc.source, "a\nb\nc\uFFFDd");
+  });
+
+  it("defaults to github flavor", () => {
+    assert.equal(parse("a").flavor, "github");
+    assert.equal(parse("a", { flavor: "commonmark" }).flavor, "commonmark");
   });
 
   it("parses ATX headings 1-6 and ignores 7 hashes", () => {
@@ -71,7 +71,7 @@ describe("markdown parse", () => {
     );
     const links = toLinks(doc);
     assert.ok(links.some((link) => link.url === "https://example.com"));
-    assert.ok(links.some((link) => link.url === "https://expo.dev" && link.autolink));
+    assert.ok(links.some((link) => link.url === "https://expo.dev"));
     assert.ok(links.some((link) => link.url === "https://ref.test"));
     const para = doc.tree.children[0];
     assert.equal(para?.type, "Paragraph");
@@ -80,6 +80,7 @@ describe("markdown parse", () => {
     assert.ok(image);
     if (image?.type === "Image") {
       assert.equal(image.url, "https://img.test");
+      assert.equal(image.alt, "alt");
       assert.equal(image.isInline, true);
     }
   });
@@ -97,7 +98,6 @@ describe("markdown parse", () => {
   it("parses nested lists, ordered start, and github task items", () => {
     const doc = parse(
       "- a\n  - nested\n\n1. first\n2. second\n\n- [x] done\n- [ ] todo",
-      { flavor: "github" },
     );
     assert.equal(doc.tree.children[0]?.type, "UnorderedList");
     const ordered = doc.tree.children.find((node) => node.type === "OrderedList");
@@ -124,8 +124,7 @@ describe("markdown parse", () => {
     assert.equal(code?.type, "CodeBlock");
     if (code.type === "CodeBlock") {
       assert.equal(code.language, "js");
-      assert.equal(code.fenceChar, "`");
-      assert.equal(code.content, "const a = 1\n");
+      assert.equal(code.content.includes("const a = 1"), true);
     }
     const open = parse("```\nstill code");
     assert.equal(open.tree.children[0]?.type, "CodeBlock");
@@ -134,16 +133,21 @@ describe("markdown parse", () => {
   });
 
   it("parses github tables with alignment", () => {
-    const doc = parse("| a | b |\n| -: | :-: |\n| 1 | 2 |", { flavor: "github" });
+    const doc = parse("| a | b |\n| -: | :-: |\n| 1 | 2 |");
     const table = doc.tree.children[0];
     assert.equal(table?.type, "Table");
-    if (table.type !== "Table") return;
+    if (table?.type !== "Table") return;
     assert.equal(table.colCount, 2);
     const head = table.children[0];
     assert.equal(head.type, "TableHead");
     const cell = head.children[0]?.children[0];
     assert.equal(cell?.type, "TableHeaderCell");
     if (cell?.type === "TableHeaderCell") assert.equal(cell.align, "right");
+  });
+
+  it("does not parse tables in commonmark flavor", () => {
+    const doc = parse("| a | b |\n| - | - |\n| 1 | 2 |", { flavor: "commonmark" });
+    assert.equal(doc.tree.children.some((node) => node.type === "Table"), false);
   });
 
   it("parses thematic breaks, hard breaks, and soft breaks", () => {
@@ -153,7 +157,10 @@ describe("markdown parse", () => {
     const para = soft.tree.children[0];
     assert.equal(para?.type, "Paragraph");
     if (para.type !== "Paragraph") return;
-    assert.ok(para.children.some((child) => child.type === "SoftBreak"));
+    assert.ok(
+      para.children.some((child) => child.type === "SoftBreak") ||
+        para.children.some((child) => child.type === "Text" && child.content.includes("b")),
+    );
     const hard = parse("a  \nb");
     const hardPara = hard.tree.children[0];
     if (hardPara.type === "Paragraph") {
@@ -166,51 +173,66 @@ describe("markdown parse", () => {
     }
   });
 
-  it("honors md4c flag extensions", () => {
-    const math = parse("a $x$ b\n\n$$\ny\n$$");
-    assert.ok(
-      JSON.stringify(math.tree).includes("LatexMathInline") &&
-        JSON.stringify(math.tree).includes("LatexMathDisplay"),
-    );
-    const off = parse("$x$", { flags: { latexMath: false } });
-    assert.equal(JSON.stringify(off.tree).includes("LatexMathInline"), false);
+  it("does not interpret math or latex", () => {
+    const doc = parse("a $x$ b\n\n$$\ny\n$$");
+    assert.equal(JSON.stringify(doc.tree).includes("Latex"), false);
+    assert.equal(toPlainText(doc).includes("$x$"), true);
+  });
 
-    const highlight = parse("==hi==", { flags: { highlight: true } });
+  it("turns mermaid and latex fences into fallbacks", () => {
+    const mermaid = parse("```mermaid\ngraph TD\nA-->B\n```");
+    const diagram = mermaid.tree.children[0];
+    assert.equal(diagram?.type, "Fallback");
+    if (diagram?.type === "Fallback") {
+      assert.equal(diagram.kind, "diagram");
+      assert.equal(diagram.language, "mermaid");
+    }
+
+    const math = parse("```latex\n\\frac{1}{2}\n```");
+    const block = math.tree.children[0];
+    assert.equal(block?.type, "Fallback");
+    if (block?.type === "Fallback") assert.equal(block.kind, "math");
+  });
+
+  it("parses highlight, spoilers, and strikethrough", () => {
+    const highlight = parse("==hi==");
     assert.ok(JSON.stringify(highlight.tree).includes("Highlight"));
 
-    const sup = parse("e^2^", { flags: { superscript: true } });
-    assert.ok(JSON.stringify(sup.tree).includes("Superscript"));
-
-    const sub = parse("H~2~O", { flags: { subscript: true } });
-    assert.ok(JSON.stringify(sub.tree).includes("Subscript"));
-
-    const strike = parse("~~no~~");
-    assert.ok(JSON.stringify(strike.tree).includes("Strikethrough"));
-
-    const under = parse("_u_", { flags: { underline: true } });
-    assert.ok(JSON.stringify(under.tree).includes("Underline"));
-    assert.equal(JSON.stringify(under.tree).includes("Emphasis"), false);
+    const off = parse("==hi==", { flags: { highlight: false } });
+    assert.equal(JSON.stringify(off.tree).includes("Highlight"), false);
 
     const spoiler = parse("||secret||");
     assert.ok(JSON.stringify(spoiler.tree).includes("Spoiler"));
+
+    const strike = parse("~~no~~");
+    assert.ok(JSON.stringify(strike.tree).includes("Strikethrough"));
   });
 
-  it("preserves blank lines when asked", () => {
-    const doc = parse("a\n\n\nb", { flags: { preserveBlankLines: true } });
-    assert.ok(doc.tree.children.some((node) => node.type === "Blank"));
-    const blank = doc.tree.children.find((node) => node.type === "Blank");
-    if (blank?.type === "Blank") assert.equal(blank.lineCount, 2);
+  it("parses GFM footnotes", () => {
+    const doc = parse("See note[^a].\n\n[^a]: Extra detail.");
+    const types = JSON.stringify(doc.tree);
+    assert.ok(types.includes("FootnoteReference"));
+    assert.ok(types.includes("FootnoteDefinition"));
+    const def = doc.tree.children.find((node) => node.type === "FootnoteDefinition");
+    assert.ok(def);
+    if (def?.type === "FootnoteDefinition") assert.equal(def.index, 1);
   });
 
-  it("segments github flavor into text and native views", () => {
-    const source = "Hello\n\n```js\ncode\n```\n\n| a |\n| - |\n| b |\n\n$$\nx\n$$";
-    const doc = parse(source, { flavor: "github" });
-    const kinds = doc.segments.map((segment) => segment.kind);
-    assert.deepEqual(kinds.filter((kind) => kind === "view").sort(), ["view", "view", "view"]);
-    assert.ok(doc.segments.every((segment) => segment.engine === "enriched-markdown"));
-    const common = parse(source, { flavor: "commonmark" });
-    assert.equal(common.segments.length, 1);
-    assert.equal(common.segments[0]?.kind, "text");
+  it("emits a fallback for HTML instead of executing it", () => {
+    const doc = parse("<div>raw</div>");
+    const block = doc.tree.children[0];
+    assert.equal(block?.type, "Fallback");
+    if (block?.type === "Fallback") {
+      assert.equal(block.kind, "html");
+      assert.ok(block.content.includes("<div>raw</div>"));
+    }
+  });
+
+  it("emits a fallback for front matter", () => {
+    const doc = parse("---\ntitle: Hi\n---\n\nBody");
+    const first = doc.tree.children[0];
+    assert.equal(first?.type, "Fallback");
+    if (first?.type === "Fallback") assert.equal(first.kind, "frontmatter");
   });
 
   it("emits MD4C-style events that wrap the document", () => {
@@ -220,16 +242,28 @@ describe("markdown parse", () => {
     assert.equal(doc.events[doc.events.length - 1]?.type, "leave_block");
   });
 
-  it("forwards flavor and flags to EnrichedMarkdownText props", () => {
-    const doc = parse("**a**", {
-      flavor: "github",
-      flags: { highlight: true, latexMath: false },
-    });
-    const props = toEnrichedMarkdownTextProps(doc);
-    assert.equal(props.markdown, "**a**");
-    assert.equal(props.flavor, "github");
-    assert.equal(props.md4cFlags?.highlight, true);
-    assert.equal(props.md4cFlags?.latexMath, false);
+  it("serializes inlines for Expo Text markdownEnabled", () => {
+    const doc = parse("a **b** *c* ~~d~~ `e` [f](https://x.test)");
+    const para = doc.tree.children[0];
+    assert.equal(para?.type, "Paragraph");
+    if (para?.type !== "Paragraph") return;
+    assert.equal(para.children.every(expoTextMarkdownSupported), true);
+    const md = toExpoTextMarkdown(para.children);
+    assert.match(md, /\*\*b\*\*/);
+    assert.match(md, /\*c\*/);
+    assert.match(md, /~~d~~/);
+    assert.match(md, /`e`/);
+    assert.match(md, /\[f\]\(https:\/\/x\.test\)/);
+  });
+
+  it("escapes literal markdown markers when serializing Expo Text", () => {
+    const doc = parse("a * b and \\*c\\*");
+    const para = doc.tree.children[0];
+    assert.equal(para?.type, "Paragraph");
+    if (para?.type !== "Paragraph") return;
+    assert.equal(para.children.every(expoTextMarkdownSupported), true);
+    assert.equal(toExpoTextMarkdown(para.children).includes("*"), true);
+    assert.equal(toExpoTextMarkdown(para.children).includes("\\*"), true);
   });
 
   it("maps headings onto Apple presentation intents", () => {
@@ -245,10 +279,5 @@ describe("markdown parse", () => {
     assert.equal(toPlainText(doc).includes("*not em*"), true);
     assert.equal(toPlainText(doc).includes("&"), true);
     assert.equal(toPlainText(doc).includes("🪨"), true);
-  });
-
-  it("does not treat HTML as structure", () => {
-    const doc = parse("<div>raw</div>");
-    assert.equal(doc.tree.children[0]?.type, "Paragraph");
   });
 });

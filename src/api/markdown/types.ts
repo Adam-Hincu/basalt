@@ -1,8 +1,3 @@
-import type { Md4cFlags } from "react-native-enriched-markdown";
-
-/** Same flavors as `EnrichedMarkdownText`. */
-export type MarkdownFlavor = "commonmark" | "github";
-
 /** Inclusive-start, exclusive-end indexes into `MarkdownDocument.source`. */
 export type MarkdownRange = {
   start: number;
@@ -11,40 +6,40 @@ export type MarkdownRange = {
 
 export type MarkdownAlign = "left" | "center" | "right" | "default";
 
-/**
- * MD4C text callback kinds. `br` / `softbr` are also represented as
- * `LineBreak` / `SoftBreak` nodes in the tree.
- */
+export type MarkdownFlavor = "commonmark" | "github";
+
 export type MarkdownTextKind =
   | "normal"
   | "nullchar"
   | "code"
-  | "math"
   | "entity"
   | "html";
 
-export type MarkdownFlags = Md4cFlags & {
-  /**
-   * Keep consecutive blank lines as `Blank` blocks instead of collapsing
-   * them. Present in current Enriched Markdown docs; ignored by 1.0.2 types.
-   */
-  preserveBlankLines?: boolean;
+export type MarkdownFallbackKind =
+  | "html"
+  | "frontmatter"
+  | "math"
+  | "diagram"
+  | "unknown";
+
+export type MarkdownFlags = {
+  /** `==highlight==` — default on. */
+  highlight?: boolean;
+  /** `||spoiler||` — default on. */
+  spoiler?: boolean;
+  /** Treat single newlines as hard breaks (`remark-breaks`). */
+  hardSoftBreaks?: boolean;
 };
 
 export type ResolvedMarkdownFlags = {
-  underline: boolean;
-  superscript: boolean;
-  subscript: boolean;
-  latexMath: boolean;
   highlight: boolean;
+  spoiler: boolean;
   hardSoftBreaks: boolean;
-  preserveBlankLines: boolean;
 };
 
 export type MarkdownParseOptions = {
-  /** @default "commonmark" — matches `EnrichedMarkdownText`. */
+  /** @default "github" — CommonMark plus GFM. */
   flavor?: MarkdownFlavor;
-  /** MD4C flags. Defaults match `EnrichedMarkdownText`. */
   flags?: MarkdownFlags;
 };
 
@@ -63,32 +58,10 @@ export type SoftBreakNode = Ranged & { type: "SoftBreak" };
 
 export type CodeNode = Ranged & { type: "Code"; content: string };
 
-export type LatexMathInlineNode = Ranged & {
-  type: "LatexMathInline";
-  content: string;
-};
-
-export type LatexMathDisplayNode = Ranged & {
-  type: "LatexMathDisplay";
-  content: string;
-};
-
 export type StrongNode = Ranged & { type: "Strong"; children: MarkdownInline[] };
 export type EmphasisNode = Ranged & { type: "Emphasis"; children: MarkdownInline[] };
 export type StrikethroughNode = Ranged & {
   type: "Strikethrough";
-  children: MarkdownInline[];
-};
-export type UnderlineNode = Ranged & {
-  type: "Underline";
-  children: MarkdownInline[];
-};
-export type SuperscriptNode = Ranged & {
-  type: "Superscript";
-  children: MarkdownInline[];
-};
-export type SubscriptNode = Ranged & {
-  type: "Subscript";
   children: MarkdownInline[];
 };
 export type HighlightNode = Ranged & {
@@ -109,9 +82,24 @@ export type ImageNode = Ranged & {
   type: "Image";
   url: string;
   title?: string;
+  alt: string;
   /** `false` when the image is the only child of a paragraph. */
   isInline: boolean;
   children: MarkdownInline[];
+};
+
+export type FootnoteReferenceNode = Ranged & {
+  type: "FootnoteReference";
+  identifier: string;
+  label: string;
+  index: number;
+};
+
+export type FallbackNode = Ranged & {
+  type: "Fallback";
+  kind: MarkdownFallbackKind;
+  content: string;
+  language?: string;
 };
 
 export type MarkdownInline =
@@ -119,18 +107,15 @@ export type MarkdownInline =
   | LineBreakNode
   | SoftBreakNode
   | CodeNode
-  | LatexMathInlineNode
-  | LatexMathDisplayNode
   | StrongNode
   | EmphasisNode
   | StrikethroughNode
-  | UnderlineNode
-  | SuperscriptNode
-  | SubscriptNode
   | HighlightNode
   | SpoilerNode
   | LinkNode
-  | ImageNode;
+  | ImageNode
+  | FootnoteReferenceNode
+  | FallbackNode;
 
 export type ParagraphNode = Ranged & {
   type: "Paragraph";
@@ -173,16 +158,10 @@ export type CodeBlockNode = Ranged & {
   type: "CodeBlock";
   content: string;
   language?: string;
-  /** Missing for indented code blocks. */
   fenceChar?: "`" | "~";
 };
 
 export type ThematicBreakNode = Ranged & { type: "ThematicBreak" };
-
-export type BlankNode = Ranged & {
-  type: "Blank";
-  lineCount: number;
-};
 
 export type TableHeaderCellNode = Ranged & {
   type: "TableHeaderCell";
@@ -219,6 +198,14 @@ export type TableNode = Ranged & {
   children: Array<TableHeadNode | TableBodyNode>;
 };
 
+export type FootnoteDefinitionNode = Ranged & {
+  type: "FootnoteDefinition";
+  identifier: string;
+  label: string;
+  index: number;
+  children: MarkdownBlock[];
+};
+
 export type MarkdownBlock =
   | ParagraphNode
   | HeadingNode
@@ -228,8 +215,8 @@ export type MarkdownBlock =
   | CodeBlockNode
   | ThematicBreakNode
   | TableNode
-  | LatexMathDisplayNode
-  | BlankNode;
+  | FootnoteDefinitionNode
+  | FallbackNode;
 
 export type MarkdownNode =
   | { type: "Document"; range: MarkdownRange; children: MarkdownBlock[] }
@@ -263,13 +250,12 @@ export type MarkdownEventDetail = {
   bodyRowCount?: number;
   autolink?: boolean;
   isInline?: boolean;
-  lineCount?: number;
+  identifier?: string;
+  label?: string;
+  index?: number;
+  kind?: MarkdownFallbackKind;
 };
 
-/**
- * SAX events matching MD4C's `enter_block` / `leave_block` / `enter_span` /
- * `leave_span` / `text` callbacks. Walk these, or the folded `tree`.
- */
 export type MarkdownEvent =
   | {
       type: "enter_block";
@@ -301,30 +287,14 @@ export type MarkdownEvent =
       end: number;
     };
 
-/**
- * How `flavor="github"` splits a document for native rendering:
- * consecutive text blocks share one `EnrichedMarkdownText` TextView;
- * tables, fenced code, and display math become native block views.
- */
-export type MarkdownSegmentKind = "text" | "view";
-
-export type MarkdownSegment = {
-  kind: MarkdownSegmentKind;
-  /** Markdown slice to pass to `EnrichedMarkdownText`. */
-  source: string;
-  range: MarkdownRange;
-  /** Always the native library — it owns parse+render for these nodes. */
-  engine: "enriched-markdown";
-  nodes: MarkdownBlock[];
-};
-
 export type MarkdownDocument = {
   source: string;
   flavor: MarkdownFlavor;
   flags: ResolvedMarkdownFlags;
   tree: DocumentNode;
   events: readonly MarkdownEvent[];
-  segments: readonly MarkdownSegment[];
+  /** remark / micromark — CommonMark + optional GFM. */
+  engine: "remark";
 };
 
 export type MarkdownHeading = {

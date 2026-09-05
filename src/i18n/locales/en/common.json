@@ -47,11 +47,22 @@
     "generateNotes": "Generate Notes"
   },
   "markdown": {
-    "imagesNotSupported": "Images not supported",
+    "imageUnavailable": "Image unavailable",
+    "imageOpen": "Open image",
     "taskChecked": "Completed",
     "taskUnchecked": "Not completed",
     "spoilerShow": "Show spoiler",
-    "spoilerHide": "Hide spoiler"
+    "spoilerHide": "Hide spoiler",
+    "footnotes": "Footnotes",
+    "footnote": "Footnote {{n}}",
+    "fallback": {
+      "html": "HTML is shown as text",
+      "frontmatter": "Front matter",
+      "math": "Math is not rendered",
+      "diagram": "{{language}} diagram",
+      "diagramGeneric": "Diagram",
+      "unknown": "Unsupported Markdown"
+    }
   },
   "compose": {
     "title": "New Note",

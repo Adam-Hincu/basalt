@@ -2,30 +2,27 @@ export { parse } from "./parse";
 export { walk, eventsFromTree } from "./events";
 export { toPlainText, toOutline, toLinks, toTasks, toInlineText } from "./query";
 export {
-  toEnrichedMarkdownTextProps,
-  toEnrichedAst,
   applePresentation,
   expoTextMarkdownSupported,
+  toExpoTextMarkdown,
 } from "./native";
-export { defaultMarkdownFlags, resolveMarkdownOptions, flagsForEnrichedMarkdown } from "./options";
-export { segmentDocument } from "./segment";
+export { defaultMarkdownFlags, resolveMarkdownOptions } from "./options";
+export { cacheMarkdownImage, isHttpUrl } from "./cache-image";
 
-export type {
-  ApplePresentation,
-} from "./native";
+export type { ApplePresentation } from "./native";
 export type { MarkdownVisitor } from "./events";
 export type {
-  BlankNode,
   BlockquoteNode,
   CodeBlockNode,
   CodeNode,
   DocumentNode,
   EmphasisNode,
+  FallbackNode,
+  FootnoteDefinitionNode,
+  FootnoteReferenceNode,
   HeadingNode,
   HighlightNode,
   ImageNode,
-  LatexMathDisplayNode,
-  LatexMathInlineNode,
   LineBreakNode,
   LinkNode,
   ListItemNode,
@@ -34,6 +31,7 @@ export type {
   MarkdownDocument,
   MarkdownEvent,
   MarkdownEventDetail,
+  MarkdownFallbackKind,
   MarkdownFlags,
   MarkdownFlavor,
   MarkdownHeading,
@@ -42,8 +40,6 @@ export type {
   MarkdownNode,
   MarkdownParseOptions,
   MarkdownRange,
-  MarkdownSegment,
-  MarkdownSegmentKind,
   MarkdownTaskRef,
   MarkdownTextKind,
   OrderedListNode,
@@ -53,8 +49,6 @@ export type {
   SpoilerNode,
   StrikethroughNode,
   StrongNode,
-  SubscriptNode,
-  SuperscriptNode,
   TableBodyNode,
   TableCellNode,
   TableHeadNode,
@@ -63,6 +57,5 @@ export type {
   TableRowNode,
   TextNode,
   ThematicBreakNode,
-  UnderlineNode,
   UnorderedListNode,
 } from "./types";

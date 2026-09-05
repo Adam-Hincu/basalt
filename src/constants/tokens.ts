@@ -1,5 +1,6 @@
 import {
     background,
+    bold,
     buttonBorderShape,
     containerShape,
     contentShape,
@@ -165,6 +166,9 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
    */
   export const tableColumnMax = space.xxxl * 10;
   export const tableColumnGap = space.xxxl + space.lg;
+
+  /** Remote markdown image — cap height so a photo cannot blow the note. */
+  export const markdownImageMax = space.xxxl * 7;
   
   /**
    * Fixed continuous-corner (squircle) fallbacks aligned with Apple’s system values.
@@ -240,6 +244,28 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
       design: options?.design,
     });
   }
+
+  /**
+   * Emphasized Dynamic Type. Apple’s `bold` symbolic trait — not a hardcoded
+   * weight — so largeTitle/title/title2 resolve to Bold and title3 and below
+   * to Semibold (HIG).
+   */
+  export function fontEmphasized(
+    textStyle: TextStyleName,
+    options?: { design?: FontDesign },
+  ) {
+    return [fontStyle(textStyle, options), bold()] as const;
+  }
+
+  /** Markdown heading scale — same emphasized styles Apple uses for titles. */
+  export const markdownHeading = {
+    1: fontEmphasized("largeTitle"),
+    2: fontEmphasized("title"),
+    3: fontEmphasized("title2"),
+    4: fontEmphasized("title3"),
+    5: fontEmphasized("headline"),
+    6: fontEmphasized("subheadline"),
+  } as const;
   
   export const fg = {
     primary: foregroundStyle({ type: "hierarchical", style: "primary" }),

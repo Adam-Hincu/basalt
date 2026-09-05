@@ -1,6 +1,6 @@
 import { useTranslation } from "@/i18n";
 import { NotesList } from "@/pages/shared/notes-list";
-import placeholderItems from "@/pages/shared/place-holder-item-data.json";
+import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
 import { Toolbar } from "@/pages/shared/toolbar";
 
 export function DraftsPage() {
@@ -10,7 +10,7 @@ export function DraftsPage() {
     <>
       <Toolbar />
       <NotesList
-        items={placeholderItems}
+        items={drafts}
         empty={{
           title: t("drafts.empty.title"),
           description: t("drafts.empty.description"),
