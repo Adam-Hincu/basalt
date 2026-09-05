@@ -1,0 +1,189 @@
+# Render AppIcon.icon through Icon Composer 2’s Liquid Glass --export-image
+# path (refraction, specular glare, translucency, blur-material, shadows).
+# Uses the Icon Composer 2 DMG checked in under .github/workflows/icon-composer/.
+
+name: Render App Icon
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Icon Composer platform
+        required: true
+        type: choice
+        default: iOS
+        options:
+          - iOS
+          - macOS
+          - watchOS
+      width:
+        description: Export width in points
+        required: true
+        type: string
+        default: "1024"
+      height:
+        description: Export height in points
+        required: true
+        type: string
+        default: "1024"
+      scale:
+        description: Export scale (pixel size = points × scale)
+        required: true
+        type: choice
+        default: "2"
+        options:
+          - "1"
+          - "2"
+          - "3"
+      design_generation:
+        description: Liquid Glass design generation (27 = current refraction/specular)
+        required: true
+        type: choice
+        default: "27"
+        options:
+          - "27"
+          - "26"
+
+concurrency:
+  group: render-app-icon-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-icon:
+    name: Render Liquid Glass icon
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          lfs: true
+
+      - name: Install Icon Composer 2
+        env:
+          DMG: ${{ github.workspace }}/.github/workflows/icon-composer/Icon_Composer_2_beta_5.dmg
+        run: |
+          set -euo pipefail
+          MOUNT="${RUNNER_TEMP}/icon-composer-dmg"
+          DEST="${RUNNER_TEMP}/IconComposer2"
+          mkdir -p "$DEST"
+
+          if [ ! -f "$DMG" ]; then
+            echo "::error::Missing $DMG"
+            exit 1
+          fi
+          echo "Using $DMG ($(wc -c < "$DMG") bytes)"
+
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT"
+          if [ ! -d "$MOUNT/Icon Composer.app" ]; then
+            echo "::error::Mounted DMG has no Icon Composer.app"
+            ls -la "$MOUNT" || true
+            hdiutil detach "$MOUNT" || true
+            exit 1
+          fi
+          ditto "$MOUNT/Icon Composer.app" "$DEST/Icon Composer.app"
+          hdiutil detach "$MOUNT"
+
+          ICTOOL="$DEST/Icon Composer.app/Contents/Executables/ictool"
+          if [ ! -x "$ICTOOL" ]; then
+            echo "::error::ictool missing in downloaded Icon Composer.app"
+            exit 1
+          fi
+
+          echo "ICTOOL=$ICTOOL" >> "$GITHUB_ENV"
+          echo "Installed $($ICTOOL --version 2>/dev/null || true)"
+          if ! "$ICTOOL" --help 2>&1 | grep -q -- '--design-generation'; then
+            echo "::error::The provided DMG is Icon Composer 1.x. Use Icon Composer 2 (Xcode 27 / developer.apple.com/icon-composer)."
+            exit 1
+          fi
+
+      - name: Render icon appearances
+        env:
+          ICON: assets/app-icon/AppIcon.icon
+          PLATFORM: ${{ github.event.inputs.platform }}
+          WIDTH: ${{ github.event.inputs.width }}
+          HEIGHT: ${{ github.event.inputs.height }}
+          SCALE: ${{ github.event.inputs.scale }}
+          DESIGN_GENERATION: ${{ github.event.inputs.design_generation }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${ICTOOL:-}" ] || [ ! -x "$ICTOOL" ]; then
+            echo "::error::Icon Composer 2 ictool was not installed."
+            exit 1
+          fi
+          if [ ! -d "$ICON" ]; then
+            echo "::error::Missing $ICON"
+            exit 1
+          fi
+
+          case "$WIDTH" in
+            ''|*[!0-9]*) echo "::error::width must be a positive integer"; exit 1 ;;
+          esac
+          case "$HEIGHT" in
+            ''|*[!0-9]*) echo "::error::height must be a positive integer"; exit 1 ;;
+          esac
+          if [ "$WIDTH" -lt 16 ] || [ "$HEIGHT" -lt 16 ]; then
+            echo "::error::width and height must be at least 16 points"
+            exit 1
+          fi
+
+          ICTOOL_VERSION="$("$ICTOOL" --version 2>/dev/null || true)"
+          echo "xcode-select: $(xcode-select -p)"
+          echo "ictool: $ICTOOL_VERSION"
+
+          if ! "$ICTOOL" --help 2>&1 | grep -q -- '--design-generation'; then
+            echo "::error::This ictool is Icon Composer 1.x. Refraction and the current specular highlights require Icon Composer 2 (Xcode 27)."
+            exit 1
+          fi
+
+          OUT="${RUNNER_TEMP}/app-icon-rendered"
+          mkdir -p "$OUT"
+
+          echo "renderer: --export-image --design-generation $DESIGN_GENERATION"
+          echo "platform=$PLATFORM size=${WIDTH}x${HEIGHT}@${SCALE}"
+
+          failed=0
+          for rendition in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+            dest="$OUT/AppIcon-${rendition}.png"
+            echo "Rendering $rendition → $dest"
+            if "$ICTOOL" "$ICON" --export-image \
+              --output-file "$dest" \
+              --platform "$PLATFORM" \
+              --rendition "$rendition" \
+              --width "$WIDTH" \
+              --height "$HEIGHT" \
+              --scale "$SCALE" \
+              --design-generation "$DESIGN_GENERATION"
+            then
+              if [ ! -s "$dest" ]; then
+                echo "::error::$rendition produced an empty file"
+                failed=1
+              else
+                echo "Rendered $rendition ($(wc -c < "$dest") bytes)"
+              fi
+            else
+              echo "::error::Failed to render $rendition via --export-image"
+              failed=1
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+
+          ZIP="${GITHUB_WORKSPACE}/basalt-app-icon-rendered.zip"
+          (cd "$OUT" && zip -X -r "$ZIP" .)
+          echo "Wrote $ZIP"
+
+      - name: Upload rendered icon PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: basalt-app-icon-rendered-${{ github.sha }}
+          path: ${{ github.workspace }}/basalt-app-icon-rendered.zip
+          if-no-files-found: error
+          retention-days: 14

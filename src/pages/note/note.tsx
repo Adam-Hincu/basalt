@@ -1,7 +1,11 @@
-import { color, fg, fontStyle, hostStyle, pad, wrapText } from "@/constants/tokens";
+import { color, fg, fontStyle, hostStyle, wrapText } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Host, Text, VStack } from "@expo/ui/swift-ui";
-import { multilineTextAlignment } from "@expo/ui/swift-ui/modifiers";
+import {
+  frame,
+  multilineTextAlignment,
+  padding,
+} from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 
 export type NotePageProps = {
@@ -15,10 +19,21 @@ export function NotePage({ id: _id }: NotePageProps) {
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
       <Host style={hostStyle.screen} seedColor={color.tint}>
-        <VStack alignment="leading" modifiers={[pad.system]}>
+        <VStack
+          alignment="leading"
+          modifiers={[
+            frame({
+              minWidth: 0,
+              maxWidth: Infinity,
+              maxHeight: Infinity,
+              alignment: "topLeading",
+            }),
+            padding({ top: "default", horizontal: "default" }),
+          ]}
+        >
           <Text
             modifiers={[
-              fontStyle("title", { weight: "bold" }),
+              fontStyle("largeTitle", { weight: "bold" }),
               fg.primary,
               multilineTextAlignment("leading"),
               ...wrapText,
