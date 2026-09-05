@@ -65,7 +65,7 @@ jobs:
 
       - name: Install Icon Composer 2
         env:
-          DMG: ${{ github.workspace }}/.github/workflows/icon-composer/Icon_Composer_2_beta_5.dmg
+          DMG: ${{ github.workspace }}/.github/workflows/icon-composer/Icon_Composer_2_beta_6.dmg
         run: |
           set -euo pipefail
           MOUNT="${RUNNER_TEMP}/icon-composer-dmg"
