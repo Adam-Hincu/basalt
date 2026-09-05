@@ -117,6 +117,12 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     icon: space.xxl,
   } as const;
 
+  /** Note playback bar — standard liquid-glass control diameter. */
+  export const playbackControl = {
+    size: space.xxxl + space.xl,
+    icon: space.xxl,
+  } as const;
+
   /**
    * Soft contact shadow — sits *under* a tile, not as a halo.
    * Scale from `appIcon.shadowReference` when the icon is smaller than welcome size.

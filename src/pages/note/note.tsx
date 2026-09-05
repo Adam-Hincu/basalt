@@ -1,5 +1,6 @@
 import { color, fg, fontStyle, hostStyle, space, wrapText } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import { Host, Text, VStack } from "@expo/ui/swift-ui";
 import {
   frame,
@@ -21,6 +22,7 @@ export function NotePage({ id: _id }: NotePageProps) {
       <Host style={hostStyle.screen} seedColor={color.tint}>
         <VStack
           alignment="leading"
+          spacing={space.lg}
           modifiers={[
             frame({
               minWidth: 0,
@@ -28,7 +30,7 @@ export function NotePage({ id: _id }: NotePageProps) {
               maxHeight: Infinity,
               alignment: "topLeading",
             }),
-            padding({ top: space.xs, horizontal: "default" }),
+            padding({ top: space.xs, horizontal: space.xl }),
           ]}
         >
           <Text
@@ -41,6 +43,7 @@ export function NotePage({ id: _id }: NotePageProps) {
           >
             {t("note.placeholder.title")}
           </Text>
+          <NoteAudioPlayer source={null} />
         </VStack>
       </Host>
     </>
