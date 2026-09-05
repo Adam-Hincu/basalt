@@ -11,7 +11,6 @@ import { MarkdownParagraph } from "./blocks/MarkdownParagraph";
 import { MarkdownQuote } from "./blocks/MarkdownQuote";
 import { MarkdownTable } from "./blocks/MarkdownTable";
 import { MarkdownTaskList } from "./blocks/MarkdownTaskList";
-import { NestedBlocksProvider } from "./nested-blocks";
 
 type MarkdownBlocksProps = {
   blocks: readonly MarkdownBlock[];
@@ -19,14 +18,14 @@ type MarkdownBlocksProps = {
 
 export function MarkdownBlocks({ blocks }: MarkdownBlocksProps) {
   return (
-    <NestedBlocksProvider render={MarkdownBlocks}>
+    <>
       {blocks.map((block, index) => (
         <MarkdownBlockView
           key={`${block.type}-${block.range.start}-${index}`}
           block={block}
         />
       ))}
-    </NestedBlocksProvider>
+    </>
   );
 }
 

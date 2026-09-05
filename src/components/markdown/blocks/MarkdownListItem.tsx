@@ -1,9 +1,9 @@
 import type { ListItemNode, MarkdownBlock } from "@/api/markdown";
-import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { flexLeading, space } from "@/constants/tokens";
 import { HStack, VStack } from "@expo/ui/swift-ui";
 import type { ReactNode } from "react";
+import { MarkdownBlocks } from "../MarkdownBlocks";
 import { MarkdownInlines } from "../MarkdownInline";
-import { NestedMarkdownBlocks } from "../nested-blocks";
 
 type MarkdownListItemProps = {
   node: ListItemNode;
@@ -23,12 +23,7 @@ export function MarkdownListItem({ node, marker }: MarkdownListItemProps) {
 
 function MarkdownListItemBody({ blocks }: { blocks: MarkdownBlock[] }) {
   if (blocks.length === 1 && blocks[0].type === "Paragraph") {
-    return (
-      <MarkdownInlines
-        nodes={blocks[0].children}
-        modifiers={[fontStyle("body"), fg.primary]}
-      />
-    );
+    return <MarkdownInlines nodes={blocks[0].children} />;
   }
-  return <NestedMarkdownBlocks blocks={blocks} />;
+  return <MarkdownBlocks blocks={blocks} />;
 }

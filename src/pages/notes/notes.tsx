@@ -1,10 +1,9 @@
-import { listNotes } from "@/api/library";
 import { useTranslation } from "@/i18n";
-import { noteListItemsFromIndex, NotesList } from "@/pages/shared/notes-list";
+import { NotesList, type NoteListItem } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
 import * as SplashScreen from "expo-splash-screen";
 
-const notes = noteListItemsFromIndex(listNotes());
+const notes: NoteListItem[] = [];
 
 export function NotesPage() {
   const { t } = useTranslation();

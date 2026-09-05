@@ -8,7 +8,7 @@ import {
 } from "@/constants/tokens";
 import { HStack, Spacer, VStack } from "@expo/ui/swift-ui";
 import { background, frame } from "@expo/ui/swift-ui/modifiers";
-import { NestedMarkdownBlocks } from "../nested-blocks";
+import { MarkdownBlocks } from "../MarkdownBlocks";
 
 type MarkdownQuoteProps = {
   node: BlockquoteNode;
@@ -34,7 +34,7 @@ export function MarkdownQuote({ node }: MarkdownQuoteProps) {
         spacing={space.sm}
         modifiers={[flexLeading, pad.y("xs")]}
       >
-        <NestedMarkdownBlocks blocks={node.children} />
+        <MarkdownBlocks blocks={node.children} />
       </VStack>
     </HStack>
   );
