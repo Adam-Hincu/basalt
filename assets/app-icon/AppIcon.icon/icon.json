@@ -9,7 +9,7 @@
             { "appearance": "tinted", "value": "basalt-white.svg" }
           ],
           "position": {
-            "scale": 0.75,
+            "scale": 0.7,
             "translation-in-points": [0, 0]
           }
         }
