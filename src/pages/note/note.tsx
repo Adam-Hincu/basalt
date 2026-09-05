@@ -1,8 +1,20 @@
-import { color, fg, fontStyle, hostStyle, space, wrapText } from "@/constants/tokens";
+import {
+  brandTint,
+  buttonBorder,
+  color,
+  flexLeading,
+  fg,
+  fontStyle,
+  hostStyle,
+  space,
+  wrapText,
+} from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
-import { Host, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, Host, Label, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  buttonStyle,
+  controlSize,
   frame,
   multilineTextAlignment,
   padding,
@@ -44,6 +56,35 @@ export function NotePage({ id: _id }: NotePageProps) {
             {t("note.placeholder.title")}
           </Text>
           <NoteAudioPlayer source={null} />
+          <VStack
+            alignment="leading"
+            modifiers={[
+              flexLeading,
+              frame({ minWidth: 0, maxWidth: Infinity }),
+            ]}
+          >
+            <Button
+              onPress={() => {}}
+              modifiers={[
+                buttonStyle("glassProminent"),
+                controlSize("large"),
+                brandTint,
+                buttonBorder.automatic,
+              ]}
+            >
+              <Label
+                title={t("note.generateNotes")}
+                systemImage="brain"
+                modifiers={[
+                  frame({
+                    minWidth: 0,
+                    maxWidth: Infinity,
+                    alignment: "center",
+                  }),
+                ]}
+              />
+            </Button>
+          </VStack>
         </VStack>
       </Host>
     </>
