@@ -69,6 +69,7 @@ export function NotePage({ id }: NotePageProps) {
   const { t } = useTranslation();
   const note = getNote(id);
   const markdown = note?.meta.placeholderMetroJsonLoader.trim() ?? "";
+  const description = note?.meta.description?.trim() ?? "";
 
   return (
     <>
@@ -99,16 +100,34 @@ export function NotePage({ id }: NotePageProps) {
               }),
             ]}
           >
-            <Text
-              modifiers={[
-                fontStyle("largeTitle", { weight: "bold" }),
-                fg.primary,
-                multilineTextAlignment("leading"),
-                ...wrapText,
-              ]}
+            <VStack
+              alignment="leading"
+              spacing={space.xs}
+              modifiers={[flexLeading]}
             >
-              {note?.meta.title ?? ""}
-            </Text>
+              <Text
+                modifiers={[
+                  fontStyle("largeTitle", { weight: "bold" }),
+                  fg.primary,
+                  multilineTextAlignment("leading"),
+                  ...wrapText,
+                ]}
+              >
+                {note?.meta.title ?? ""}
+              </Text>
+              {description ? (
+                <Text
+                  modifiers={[
+                    fontStyle("body"),
+                    fg.secondary,
+                    multilineTextAlignment("leading"),
+                    ...wrapText,
+                  ]}
+                >
+                  {description}
+                </Text>
+              ) : null}
+            </VStack>
             {note && markdown ? (
               <VStack
                 alignment="leading"
