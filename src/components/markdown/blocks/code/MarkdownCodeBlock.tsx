@@ -2,7 +2,6 @@ import type { CodeBlockNode } from "@/api/markdown";
 import { color, fg, flexLeading, fontStyle, space, symbols } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { MarkdownSurface } from "../../surface";
-import { MarkdownText } from "../../MarkdownText";
 import {
   Button,
   Divider,
@@ -27,6 +26,7 @@ import {
   padding,
   scrollIndicators,
   symbolEffect,
+  textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
@@ -85,17 +85,17 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
           scrollIndicators("visible", "horizontal"),
         ]}
       >
-        <MarkdownText
-          wrap={false}
+        <Text
           modifiers={[
             fontStyle("subheadline", { design: "monospaced" }),
             multilineTextAlignment("leading"),
             fixedSize({ horizontal: true, vertical: true }),
             padding({ bottom: space.md }),
+            textSelection(true),
           ]}
         >
           {node.content.replace(/\n$/, "")}
-        </MarkdownText>
+        </Text>
       </ScrollView>
     </MarkdownSurface>
   );

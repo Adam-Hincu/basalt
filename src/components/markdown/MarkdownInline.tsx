@@ -20,7 +20,6 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
 import { MarkdownImage } from "./blocks/image";
-import { MarkdownText } from "./MarkdownText";
 
 type TextModifiers = Parameters<typeof Text>[0]["modifiers"];
 
@@ -32,8 +31,11 @@ type MarkdownInlinesProps = {
 };
 
 /**
- * Supported inlines render as one markdown string so the paragraph can wrap.
- * Everything else is a sibling view (images, spoilers).
+ * Expo UI `Text` concatenates only string children or direct `Text` nodes.
+ * Wrapper components (including this file's `MarkdownInline`) are dropped, which
+ * leaves list markers visible and the copy invisible. Supported inlines go
+ * through one `markdownEnabled` string so the paragraph can wrap; everything
+ * else is a sibling view.
  */
 export function MarkdownInlines({
   nodes,
@@ -140,9 +142,15 @@ function ExpoMarkdownText({
   const source = toExpoTextMarkdown(nodes);
   if (source.length === 0) return null;
   return (
-    <MarkdownText markdownEnabled wrap={wrap} modifiers={modifiers}>
+    <Text
+      markdownEnabled
+      modifiers={[
+        ...(wrap ? wrapText : []),
+        ...(modifiers ?? [fg.primary]),
+      ]}
+    >
       {source}
-    </MarkdownText>
+    </Text>
   );
 }
 
@@ -175,13 +183,12 @@ export function MarkdownInline({
       return <MarkdownSpoiler node={node} modifiers={extras} />;
     case "Highlight":
       return (
-        <MarkdownText
+        <Text
           markdownEnabled
-          wrap={wrap}
-          modifiers={[fill(color.warning, "control"), ...(modifiers ?? [fg.primary])]}
+          modifiers={[fill(color.warning, "control"), ...extras]}
         >
           {toExpoTextMarkdown(node.children)}
-        </MarkdownText>
+        </Text>
       );
     default:
       return null;

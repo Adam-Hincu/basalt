@@ -103,5 +103,5 @@ export function NoteMarkdown({ noteId }: NoteMarkdownProps) {
     return <NoteMarkdownLoader />;
   }
 
-  return <Renderer document={document} hosted={false} lazy selectable />;
+  return <Renderer document={document} hosted={false} lazy />;
 }

@@ -6,10 +6,9 @@ import {
   space,
   type Space,
 } from "@/constants/tokens";
-import { VStack } from "@expo/ui/swift-ui";
+import { Text, VStack } from "@expo/ui/swift-ui";
 import { accessibilityLabel, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
-import { MarkdownText } from "./MarkdownText";
 
 export function MarkdownSurface({
   alignment = "leading",
@@ -73,9 +72,7 @@ export function MarkdownCaptioned({
     >
       {children}
       {caption ? (
-        <MarkdownText modifiers={[fontStyle("caption"), fg.secondary]}>
-          {caption}
-        </MarkdownText>
+        <Text modifiers={[fontStyle("caption"), fg.secondary]}>{caption}</Text>
       ) : null}
     </VStack>
   );

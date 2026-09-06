@@ -5,6 +5,7 @@ import {
   frame,
   multilineTextAlignment,
   onGeometryChange,
+  textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import { MarkdownInlines } from "../../MarkdownInline";
 import type { TableAlign, TableCellValue, TableColumn } from "./types";
@@ -54,6 +55,7 @@ export function TableCell({
             ? [frame({ maxWidth: Infinity, alignment })]
             : []),
           fixedSize({ horizontal: !hasAssignedWidth, vertical: true }),
+          textSelection(true),
         ]}
       />
     </VStack>

@@ -9,17 +9,10 @@ export type MarkdownHandlers = {
   }) => void;
 };
 
-export type MarkdownRenderValue = MarkdownHandlers & {
-  /** Native range selection, copy, look up, and share on markdown text. */
-  selectable: boolean;
-};
-
-const MarkdownRenderContext = createContext<MarkdownRenderValue>({
-  selectable: false,
-});
+const MarkdownRenderContext = createContext<MarkdownHandlers>({});
 
 export const MarkdownRenderProvider = MarkdownRenderContext.Provider;
 
-export function useMarkdownRender(): MarkdownRenderValue {
+export function useMarkdownRender(): MarkdownHandlers {
   return useContext(MarkdownRenderContext);
 }

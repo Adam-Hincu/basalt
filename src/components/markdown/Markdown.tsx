@@ -27,11 +27,6 @@ export type MarkdownProps = MarkdownHandlers & {
   hosted?: boolean;
   /** `LazyVStack` plus sequential top-level block pages. */
   lazy?: boolean;
-  /**
-   * Native range selection on markdown text (handles, copy, look up, share).
-   * Does not apply to chrome such as list markers or image placeholders.
-   */
-  selectable?: boolean;
 };
 
 export function Markdown({
@@ -41,7 +36,6 @@ export function Markdown({
   flags,
   hosted = true,
   lazy = false,
-  selectable = false,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
@@ -50,15 +44,15 @@ export function Markdown({
     return parse(source ?? "", { flavor, flags });
   }, [document, source, flavor, flags]);
 
-  const render = useMemo(
-    () => ({ selectable, onLinkPress, onTaskPress }),
-    [selectable, onLinkPress, onTaskPress],
+  const handlers = useMemo(
+    () => ({ onLinkPress, onTaskPress }),
+    [onLinkPress, onTaskPress],
   );
 
   const Stack = lazy ? LazyVStack : VStack;
 
   const body = (
-    <MarkdownRenderProvider value={render}>
+    <MarkdownRenderProvider value={handlers}>
       <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
         <MarkdownBlocks
           key={resolved.source}
