@@ -1,4 +1,5 @@
 import type { ListItemNode, MarkdownBlock } from "@/api/markdown";
+import { fg, fontStyle } from "@/constants/tokens";
 import {
   MarkdownBulletList,
   MarkdownCodeBlock,
@@ -68,8 +69,11 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
 
 function listItemBody(item: ListItemNode) {
   const blocks = item.children;
+  const textModifiers = [fontStyle("body"), fg.primary];
   if (blocks.length === 1 && blocks[0].type === "Paragraph") {
-    return <MarkdownInlines nodes={blocks[0].children} />;
+    return (
+      <MarkdownInlines nodes={blocks[0].children} modifiers={textModifiers} />
+    );
   }
   return <MarkdownBlocks blocks={blocks} />;
 }

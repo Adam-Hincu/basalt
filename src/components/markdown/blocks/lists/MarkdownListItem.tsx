@@ -1,4 +1,4 @@
-import { flexLeading, space } from "@/constants/tokens";
+import { flexLeading, markdownList } from "@/constants/tokens";
 import { HStack, VStack } from "@expo/ui/swift-ui";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -14,9 +14,17 @@ export function MarkdownListItem({
   alignment = "top",
 }: MarkdownListItemProps) {
   return (
-    <HStack alignment={alignment} spacing={space.sm} modifiers={[flexLeading]}>
+    <HStack
+      alignment={alignment}
+      spacing={markdownList.markerSpacing}
+      modifiers={[flexLeading]}
+    >
       {marker}
-      <VStack alignment="leading" spacing={space.xs} modifiers={[flexLeading]}>
+      <VStack
+        alignment="leading"
+        spacing={markdownList.blockSpacing}
+        modifiers={[flexLeading]}
+      >
         {children}
       </VStack>
     </HStack>

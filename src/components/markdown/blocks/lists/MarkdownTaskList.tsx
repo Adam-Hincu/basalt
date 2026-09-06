@@ -17,7 +17,7 @@ export function MarkdownTaskList({ node, itemBody }: MarkdownTaskListProps) {
   return (
     <VStack
       alignment="leading"
-      spacing={node.tight ? space.xxs : space.sm}
+      spacing={markdownList.itemSpacing}
       modifiers={[flexLeading]}
     >
       {node.children.map((item, index) => (

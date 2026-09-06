@@ -1,5 +1,5 @@
 import type { ListItemNode, OrderedListNode } from "@/api/markdown";
-import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { fg, flexLeading, fontStyle, markdownList, space } from "@/constants/tokens";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
@@ -15,7 +15,7 @@ export function MarkdownNumberedList({ node, itemBody }: MarkdownNumberedListPro
   return (
     <VStack
       alignment="leading"
-      spacing={node.tight ? space.xxs : space.sm}
+      spacing={markdownList.itemSpacing}
       modifiers={[flexLeading]}
     >
       {node.children.map((item, index) => (

@@ -1,4 +1,10 @@
-import { color, flexLeading, pad, space, squircle } from "@/constants/tokens";
+import {
+  flexLeading,
+  markdownQuote,
+  pad,
+  space,
+  squircle,
+} from "@/constants/tokens";
 import { HStack, Spacer, VStack } from "@expo/ui/swift-ui";
 import { background, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
@@ -13,7 +19,7 @@ export function MarkdownQuote({ children }: MarkdownQuoteProps) {
       <VStack
         modifiers={[
           frame({ width: space.xs, maxHeight: Infinity }),
-          background(color.opaqueSeparator, squircle("control")),
+          background(markdownQuote.bar, squircle("control")),
         ]}
       >
         <Spacer />

@@ -1,5 +1,5 @@
 import type { ListItemNode, UnorderedListNode } from "@/api/markdown";
-import { color, flexLeading, markdownList, space } from "@/constants/tokens";
+import { color, flexLeading, markdownList } from "@/constants/tokens";
 import { Image, VStack } from "@expo/ui/swift-ui";
 import { fixedSize } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
@@ -15,7 +15,7 @@ export function MarkdownBulletList({ node, itemBody }: MarkdownBulletListProps) 
   return (
     <VStack
       alignment="leading"
-      spacing={node.tight ? space.xxs : space.sm}
+      spacing={markdownList.itemSpacing}
       modifiers={[flexLeading]}
     >
       {node.children.map((item, index) => (

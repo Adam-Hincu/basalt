@@ -178,6 +178,17 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     bulletSize: space.sm,
     bulletOffset: offset({ y: space.xs + space.xxs }),
     taskOffset: offset({ y: space.xxs }),
+    /** Vertical gap between list rows — same at every nesting depth. */
+    itemSpacing: space.xs,
+    /** Horizontal gap between marker and item content. */
+    markerSpacing: space.sm,
+    /** Vertical gap between blocks inside one list item. */
+    blockSpacing: space.xs,
+  } as const;
+
+  /** Blockquote left accent — between separator and secondary label. */
+  export const markdownQuote = {
+    bar: color.tertiaryLabel,
   } as const;
   
   /**
