@@ -1,4 +1,4 @@
-import { fg, fontStyle, pad, selectable, tableColumnMax } from "@/constants/tokens";
+import { fg, fontStyle, pad, tableColumnMax } from "@/constants/tokens";
 import { VStack } from "@expo/ui/swift-ui";
 import {
   fixedSize,
@@ -54,7 +54,6 @@ export function TableCell({
             ? [frame({ maxWidth: Infinity, alignment })]
             : []),
           fixedSize({ horizontal: !hasAssignedWidth, vertical: true }),
-          selectable,
         ]}
       />
     </VStack>

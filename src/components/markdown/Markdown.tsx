@@ -4,7 +4,7 @@ import {
   type MarkdownFlags,
   type MarkdownFlavor,
 } from "@/api/markdown";
-import { color, flexLeading, selectable, space } from "@/constants/tokens";
+import { color, flexLeading, space } from "@/constants/tokens";
 import { Host, LazyVStack, VStack } from "@expo/ui/swift-ui";
 import { useMemo } from "react";
 import { MarkdownBlocks } from "./MarkdownBlocks";
@@ -27,6 +27,11 @@ export type MarkdownProps = MarkdownHandlers & {
   hosted?: boolean;
   /** `LazyVStack` plus sequential top-level block pages. */
   lazy?: boolean;
+  /**
+   * Native range selection on markdown text (handles, copy, look up, share).
+   * Does not apply to chrome such as list markers or image placeholders.
+   */
+  selectable?: boolean;
 };
 
 export function Markdown({
@@ -36,6 +41,7 @@ export function Markdown({
   flags,
   hosted = true,
   lazy = false,
+  selectable = false,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
@@ -44,16 +50,16 @@ export function Markdown({
     return parse(source ?? "", { flavor, flags });
   }, [document, source, flavor, flags]);
 
-  const handlers = useMemo(
-    () => ({ onLinkPress, onTaskPress }),
-    [onLinkPress, onTaskPress],
+  const render = useMemo(
+    () => ({ selectable, onLinkPress, onTaskPress }),
+    [selectable, onLinkPress, onTaskPress],
   );
 
   const Stack = lazy ? LazyVStack : VStack;
 
   const body = (
-    <MarkdownRenderProvider value={handlers}>
-      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading, selectable]}>
+    <MarkdownRenderProvider value={render}>
+      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
         <MarkdownBlocks
           key={resolved.source}
           blocks={resolved.tree.children}

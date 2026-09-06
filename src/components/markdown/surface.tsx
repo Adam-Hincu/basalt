@@ -3,14 +3,13 @@ import {
   fontStyle,
   insetGroupedSurface,
   pad,
-  selectable,
   space,
   type Space,
 } from "@/constants/tokens";
-import { SelectableText } from "@/components/ui/selectable-text";
 import { VStack } from "@expo/ui/swift-ui";
 import { accessibilityLabel, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
+import { MarkdownText } from "./MarkdownText";
 
 export function MarkdownSurface({
   alignment = "leading",
@@ -74,9 +73,9 @@ export function MarkdownCaptioned({
     >
       {children}
       {caption ? (
-        <SelectableText modifiers={[fontStyle("caption"), fg.secondary, selectable]}>
+        <MarkdownText modifiers={[fontStyle("caption"), fg.secondary]}>
           {caption}
-        </SelectableText>
+        </MarkdownText>
       ) : null}
     </VStack>
   );

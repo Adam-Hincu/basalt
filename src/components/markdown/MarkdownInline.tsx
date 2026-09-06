@@ -8,11 +8,9 @@ import {
     fg,
     fill,
     flexLeading,
-    selectable,
     space,
     wrapText,
 } from "@/constants/tokens";
-import { SelectableText } from "@/components/ui/selectable-text";
 import { useTranslation } from "@/i18n";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import {
@@ -22,7 +20,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
 import { MarkdownImage } from "./blocks/image";
-import { useMarkdownRender } from "./context";
+import { MarkdownText } from "./MarkdownText";
 
 type TextModifiers = Parameters<typeof Text>[0]["modifiers"];
 
@@ -34,9 +32,8 @@ type MarkdownInlinesProps = {
 };
 
 /**
- * Supported inlines render as one `SelectableText` markdown string so the
- * paragraph can wrap and a range can be selected. Everything else is a sibling
- * view (images, spoilers).
+ * Supported inlines render as one markdown string so the paragraph can wrap.
+ * Everything else is a sibling view (images, spoilers).
  */
 export function MarkdownInlines({
   nodes,
@@ -140,22 +137,12 @@ function ExpoMarkdownText({
   modifiers?: TextModifiers;
   wrap?: boolean;
 }) {
-  const { onLinkPress } = useMarkdownRender();
   const source = toExpoTextMarkdown(nodes);
   if (source.length === 0) return null;
   return (
-    <SelectableText
-      markdownEnabled
-      wrap={wrap}
-      onLinkPress={onLinkPress}
-      modifiers={[
-        ...(wrap ? wrapText : []),
-        selectable,
-        ...(modifiers ?? [fg.primary]),
-      ]}
-    >
+    <MarkdownText markdownEnabled wrap={wrap} modifiers={modifiers}>
       {source}
-    </SelectableText>
+    </MarkdownText>
   );
 }
 
@@ -170,8 +157,6 @@ export function MarkdownInline({
   modifiers,
   wrap = true,
 }: MarkdownInlineProps) {
-  const { onLinkPress } = useMarkdownRender();
-
   if (expoTextMarkdownSupported(node)) {
     return (
       <ExpoMarkdownText nodes={[node]} modifiers={modifiers} wrap={wrap} />
@@ -180,7 +165,6 @@ export function MarkdownInline({
 
   const extras: TextModifiers = [
     ...(wrap ? wrapText : []),
-    selectable,
     ...(modifiers ?? [fg.primary]),
   ];
 
@@ -191,14 +175,13 @@ export function MarkdownInline({
       return <MarkdownSpoiler node={node} modifiers={extras} />;
     case "Highlight":
       return (
-        <SelectableText
+        <MarkdownText
           markdownEnabled
           wrap={wrap}
-          onLinkPress={onLinkPress}
-          modifiers={[fill(color.warning, "control"), ...extras]}
+          modifiers={[fill(color.warning, "control"), ...(modifiers ?? [fg.primary])]}
         >
           {toExpoTextMarkdown(node.children)}
-        </SelectableText>
+        </MarkdownText>
       );
     default:
       return null;

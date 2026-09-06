@@ -6,11 +6,9 @@ import {
   fg,
   fontStyle,
   hostStyle,
-  selectable,
   space,
   wrapText,
 } from "@/constants/tokens";
-import { SelectableText } from "@/components/ui/selectable-text";
 import { useTranslation } from "@/i18n";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
@@ -23,6 +21,7 @@ import {
   Label,
   Rectangle,
   ScrollView,
+  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
@@ -96,7 +95,6 @@ export function NotePage({ id }: NotePageProps) {
             spacing={space.lg}
             modifiers={[
               flexLeading,
-              selectable,
               padding({
                 top: space.xs,
                 horizontal: space.xl,
@@ -109,7 +107,7 @@ export function NotePage({ id }: NotePageProps) {
               spacing={space.xs}
               modifiers={[flexLeading]}
             >
-              <SelectableText
+              <Text
                 modifiers={[
                   fontStyle("largeTitle", { weight: "bold" }),
                   fg.primary,
@@ -118,9 +116,9 @@ export function NotePage({ id }: NotePageProps) {
                 ]}
               >
                 {note?.meta.title ?? ""}
-              </SelectableText>
+              </Text>
               {description ? (
-                <SelectableText
+                <Text
                   modifiers={[
                     fontStyle("body"),
                     fg.secondary,
@@ -129,7 +127,7 @@ export function NotePage({ id }: NotePageProps) {
                   ]}
                 >
                   {description}
-                </SelectableText>
+                </Text>
               ) : null}
             </VStack>
             {note && hasMarkdown ? (

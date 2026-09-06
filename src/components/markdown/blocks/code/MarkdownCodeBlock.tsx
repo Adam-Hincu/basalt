@@ -1,14 +1,15 @@
 import type { CodeBlockNode } from "@/api/markdown";
-import { color, fg, flexLeading, fontStyle, selectable, space, symbols } from "@/constants/tokens";
-import { SelectableText } from "@/components/ui/selectable-text";
+import { color, fg, flexLeading, fontStyle, space, symbols } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { MarkdownSurface } from "../../surface";
+import { MarkdownText } from "../../MarkdownText";
 import {
   Button,
   Divider,
   HStack,
   Image,
   ScrollView,
+  Text,
   useNativeState,
   ZStack,
 } from "@expo/ui/swift-ui";
@@ -59,7 +60,7 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
           frame({ maxWidth: Infinity, alignment: "leading" }),
         ]}
       >
-        <SelectableText
+        <Text
           modifiers={[
             fontStyle(
               "subheadline",
@@ -68,11 +69,10 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
             language ? fg.primary : fg.secondary,
             flexLeading,
             layoutPriority(1),
-            selectable,
           ]}
         >
           {language ?? t("markdown.codeNoLanguage")}
-        </SelectableText>
+        </Text>
         <CodeCopyButton />
       </HStack>
       <Divider />
@@ -85,18 +85,17 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
           scrollIndicators("visible", "horizontal"),
         ]}
       >
-        <SelectableText
+        <MarkdownText
           wrap={false}
           modifiers={[
             fontStyle("subheadline", { design: "monospaced" }),
             multilineTextAlignment("leading"),
             fixedSize({ horizontal: true, vertical: true }),
             padding({ bottom: space.md }),
-            selectable,
           ]}
         >
           {node.content.replace(/\n$/, "")}
-        </SelectableText>
+        </MarkdownText>
       </ScrollView>
     </MarkdownSurface>
   );
