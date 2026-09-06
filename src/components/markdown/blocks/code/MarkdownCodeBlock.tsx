@@ -23,6 +23,7 @@ import {
   layoutPriority,
   multilineTextAlignment,
   opacity,
+  padding,
   scrollIndicators,
   symbolEffect,
   textSelection,
@@ -47,7 +48,10 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
   const language = node.language;
 
   return (
-    <MarkdownSurface spacing="lg">
+    <MarkdownSurface
+      spacing="lg"
+      inset={{ x: "lg", top: "lg", bottom: "xs" }}
+    >
       <HStack
         alignment="center"
         spacing={space.sm}
@@ -86,6 +90,7 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
             fontStyle("subheadline", { design: "monospaced" }),
             multilineTextAlignment("leading"),
             fixedSize({ horizontal: true, vertical: true }),
+            padding({ bottom: space.md }),
             textSelection(true),
           ]}
         >

@@ -18,7 +18,7 @@ export function MarkdownSurface({
   children,
 }: {
   alignment?: "leading" | "center";
-  inset?: Space | { x: Space; y: Space };
+  inset?: Space | { x: Space; y: Space } | { x: Space; top: Space; bottom: Space };
   spacing?: Space;
   label?: string;
   children: ReactNode;
@@ -26,7 +26,9 @@ export function MarkdownSurface({
   const insetMods =
     typeof inset === "string"
       ? [pad.all(inset)]
-      : [pad.x(inset.x), pad.y(inset.y)];
+      : "y" in inset
+        ? [pad.x(inset.x), pad.y(inset.y)]
+        : [pad.x(inset.x), pad.top(inset.top), pad.bottom(inset.bottom)];
 
   return (
     <VStack

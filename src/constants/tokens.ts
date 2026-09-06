@@ -294,6 +294,8 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     all: (key: Space) => padding({ all: space[key] }),
     x: (key: Space) => padding({ horizontal: space[key] }),
     y: (key: Space) => padding({ vertical: space[key] }),
+    top: (key: Space) => padding({ top: space[key] }),
+    bottom: (key: Space) => padding({ bottom: space[key] }),
   } as const;
   
   /** Flexible leading column — required for text to wrap inside `HStack`. */
