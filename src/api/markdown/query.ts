@@ -17,7 +17,6 @@ export function toPlainText(document: MarkdownDocument): string {
       else if (node.type === "SoftBreak") parts.push(" ");
       else if (node.type === "ThematicBreak") parts.push("\n");
       else if (node.type === "CodeBlock") parts.push(node.content);
-      else if (node.type === "FootnoteReference") parts.push(`[${node.index}]`);
     },
     leave(node) {
       if (
@@ -26,8 +25,7 @@ export function toPlainText(document: MarkdownDocument): string {
         node.type === "ListItem" ||
         node.type === "CodeBlock" ||
         node.type === "Fallback" ||
-        node.type === "TableRow" ||
-        node.type === "FootnoteDefinition"
+        node.type === "TableRow"
       ) {
         if (parts.length > 0 && parts[parts.length - 1] !== "\n") parts.push("\n");
       }
@@ -91,7 +89,6 @@ export function toInlineText(node: MarkdownNode): string {
       if (child === node) return;
       if (child.type === "Text" || child.type === "Code") parts.push(child.content);
       else if (child.type === "SoftBreak" || child.type === "LineBreak") parts.push(" ");
-      else if (child.type === "FootnoteReference") parts.push(`[${child.index}]`);
     },
   });
   return parts.join("").trim();

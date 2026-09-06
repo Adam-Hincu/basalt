@@ -17,8 +17,6 @@ export type {
   DocumentNode,
   EmphasisNode,
   FallbackNode,
-  FootnoteDefinitionNode,
-  FootnoteReferenceNode,
   HeadingNode,
   HighlightNode,
   ImageNode,

@@ -55,8 +55,6 @@
     "taskUnchecked": "Not completed",
     "spoilerShow": "Show spoiler",
     "spoilerHide": "Hide spoiler",
-    "footnotes": "Footnotes",
-    "footnote": "Footnote {{n}}",
     "fallback": {
       "html": "HTML is shown as text",
       "frontmatter": "Front matter",

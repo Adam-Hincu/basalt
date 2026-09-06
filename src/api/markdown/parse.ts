@@ -1,12 +1,12 @@
 import type { Root } from "mdast";
 import remarkBreaks from "remark-breaks";
 import remarkFrontmatter from "remark-frontmatter";
-import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { eventsFromTree } from "./events";
 import { remarkMarks } from "./extras";
 import { fromMdast } from "./from-mdast";
+import { remarkGfm } from "./gfm";
 import { resolveMarkdownOptions } from "./options";
 import { normalizeMarkdown } from "./source";
 import type {
@@ -18,7 +18,7 @@ import type {
 
 /**
  * Parse markdown with remark / micromark (CommonMark, 100% spec) plus
- * optional GFM (tables, tasks, strikethrough, autolinks, footnotes).
+ * optional GFM (tables, tasks, strikethrough, autolinks).
  *
  * Math / LaTeX is never enabled. Unknown or unsafe constructs become
  * `Fallback` nodes so the renderer can show source instead of dropping it.
@@ -45,7 +45,7 @@ function interpret(
 ): Root {
   const processor = unified().use(remarkParse);
   if (flavor === "github") {
-    processor.use(remarkGfm, { singleTilde: true });
+    processor.use(remarkGfm);
   }
   processor.use(remarkFrontmatter, ["yaml", "toml"]);
   if (flags.hardSoftBreaks) {

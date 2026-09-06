@@ -16,7 +16,6 @@ const SPAN_TYPES = new Set<MarkdownInline["type"]>([
   "Code",
   "Image",
   "Spoiler",
-  "FootnoteReference",
 ]);
 
 const TEXT_TYPES = new Set(["Text", "LineBreak", "SoftBreak"]);
@@ -117,7 +116,7 @@ function walkNode(node: MarkdownNode, events: MarkdownEvent[], parent: MarkdownN
 function isSpan(node: MarkdownNode, parent: MarkdownNode | null): boolean {
   if (node.type === "Fallback") {
     return parent !== null && parent.type !== "Document" && parent.type !== "Blockquote" &&
-      parent.type !== "ListItem" && parent.type !== "FootnoteDefinition";
+      parent.type !== "ListItem";
   }
   return SPAN_TYPES.has(node.type as MarkdownInline["type"]) && !TEXT_TYPES.has(node.type);
 }
@@ -149,9 +148,6 @@ function eventDetail(node: MarkdownNode): MarkdownEventDetail | undefined {
     case "TableHeaderCell":
     case "TableCell":
       return { align: node.align };
-    case "FootnoteReference":
-    case "FootnoteDefinition":
-      return { identifier: node.identifier, label: node.label, index: node.index };
     case "Fallback":
       return { kind: node.kind, language: node.language };
     default:

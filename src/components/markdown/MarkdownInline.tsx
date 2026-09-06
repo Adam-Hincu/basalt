@@ -8,7 +8,6 @@ import {
     fg,
     fill,
     flexLeading,
-    fontStyle,
     space,
     wrapText,
 } from "@/constants/tokens";
@@ -16,7 +15,6 @@ import { useTranslation } from "@/i18n";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import {
     accessibilityLabel,
-    foregroundStyle,
     onTapGesture,
     redacted,
 } from "@expo/ui/swift-ui/modifiers";
@@ -193,32 +191,11 @@ export function MarkdownInline({
           {toExpoTextMarkdown(node.children)}
         </Text>
       );
-    case "FootnoteReference":
-      return <MarkdownFootnoteRef node={node} />;
     case "Fallback":
       return <MarkdownFallbackInline node={node} />;
     default:
       return null;
   }
-}
-
-function MarkdownFootnoteRef({
-  node,
-}: {
-  node: Extract<InlineNode, { type: "FootnoteReference" }>;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Text
-      modifiers={[
-        fontStyle("caption2"),
-        foregroundStyle({ type: "color", color: color.link }),
-        accessibilityLabel(t("markdown.footnote", { n: node.index })),
-      ]}
-    >
-      {`${node.index}`}
-    </Text>
-  );
 }
 
 function MarkdownSpoiler({

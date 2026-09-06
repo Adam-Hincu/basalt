@@ -92,13 +92,6 @@ export type ImageNode = Ranged & {
   children: MarkdownInline[];
 };
 
-export type FootnoteReferenceNode = Ranged & {
-  type: "FootnoteReference";
-  identifier: string;
-  label: string;
-  index: number;
-};
-
 export type FallbackNode = Ranged & {
   type: "Fallback";
   kind: MarkdownFallbackKind;
@@ -119,7 +112,6 @@ export type MarkdownInline =
   | SpoilerNode
   | LinkNode
   | ImageNode
-  | FootnoteReferenceNode
   | FallbackNode;
 
 export type ParagraphNode = Ranged & {
@@ -203,14 +195,6 @@ export type TableNode = Ranged & {
   children: Array<TableHeadNode | TableBodyNode>;
 };
 
-export type FootnoteDefinitionNode = Ranged & {
-  type: "FootnoteDefinition";
-  identifier: string;
-  label: string;
-  index: number;
-  children: MarkdownBlock[];
-};
-
 export type MarkdownBlock =
   | ParagraphNode
   | HeadingNode
@@ -220,7 +204,6 @@ export type MarkdownBlock =
   | CodeBlockNode
   | ThematicBreakNode
   | TableNode
-  | FootnoteDefinitionNode
   | FallbackNode;
 
 export type MarkdownNode =
@@ -255,9 +238,6 @@ export type MarkdownEventDetail = {
   bodyRowCount?: number;
   autolink?: boolean;
   isInline?: boolean;
-  identifier?: string;
-  label?: string;
-  index?: number;
   kind?: MarkdownFallbackKind;
 };
 

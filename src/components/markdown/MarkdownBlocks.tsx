@@ -1,11 +1,4 @@
-import type {
-  FootnoteDefinitionNode,
-  ListItemNode,
-  MarkdownBlock,
-} from "@/api/markdown";
-import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
-import { useTranslation } from "@/i18n";
-import { HStack, Text, VStack } from "@expo/ui/swift-ui";
+import type { ListItemNode, MarkdownBlock } from "@/api/markdown";
 import {
   MarkdownBulletList,
   MarkdownCodeBlock,
@@ -25,60 +18,15 @@ type MarkdownBlocksProps = {
 };
 
 export function MarkdownBlocks({ blocks }: MarkdownBlocksProps) {
-  const main: MarkdownBlock[] = [];
-  const footnotes: FootnoteDefinitionNode[] = [];
-  for (const block of blocks) {
-    if (block.type === "FootnoteDefinition") footnotes.push(block);
-    else main.push(block);
-  }
-
   return (
     <>
-      {main.map((block, index) => (
+      {blocks.map((block, index) => (
         <MarkdownBlockView
           key={`${block.type}-${block.range.start}-${index}`}
           block={block}
         />
       ))}
-      <MarkdownFootnotes items={footnotes} />
     </>
-  );
-}
-
-function MarkdownFootnotes({
-  items,
-}: {
-  items: readonly FootnoteDefinitionNode[];
-}) {
-  const { t } = useTranslation();
-  if (items.length === 0) return null;
-
-  return (
-    <VStack alignment="leading" spacing={space.sm} modifiers={[flexLeading]}>
-      <Text modifiers={[fontStyle("headline"), fg.primary]}>
-        {t("markdown.footnotes")}
-      </Text>
-      {items.map((item) => (
-        <HStack
-          key={`${item.identifier}-${item.index}`}
-          alignment="top"
-          spacing={space.sm}
-          modifiers={[flexLeading]}
-        >
-          <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
-            {`${item.index}.`}
-          </Text>
-          <VStack alignment="leading" spacing={space.xs} modifiers={[flexLeading]}>
-            {item.children.map((block, index) => (
-              <MarkdownBlockView
-                key={`${block.type}-${block.range.start}-${index}`}
-                block={block}
-              />
-            ))}
-          </VStack>
-        </HStack>
-      ))}
-    </VStack>
   );
 }
 
@@ -116,8 +64,6 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
       return <MarkdownDivider node={block} />;
     case "Fallback":
       return <MarkdownFallback node={block} />;
-    case "FootnoteDefinition":
-      return null;
     default:
       return null;
   }

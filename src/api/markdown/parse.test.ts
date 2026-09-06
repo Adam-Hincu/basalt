@@ -263,16 +263,6 @@ describe("markdown parse", () => {
     assert.ok(JSON.stringify(strike.tree).includes("Strikethrough"));
   });
 
-  it("parses GFM footnotes", () => {
-    const doc = parse("See note[^a].\n\n[^a]: Extra detail.");
-    const types = JSON.stringify(doc.tree);
-    assert.ok(types.includes("FootnoteReference"));
-    assert.ok(types.includes("FootnoteDefinition"));
-    const def = doc.tree.children.find((node) => node.type === "FootnoteDefinition");
-    assert.ok(def);
-    if (def?.type === "FootnoteDefinition") assert.equal(def.index, 1);
-  });
-
   it("emits a fallback for HTML instead of executing it", () => {
     const doc = parse("<div>raw</div>");
     const block = doc.tree.children[0];

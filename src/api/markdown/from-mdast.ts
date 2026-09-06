@@ -2,22 +2,21 @@ import { toString } from "mdast-util-to-string";
 import { foldInlineHtml, isHtmlComment } from "./html";
 import { range } from "./source";
 import type {
-    CodeBlockNode,
-    DocumentNode,
-    FallbackNode,
-    FootnoteDefinitionNode,
-    HeadingNode,
-    ImageNode,
-    LinkNode,
-    ListItemNode,
-    MarkdownAlign,
-    MarkdownBlock,
-    MarkdownFallbackKind,
-    MarkdownInline,
-    MarkdownRange,
-    OrderedListNode,
-    TableNode,
-    UnorderedListNode,
+  CodeBlockNode,
+  DocumentNode,
+  FallbackNode,
+  HeadingNode,
+  ImageNode,
+  LinkNode,
+  ListItemNode,
+  MarkdownAlign,
+  MarkdownBlock,
+  MarkdownFallbackKind,
+  MarkdownInline,
+  MarkdownRange,
+  OrderedListNode,
+  TableNode,
+  UnorderedListNode,
 } from "./types";
 
 type MdNode = {
@@ -56,8 +55,6 @@ type LinkDef = { url: string; title?: string };
 type Ctx = {
   source: string;
   defs: Map<string, LinkDef>;
-  footnoteOrder: string[];
-  footnoteIndex: Map<string, number>;
 };
 
 export function fromMdast(root: MdNode, source: string): DocumentNode {
@@ -77,24 +74,13 @@ export function fromMdast(root: MdNode, source: string): DocumentNode {
   const ctx: Ctx = {
     source,
     defs,
-    footnoteOrder: [],
-    footnoteIndex: new Map(),
   };
-
-  collectFootnoteOrder(root, ctx);
 
   const blocks: MarkdownBlock[] = [];
   for (const child of root.children ?? []) {
-    if (child.type === "definition" || child.type === "footnoteDefinition") {
-      continue;
-    }
+    if (child.type === "definition") continue;
     const mapped = mapBlock(child, ctx, range(0, source.length));
     if (mapped) blocks.push(mapped);
-  }
-
-  for (const child of root.children ?? []) {
-    if (child.type !== "footnoteDefinition" || !child.identifier) continue;
-    blocks.push(mapFootnoteDefinition(child, ctx));
   }
 
   indexTasks(blocks);
@@ -103,17 +89,6 @@ export function fromMdast(root: MdNode, source: string): DocumentNode {
     range: range(0, source.length),
     children: blocks,
   };
-}
-
-function collectFootnoteOrder(node: MdNode, ctx: Ctx) {
-  if (node.type === "footnoteReference" && node.identifier) {
-    const id = node.identifier.toLowerCase();
-    if (!ctx.footnoteIndex.has(id)) {
-      ctx.footnoteIndex.set(id, ctx.footnoteOrder.length + 1);
-      ctx.footnoteOrder.push(id);
-    }
-  }
-  for (const child of node.children ?? []) collectFootnoteOrder(child, ctx);
 }
 
 function mapBlock(
@@ -167,7 +142,7 @@ function mapBlock(
 function mapBlocks(nodes: MdNode[], ctx: Ctx, fallbackRange: MarkdownRange): MarkdownBlock[] {
   const out: MarkdownBlock[] = [];
   for (const node of nodes) {
-    if (node.type === "definition" || node.type === "footnoteDefinition") continue;
+    if (node.type === "definition") continue;
     const mapped = mapBlock(node, ctx, fallbackRange);
     if (mapped) out.push(mapped);
   }
@@ -288,25 +263,6 @@ function mapTable(node: MdNode, ctx: Ctx, r: MarkdownRange): TableNode {
   };
 }
 
-function mapFootnoteDefinition(node: MdNode, ctx: Ctx): FootnoteDefinitionNode {
-  const identifier = (node.identifier ?? "").toLowerCase();
-  let index = ctx.footnoteIndex.get(identifier);
-  if (index == null) {
-    index = ctx.footnoteOrder.length + 1;
-    ctx.footnoteIndex.set(identifier, index);
-    ctx.footnoteOrder.push(identifier);
-  }
-  const r = nodeRange(node, range(0, ctx.source.length));
-  return {
-    type: "FootnoteDefinition",
-    identifier,
-    label: node.label ?? identifier,
-    index,
-    children: mapBlocks(node.children ?? [], ctx, r),
-    range: r,
-  };
-}
-
 function mapInlines(nodes: MdNode[], ctx: Ctx, fallbackRange: MarkdownRange): MarkdownInline[] {
   const out: MarkdownInline[] = [];
   for (const node of nodes) {
@@ -358,19 +314,6 @@ function mapInline(node: MdNode, ctx: Ctx, fallbackRange: MarkdownRange): Markdo
         return [{ type: "Text", content: alt || "[image]", textKind: "normal", range: r }];
       }
       return [mapImage(node, r, def.url, def.title)];
-    }
-    case "footnoteReference": {
-      const identifier = (node.identifier ?? "").toLowerCase();
-      const index = ctx.footnoteIndex.get(identifier) ?? 0;
-      return [
-        {
-          type: "FootnoteReference",
-          identifier,
-          label: node.label ?? identifier,
-          index,
-          range: r,
-        },
-      ];
     }
     case "html":
       if (isHtmlComment(node.value ?? "")) return [];
@@ -520,7 +463,7 @@ function indexTasks(blocks: MarkdownBlock[], counter = { value: 0 }) {
         if (item.task) item.task.index = counter.value++;
         indexTasks(item.children, counter);
       }
-    } else if (block.type === "Blockquote" || block.type === "FootnoteDefinition") {
+    } else if (block.type === "Blockquote") {
       indexTasks(block.children, counter);
     }
   }
