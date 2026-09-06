@@ -1,6 +1,7 @@
 import type { ListItemNode, OrderedListNode } from "@/api/markdown";
-import { fg, flexLeading, fontStyle, markdownList, space } from "@/constants/tokens";
-import { Text, VStack } from "@expo/ui/swift-ui";
+import { fg, flexLeading, fontStyle, markdownList, selectable, space } from "@/constants/tokens";
+import { SelectableText } from "@/components/ui/selectable-text";
+import { VStack } from "@expo/ui/swift-ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 import { MarkdownListItem } from "./MarkdownListItem";
@@ -25,15 +26,17 @@ export function MarkdownNumberedList({ node, itemBody }: MarkdownNumberedListPro
             item.task ? (
               <TaskMarker item={item} />
             ) : (
-              <Text
+              <SelectableText
+                wrap={false}
                 modifiers={[
                   fontStyle("body"),
                   fg.secondary,
+                  selectable,
                   frame({ minWidth: space.xl, alignment: "trailing" }),
                 ]}
               >
                 {`${node.start + index}${node.delimiter}`}
-              </Text>
+              </SelectableText>
             )
           }
         >

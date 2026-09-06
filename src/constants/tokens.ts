@@ -14,6 +14,7 @@ import {
     padding,
     shadow,
     shapes,
+    textSelection,
     tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
@@ -329,11 +330,15 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     contentShape(shapes.rectangle()),
   ] as const;
   
+  /** Native long-press selection, copy, look up, and share on `Text`. */
+  export const selectable = textSelection(true);
+
   /** Proposed width, unlimited lines, height follows wrapped text. */
   export const wrapText = [
     flexLeading,
     lineLimit(),
     fixedSize({ horizontal: false, vertical: true }),
+    selectable,
   ] as const;
   
   export function squircle(role: Radius) {

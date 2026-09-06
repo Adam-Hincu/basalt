@@ -4,7 +4,7 @@ import {
   type MarkdownFlags,
   type MarkdownFlavor,
 } from "@/api/markdown";
-import { color, flexLeading, space } from "@/constants/tokens";
+import { color, flexLeading, selectable, space } from "@/constants/tokens";
 import { Host, LazyVStack, VStack } from "@expo/ui/swift-ui";
 import { useMemo } from "react";
 import { MarkdownBlocks } from "./MarkdownBlocks";
@@ -53,7 +53,7 @@ export function Markdown({
 
   const body = (
     <MarkdownRenderProvider value={handlers}>
-      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
+      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading, selectable]}>
         <MarkdownBlocks
           key={resolved.source}
           blocks={resolved.tree.children}

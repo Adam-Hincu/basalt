@@ -1,5 +1,6 @@
 import type { CodeBlockNode } from "@/api/markdown";
-import { color, fg, flexLeading, fontStyle, space, symbols } from "@/constants/tokens";
+import { color, fg, flexLeading, fontStyle, selectable, space, symbols } from "@/constants/tokens";
+import { SelectableText } from "@/components/ui/selectable-text";
 import { useTranslation } from "@/i18n";
 import { MarkdownSurface } from "../../surface";
 import {
@@ -8,7 +9,6 @@ import {
   HStack,
   Image,
   ScrollView,
-  Text,
   useNativeState,
   ZStack,
 } from "@expo/ui/swift-ui";
@@ -26,7 +26,6 @@ import {
   padding,
   scrollIndicators,
   symbolEffect,
-  textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
@@ -60,7 +59,7 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
           frame({ maxWidth: Infinity, alignment: "leading" }),
         ]}
       >
-        <Text
+        <SelectableText
           modifiers={[
             fontStyle(
               "subheadline",
@@ -69,10 +68,11 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
             language ? fg.primary : fg.secondary,
             flexLeading,
             layoutPriority(1),
+            selectable,
           ]}
         >
           {language ?? t("markdown.codeNoLanguage")}
-        </Text>
+        </SelectableText>
         <CodeCopyButton />
       </HStack>
       <Divider />
@@ -85,17 +85,18 @@ export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
           scrollIndicators("visible", "horizontal"),
         ]}
       >
-        <Text
+        <SelectableText
+          wrap={false}
           modifiers={[
             fontStyle("subheadline", { design: "monospaced" }),
             multilineTextAlignment("leading"),
             fixedSize({ horizontal: true, vertical: true }),
             padding({ bottom: space.md }),
-            textSelection(true),
+            selectable,
           ]}
         >
           {node.content.replace(/\n$/, "")}
-        </Text>
+        </SelectableText>
       </ScrollView>
     </MarkdownSurface>
   );

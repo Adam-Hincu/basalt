@@ -3,10 +3,12 @@ import {
   fontStyle,
   insetGroupedSurface,
   pad,
+  selectable,
   space,
   type Space,
 } from "@/constants/tokens";
-import { Text, VStack } from "@expo/ui/swift-ui";
+import { SelectableText } from "@/components/ui/selectable-text";
+import { VStack } from "@expo/ui/swift-ui";
 import { accessibilityLabel, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
@@ -72,7 +74,9 @@ export function MarkdownCaptioned({
     >
       {children}
       {caption ? (
-        <Text modifiers={[fontStyle("caption"), fg.secondary]}>{caption}</Text>
+        <SelectableText modifiers={[fontStyle("caption"), fg.secondary, selectable]}>
+          {caption}
+        </SelectableText>
       ) : null}
     </VStack>
   );
