@@ -14,18 +14,42 @@ import { useTranslation } from "@/i18n";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import draftMeta from "@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/meta.json";
 import noteMeta from "@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/meta.json";
-import { Button, Host, Label, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  Button,
+  Divider,
+  Host,
+  Label,
+  Rectangle,
+  ScrollView,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   buttonStyle,
   controlSize,
   frame,
   multilineTextAlignment,
+  opacity,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 
+const noteContentSeparator = space.xxxl;
+/** largeTitle first lines carry extra top leading — trim from the spacer below the divider. */
+const noteHeadingTopInset = space.md;
 const noteAudio = require("@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/audio.wav");
 const draftAudio = require("@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/audio.wav");
+
+function noteSeparatorSpacer(height: number) {
+  return (
+    <Rectangle
+      modifiers={[
+        frame({ height, maxWidth: Infinity }),
+        opacity(0),
+      ]}
+    />
+  );
+}
 
 export type NotePageProps = {
   id: string;
@@ -85,39 +109,58 @@ export function NotePage({ id }: NotePageProps) {
             >
               {note?.meta.title ?? ""}
             </Text>
-            {note ? <NoteAudioPlayer source={note.audio} /> : null}
-            {markdown ? (
-              <Markdown source={markdown} hosted={false} />
-            ) : (
+            {note && markdown ? (
               <VStack
                 alignment="leading"
+                spacing={0}
                 modifiers={[
                   flexLeading,
                   frame({ minWidth: 0, maxWidth: Infinity }),
                 ]}
               >
-                <Button
-                  onPress={() => {}}
-                  modifiers={[
-                    buttonStyle("glassProminent"),
-                    controlSize("large"),
-                    brandTint,
-                    buttonBorder.automatic,
-                  ]}
-                >
-                  <Label
-                    title={t("note.generateNotes")}
-                    systemImage="brain"
-                    modifiers={[
-                      frame({
-                        minWidth: 0,
-                        maxWidth: Infinity,
-                        alignment: "center",
-                      }),
-                    ]}
-                  />
-                </Button>
+                <NoteAudioPlayer source={note.audio} />
+                {noteSeparatorSpacer(noteContentSeparator)}
+                <Divider modifiers={[flexLeading]} />
+                {noteSeparatorSpacer(
+                  noteContentSeparator - noteHeadingTopInset,
+                )}
+                <Markdown source={markdown} hosted={false} />
               </VStack>
+            ) : (
+              <>
+                {note ? <NoteAudioPlayer source={note.audio} /> : null}
+                {!markdown ? (
+                  <VStack
+                    alignment="leading"
+                    modifiers={[
+                      flexLeading,
+                      frame({ minWidth: 0, maxWidth: Infinity }),
+                    ]}
+                  >
+                    <Button
+                      onPress={() => {}}
+                      modifiers={[
+                        buttonStyle("glassProminent"),
+                        controlSize("large"),
+                        brandTint,
+                        buttonBorder.automatic,
+                      ]}
+                    >
+                      <Label
+                        title={t("note.generateNotes")}
+                        systemImage="brain"
+                        modifiers={[
+                          frame({
+                            minWidth: 0,
+                            maxWidth: Infinity,
+                            alignment: "center",
+                          }),
+                        ]}
+                      />
+                    </Button>
+                  </VStack>
+                ) : null}
+              </>
             )}
           </VStack>
         </ScrollView>

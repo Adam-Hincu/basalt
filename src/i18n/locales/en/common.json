@@ -41,6 +41,7 @@
       "title": "Placeholder: Playback drops when this title wraps onto a second line"
     },
     "audioPlayer": {
+      "progressBar": "Playback position",
       "skipBack": "Skip back 10 seconds",
       "skipForward": "Skip forward 10 seconds"
     },

@@ -1,7 +1,6 @@
 import {
-  color,
-  fill,
   flexLeading,
+  insetGroupedSurface,
   pad,
   playbackControl,
   space,
@@ -22,7 +21,7 @@ import {
   type AudioPlayerOptions,
   type AudioSource,
 } from "expo-audio";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const SKIP_SECONDS = 10;
 
@@ -41,31 +40,54 @@ const glassControl = [
 
 export type NoteAudioPlayerProps = {
   source: AudioSource;
-  showTimes?: boolean;
   options?: AudioPlayerOptions;
 };
 
 export function NoteAudioPlayer({
   source,
-  showTimes = true,
   options,
 }: NoteAudioPlayerProps) {
   const { t } = useTranslation();
   const player = useAudioPlayer(source, { updateInterval: 100, ...options });
   const status = useAudioPlayerStatus(player);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [scrubValue, setScrubValue] = useState(0);
+  const [isSeeking, setIsSeeking] = useState(false);
+  const [scrubProgress, setScrubProgress] = useState(0);
+  const interactingRef = useRef(false);
 
-  const currentTime = isScrubbing ? scrubValue : status.currentTime;
+  const durationSec = status.duration ?? 0;
+  const holdingScrub = isScrubbing || isSeeking;
+  const progress = holdingScrub
+    ? scrubProgress
+    : durationSec > 0
+      ? status.currentTime / durationSec
+      : 0;
+  const positionSec = holdingScrub
+    ? scrubProgress * durationSec
+    : status.currentTime;
 
-  const togglePlayback = useCallback(() => {
+  const togglePlayback = useCallback(async () => {
     if (status.playing) {
       player.pause();
       return;
     }
 
+    const atEnd =
+      status.didJustFinish ||
+      (durationSec > 0 && status.currentTime >= durationSec - 0.1);
+
+    if (atEnd) {
+      await player.seekTo(0);
+    }
+
     player.play();
-  }, [player, status.playing]);
+  }, [
+    durationSec,
+    player,
+    status.currentTime,
+    status.didJustFinish,
+    status.playing,
+  ]);
 
   const skipBy = useCallback(
     (delta: number) => {
@@ -78,20 +100,49 @@ export function NoteAudioPlayer({
     [player, status.currentTime, status.duration],
   );
 
-  const handleValueChange = useCallback((value: number) => {
-    setScrubValue(value);
-  }, []);
+  const handleProgressChange = useCallback(
+    (next: number) => {
+      setScrubProgress(next);
 
-  const handleEditingChanged = useCallback(
-    (isEditing: boolean) => {
-      setIsScrubbing(isEditing);
-
-      if (!isEditing) {
-        void player.seekTo(scrubValue);
+      if (!interactingRef.current && durationSec > 0) {
+        setIsSeeking(true);
+        void player.seekTo(next * durationSec);
       }
     },
-    [player, scrubValue],
+    [durationSec, player],
   );
+
+  const handleInteractionChange = useCallback((active: boolean) => {
+    interactingRef.current = active;
+    if (active) {
+      setIsSeeking(false);
+      setIsScrubbing(true);
+      return;
+    }
+
+    setIsScrubbing(false);
+    setIsSeeking(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isSeeking || isScrubbing) return;
+
+    const timeout = setTimeout(() => setIsSeeking(false), 800);
+    return () => clearTimeout(timeout);
+  }, [isSeeking, isScrubbing]);
+
+  useEffect(() => {
+    if (!isSeeking || isScrubbing || durationSec <= 0) return;
+    if (Math.abs(status.currentTime - scrubProgress * durationSec) < 0.12) {
+      setIsSeeking(false);
+    }
+  }, [
+    durationSec,
+    isScrubbing,
+    isSeeking,
+    scrubProgress,
+    status.currentTime,
+  ]);
 
   return (
     <VStack
@@ -99,7 +150,7 @@ export function NoteAudioPlayer({
       modifiers={[
         flexLeading,
         frame({ minWidth: 0, maxWidth: Infinity }),
-        fill(color.secondaryGroupedBackground, "section"),
+        ...insetGroupedSurface(),
       ]}
     >
       <VStack
@@ -107,16 +158,18 @@ export function NoteAudioPlayer({
         alignment="leading"
         modifiers={[
           flexLeading,
-          frame({ minWidth: 0, maxWidth: Infinity }),
           pad.all("lg"),
+          frame({ minWidth: 0, maxWidth: Infinity }),
         ]}
       >
         <ProgressBar
-          value={currentTime}
-          duration={status.duration}
-          showTimes={showTimes}
-          onValueChange={handleValueChange}
-          onEditingChanged={handleEditingChanged}
+          progress={progress}
+          positionSec={positionSec}
+          durationSec={durationSec}
+          label={t("note.audioPlayer.progressBar")}
+          onProgressChange={handleProgressChange}
+          onInteractionChange={handleInteractionChange}
+          disabled={!Number.isFinite(durationSec) || durationSec <= 0}
         />
         <HStack
           spacing={space.lg}
