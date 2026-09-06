@@ -12,7 +12,6 @@ export function toPlainText(document: MarkdownDocument): string {
   walk(document.tree, {
     enter(node) {
       if (node.type === "Text" || node.type === "Code") parts.push(node.content);
-      else if (node.type === "Fallback") parts.push(node.content);
       else if (node.type === "LineBreak") parts.push("\n");
       else if (node.type === "SoftBreak") parts.push(" ");
       else if (node.type === "ThematicBreak") parts.push("\n");
@@ -24,7 +23,6 @@ export function toPlainText(document: MarkdownDocument): string {
         node.type === "Heading" ||
         node.type === "ListItem" ||
         node.type === "CodeBlock" ||
-        node.type === "Fallback" ||
         node.type === "TableRow"
       ) {
         if (parts.length > 0 && parts[parts.length - 1] !== "\n") parts.push("\n");

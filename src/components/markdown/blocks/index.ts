@@ -1,5 +1,4 @@
 export { MarkdownCodeBlock } from "./code";
-export { MarkdownFallback, MarkdownFallbackInline } from "./fallback";
 export { MarkdownImage } from "./image";
 export {
   MarkdownBulletList,

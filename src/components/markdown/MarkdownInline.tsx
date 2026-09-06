@@ -19,7 +19,6 @@ import {
     redacted,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
-import { MarkdownFallbackInline } from "./blocks/fallback";
 import { MarkdownImage } from "./blocks/image";
 
 type TextModifiers = Parameters<typeof Text>[0]["modifiers"];
@@ -191,8 +190,6 @@ export function MarkdownInline({
           {toExpoTextMarkdown(node.children)}
         </Text>
       );
-    case "Fallback":
-      return <MarkdownFallbackInline node={node} />;
     default:
       return null;
   }

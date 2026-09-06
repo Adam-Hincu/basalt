@@ -21,7 +21,7 @@ import type {
  * optional GFM (tables, tasks, strikethrough, autolinks).
  *
  * Math / LaTeX is never enabled. Unknown or unsafe constructs become
- * `Fallback` nodes so the renderer can show source instead of dropping it.
+ * code blocks so the renderer can show source instead of dropping it.
  */
 export function parse(source: unknown, options: MarkdownParseOptions = {}): MarkdownDocument {
   const normalized = normalizeMarkdown(source);

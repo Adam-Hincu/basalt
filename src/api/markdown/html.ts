@@ -1,71 +1,47 @@
 import { range } from "./source";
-import type { MarkdownInline, MarkdownRange } from "./types";
+import type { MarkdownInline, MarkdownRange, TextNode } from "./types";
 
 type HtmlTag = {
   name: string;
   closing: boolean;
   selfClosing: boolean;
-  attrs: Record<string, string>;
 };
 
-type PhrasingKind =
-  | "strong"
-  | "emphasis"
-  | "strike"
-  | "highlight"
-  | "code"
-  | "link"
-  | "break";
-
-const PHRASE = new Map<string, PhrasingKind>([
-  ["strong", "strong"],
-  ["b", "strong"],
-  ["em", "emphasis"],
-  ["i", "emphasis"],
-  ["del", "strike"],
-  ["s", "strike"],
-  ["strike", "strike"],
-  ["mark", "highlight"],
-  ["code", "code"],
-  ["kbd", "code"],
-  ["a", "link"],
-  ["br", "break"],
-]);
-
-/** Tags with no Expo Text marker — keep the inner copy, drop the tags. */
-const UNWRAP = new Set(["sub", "sup", "u", "ins"]);
-const VOID = new Set(["br", "wbr"]);
-
+const VOID = new Set(["br", "wbr", "hr", "img", "input", "meta", "link"]);
 const COMMENT = /^<!--[\s\S]*-->$/;
 const CLOSE = /^<\/([A-Za-z][\w:-]*)\s*>$/;
-const OPEN = /^<([A-Za-z][\w:-]*)((?:\s+[^>]*)?)\s*(\/?)\s*>$/;
-const ATTR =
-  /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+const OPEN = /^<([A-Za-z][\w:-]*)(?:\s+[^>]*)?\s*(\/?)\s*>$/;
+const COMPLETE =
+  /^<([A-Za-z][\w:-]*)(?:\s+[^>]*)?\s*>\s*[\s\S]*?<\/\1\s*>$/;
 
 export function isHtmlComment(value: string): boolean {
   return COMMENT.test(value.trim());
 }
 
+function isHtmlText(node: MarkdownInline): node is TextNode {
+  return node.type === "Text" && node.textKind === "html";
+}
+
 /**
- * Pair inline HTML tags that remark emits as raw `html` nodes.
- * Phrasing tags become real inlines; unknown tags stay Fallback.
+ * Pair inline HTML tags that remark emits as raw `html` nodes and keep them
+ * as a single code span. Tags are never interpreted.
  */
-export function foldInlineHtml(nodes: readonly MarkdownInline[]): MarkdownInline[] {
+export function foldInlineHtml(
+  nodes: readonly MarkdownInline[],
+  source: string,
+): MarkdownInline[] {
   const out: MarkdownInline[] = [];
   let i = 0;
 
   while (i < nodes.length) {
     const node = nodes[i];
-    if (node.type === "Fallback" && node.kind === "html") {
-      const consumed = foldHtmlNode(nodes, i, out);
-      if (consumed != null) {
-        i = consumed;
-        continue;
-      }
+    if (isHtmlText(node)) {
+      i = foldHtmlNode(nodes, i, out, source);
+      continue;
     }
 
     if (hasInlineChildren(node)) {
-      out.push({ ...node, children: foldInlineHtml(node.children) });
+      out.push({ ...node, children: foldInlineHtml(node.children, source) });
     } else {
       out.push(node);
     }
@@ -79,101 +55,45 @@ function foldHtmlNode(
   nodes: readonly MarkdownInline[],
   index: number,
   out: MarkdownInline[],
-): number | undefined {
+  source: string,
+): number {
   const node = nodes[index];
-  if (node.type !== "Fallback" || node.kind !== "html") return undefined;
+  if (!isHtmlText(node)) return index + 1;
 
-  const complete = parseCompleteElement(node.content);
-  if (complete) {
-    const inner: MarkdownInline[] = complete.inner.length
-      ? [
-          {
-            type: "Text",
-            content: complete.inner,
-            textKind: "normal",
-            range: node.range,
-          },
-        ]
-      : [];
-    const mapped = mapPhrasing(complete, inner, node.range);
-    if (mapped) out.push(mapped);
-    else if (UNWRAP.has(complete.name)) out.push(...inner);
-    else return undefined;
+  if (isHtmlComment(node.content) || COMMENT.test(node.content.trim())) {
+    return index + 1;
+  }
+
+  if (COMPLETE.test(node.content.trim())) {
+    out.push(asCode(sliceSource(source, node.range, node.content), node.range));
     return index + 1;
   }
 
   const tag = parseHtmlTag(node.content);
-  if (tag === "comment") return index + 1;
-  if (!tag) return undefined;
+  if (!tag) {
+    out.push(asCode(node.content, node.range));
+    return index + 1;
+  }
 
   if (!tag.closing && (tag.selfClosing || VOID.has(tag.name))) {
-    const mapped = mapVoid(tag, node.range);
-    if (mapped) out.push(mapped);
-    else if (!PHRASE.has(tag.name) && !UNWRAP.has(tag.name)) out.push(node);
+    out.push(asCode(node.content, node.range));
     return index + 1;
   }
 
   if (tag.closing) {
-    if (PHRASE.has(tag.name) || UNWRAP.has(tag.name)) return index + 1;
-    return undefined;
+    out.push(asCode(node.content, node.range));
+    return index + 1;
   }
 
   const close = findClose(nodes, index + 1, tag.name);
   if (close == null) {
-    if (PHRASE.has(tag.name) || UNWRAP.has(tag.name)) return index + 1;
-    return undefined;
+    out.push(asCode(node.content, node.range));
+    return index + 1;
   }
 
-  const inner = foldInlineHtml(nodes.slice(index + 1, close));
   const span = range(node.range.start, nodes[close].range.end);
-  const mapped = mapPhrasing(tag, inner, span);
-  if (mapped) out.push(mapped);
-  else if (UNWRAP.has(tag.name)) out.push(...inner);
-  else {
-    out.push(node, ...inner, nodes[close]);
-  }
+  out.push(asCode(sliceSource(source, span, pairedFallback(nodes, index, close)), span));
   return close + 1;
-}
-
-function mapPhrasing(
-  tag: HtmlTag,
-  children: MarkdownInline[],
-  r: MarkdownRange,
-): MarkdownInline | undefined {
-  switch (PHRASE.get(tag.name)) {
-    case "strong":
-      return { type: "Strong", children, range: r };
-    case "emphasis":
-      return { type: "Emphasis", children, range: r };
-    case "strike":
-      return { type: "Strikethrough", children, range: r };
-    case "highlight":
-      return { type: "Highlight", children, range: r };
-    case "code":
-      return { type: "Code", content: textOf(children), range: r };
-    case "link": {
-      const url = tag.attrs.href;
-      if (!url) return undefined;
-      return {
-        type: "Link",
-        url,
-        title: tag.attrs.title,
-        children,
-        range: r,
-      };
-    }
-    case "break":
-      return { type: "LineBreak", range: r };
-    default:
-      return undefined;
-  }
-}
-
-function mapVoid(tag: HtmlTag, r: MarkdownRange): MarkdownInline | undefined {
-  if (tag.name === "br" || tag.name === "wbr") {
-    return { type: "LineBreak", range: r };
-  }
-  return undefined;
 }
 
 function findClose(
@@ -184,9 +104,9 @@ function findClose(
   let depth = 1;
   for (let i = from; i < nodes.length; i++) {
     const node = nodes[i];
-    if (node.type !== "Fallback" || node.kind !== "html") continue;
+    if (!isHtmlText(node)) continue;
     const tag = parseHtmlTag(node.content);
-    if (!tag || tag === "comment" || tag.name !== name) continue;
+    if (!tag || tag.name !== name) continue;
     if (tag.closing) {
       depth -= 1;
       if (depth === 0) return i;
@@ -197,67 +117,46 @@ function findClose(
   return undefined;
 }
 
-const COMPLETE =
-  /^<([A-Za-z][\w:-]*)((?:\s+[^>]*)?)\s*>\s*([\s\S]*?)\s*<\/\1\s*>$/;
-
-function parseCompleteElement(
-  value: string,
-): (HtmlTag & { inner: string }) | undefined {
-  const match = value.trim().match(COMPLETE);
-  if (!match) return undefined;
-  return {
-    name: match[1].toLowerCase(),
-    closing: false,
-    selfClosing: false,
-    attrs: parseAttrs(match[2] ?? ""),
-    inner: match[3],
-  };
-}
-
-function parseHtmlTag(value: string): HtmlTag | "comment" | undefined {
+function parseHtmlTag(value: string): HtmlTag | undefined {
   const trimmed = value.trim();
-  if (COMMENT.test(trimmed)) return "comment";
+  if (COMMENT.test(trimmed)) return undefined;
   const close = trimmed.match(CLOSE);
   if (close) {
-    return {
-      name: close[1].toLowerCase(),
-      closing: true,
-      selfClosing: false,
-      attrs: {},
-    };
+    return { name: close[1].toLowerCase(), closing: true, selfClosing: false };
   }
   const open = trimmed.match(OPEN);
   if (!open) return undefined;
   return {
     name: open[1].toLowerCase(),
     closing: false,
-    selfClosing: open[3] === "/",
-    attrs: parseAttrs(open[2] ?? ""),
+    selfClosing: open[2] === "/",
   };
 }
 
-function parseAttrs(raw: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  ATTR.lastIndex = 0;
-  let match: RegExpExecArray | null = ATTR.exec(raw);
-  while (match) {
-    attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
-    match = ATTR.exec(raw);
-  }
-  return attrs;
-}
-
-function textOf(nodes: readonly MarkdownInline[]): string {
+function pairedFallback(
+  nodes: readonly MarkdownInline[],
+  start: number,
+  close: number,
+): string {
   return nodes
+    .slice(start, close + 1)
     .map((node) => {
       if (node.type === "Text" || node.type === "Code") return node.content;
-      if (node.type === "Fallback") return node.content;
-      if (hasInlineChildren(node)) return textOf(node.children);
       if (node.type === "SoftBreak") return " ";
       if (node.type === "LineBreak") return "\n";
       return "";
     })
     .join("");
+}
+
+function sliceSource(source: string, r: MarkdownRange, fallback: string): string {
+  if (r.start < 0 || r.end < r.start || r.end > source.length) return fallback;
+  const sliced = source.slice(r.start, r.end);
+  return sliced.length > 0 ? sliced : fallback;
+}
+
+function asCode(content: string, r: MarkdownRange): MarkdownInline {
+  return { type: "Code", content, range: r };
 }
 
 function hasInlineChildren(

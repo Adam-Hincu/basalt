@@ -4,14 +4,12 @@ import { range } from "./source";
 import type {
   CodeBlockNode,
   DocumentNode,
-  FallbackNode,
   HeadingNode,
   ImageNode,
   LinkNode,
   ListItemNode,
   MarkdownAlign,
   MarkdownBlock,
-  MarkdownFallbackKind,
   MarkdownInline,
   MarkdownRange,
   OrderedListNode,
@@ -37,18 +35,6 @@ type MdNode = {
   position?: { start?: { offset?: number }; end?: { offset?: number } };
   children?: MdNode[];
 };
-
-const COMPLEX_LANG = new Set([
-  "mermaid",
-  "plantuml",
-  "graphviz",
-  "dot",
-  "latex",
-  "tex",
-  "math",
-  "katex",
-  "tikz",
-]);
 
 type LinkDef = { url: string; title?: string };
 
@@ -129,13 +115,13 @@ function mapBlock(
       return mapTable(node, ctx, r);
     case "html":
       if (isHtmlComment(node.value ?? "")) return undefined;
-      return fallback("html", node.value ?? "", r);
+      return asCodeBlock(node.value ?? "", r, "html");
     case "yaml":
     case "toml":
-      return fallback("frontmatter", node.value ?? "", r, node.type);
+      return asCodeBlock(node.value ?? "", r, node.type);
     default:
       if (!node.type) return undefined;
-      return fallback("unknown", stringify(node), r, node.type);
+      return asCodeBlock(stringify(node), r, node.type);
   }
 }
 
@@ -184,26 +170,8 @@ function mapList(
   };
 }
 
-function mapCode(node: MdNode, r: MarkdownRange): CodeBlockNode | FallbackNode {
-  const language = node.lang?.trim() || undefined;
-  const content = node.value ?? "";
-  if (language && COMPLEX_LANG.has(language.toLowerCase())) {
-    const kind: MarkdownFallbackKind =
-      language.toLowerCase() === "latex" ||
-      language.toLowerCase() === "tex" ||
-      language.toLowerCase() === "math" ||
-      language.toLowerCase() === "katex"
-        ? "math"
-        : "diagram";
-    return fallback(kind, content, r, language);
-  }
-  return {
-    type: "CodeBlock",
-    content,
-    language,
-    fenceChar: "`",
-    range: r,
-  };
+function mapCode(node: MdNode, r: MarkdownRange): CodeBlockNode {
+  return asCodeBlock(node.value ?? "", r, node.lang?.trim() || undefined);
 }
 
 function mapTable(node: MdNode, ctx: Ctx, r: MarkdownRange): TableNode {
@@ -268,7 +236,7 @@ function mapInlines(nodes: MdNode[], ctx: Ctx, fallbackRange: MarkdownRange): Ma
   for (const node of nodes) {
     out.push(...mapInline(node, ctx, fallbackRange));
   }
-  return mergeText(foldInlineHtml(out));
+  return mergeText(foldInlineHtml(out, ctx.source));
 }
 
 function mapInline(node: MdNode, ctx: Ctx, fallbackRange: MarkdownRange): MarkdownInline[] {
@@ -317,13 +285,13 @@ function mapInline(node: MdNode, ctx: Ctx, fallbackRange: MarkdownRange): Markdo
     }
     case "html":
       if (isHtmlComment(node.value ?? "")) return [];
-      return [fallback("html", node.value ?? "", r)];
+      return [{ type: "Text", content: node.value ?? "", textKind: "html", range: r }];
     default:
       if (node.children) return mapInlines(node.children, ctx, r);
       if (node.value) {
         return [{ type: "Text", content: node.value, textKind: "normal", range: r }];
       }
-      return [fallback("unknown", stringify(node), r, node.type)];
+      return [{ type: "Code", content: stringify(node), range: r }];
   }
 }
 
@@ -402,13 +370,18 @@ function markInlineImages(nodes: MarkdownInline[]) {
   }
 }
 
-function fallback(
-  kind: MarkdownFallbackKind,
+function asCodeBlock(
   content: string,
   r: MarkdownRange,
   language?: string,
-): FallbackNode {
-  return { type: "Fallback", kind, content, language, range: r };
+): CodeBlockNode {
+  return {
+    type: "CodeBlock",
+    content,
+    language,
+    fenceChar: "`",
+    range: r,
+  };
 }
 
 function nodeRange(node: MdNode, fallbackRange: MarkdownRange): MarkdownRange {

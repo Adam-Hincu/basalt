@@ -84,10 +84,10 @@ function walkNode(node: MarkdownNode, events: MarkdownEvent[], parent: MarkdownN
       start: node.range.start,
       end: node.range.end,
     });
-  } else if (node.type === "CodeBlock" || node.type === "Fallback") {
+  } else if (node.type === "CodeBlock") {
     events.push({
       type: "text",
-      textKind: node.type === "Fallback" ? "html" : "code",
+      textKind: "code",
       value: node.content,
       start: node.range.start,
       end: node.range.end,
@@ -113,11 +113,7 @@ function walkNode(node: MarkdownNode, events: MarkdownEvent[], parent: MarkdownN
   }
 }
 
-function isSpan(node: MarkdownNode, parent: MarkdownNode | null): boolean {
-  if (node.type === "Fallback") {
-    return parent !== null && parent.type !== "Document" && parent.type !== "Blockquote" &&
-      parent.type !== "ListItem";
-  }
+function isSpan(node: MarkdownNode, _parent?: MarkdownNode | null): boolean {
   return SPAN_TYPES.has(node.type as MarkdownInline["type"]) && !TEXT_TYPES.has(node.type);
 }
 
@@ -148,8 +144,6 @@ function eventDetail(node: MarkdownNode): MarkdownEventDetail | undefined {
     case "TableHeaderCell":
     case "TableCell":
       return { align: node.align };
-    case "Fallback":
-      return { kind: node.kind, language: node.language };
     default:
       return undefined;
   }

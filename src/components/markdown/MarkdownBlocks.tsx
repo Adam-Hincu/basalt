@@ -3,7 +3,6 @@ import {
   MarkdownBulletList,
   MarkdownCodeBlock,
   MarkdownDivider,
-  MarkdownFallback,
   MarkdownHeading,
   MarkdownNumberedList,
   MarkdownParagraph,
@@ -62,8 +61,6 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
       return <MarkdownCodeBlock node={block} />;
     case "ThematicBreak":
       return <MarkdownDivider node={block} />;
-    case "Fallback":
-      return <MarkdownFallback node={block} />;
     default:
       return null;
   }

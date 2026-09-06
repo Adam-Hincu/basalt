@@ -54,15 +54,7 @@
     "taskChecked": "Completed",
     "taskUnchecked": "Not completed",
     "spoilerShow": "Show spoiler",
-    "spoilerHide": "Hide spoiler",
-    "fallback": {
-      "html": "HTML is shown as text",
-      "frontmatter": "Front matter",
-      "math": "Math is not rendered",
-      "diagram": "{{language}} diagram",
-      "diagramGeneric": "Diagram",
-      "unknown": "Unsupported Markdown"
-    }
+    "spoilerHide": "Hide spoiler"
   },
   "compose": {
     "title": "New Note",

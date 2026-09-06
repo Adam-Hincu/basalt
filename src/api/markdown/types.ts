@@ -15,13 +15,6 @@ export type MarkdownTextKind =
   | "entity"
   | "html";
 
-export type MarkdownFallbackKind =
-  | "html"
-  | "frontmatter"
-  | "math"
-  | "diagram"
-  | "unknown";
-
 export type MarkdownFlags = {
   /** `==highlight==` — default on. */
   highlight?: boolean;
@@ -92,13 +85,6 @@ export type ImageNode = Ranged & {
   children: MarkdownInline[];
 };
 
-export type FallbackNode = Ranged & {
-  type: "Fallback";
-  kind: MarkdownFallbackKind;
-  content: string;
-  language?: string;
-};
-
 export type MarkdownInline =
   | TextNode
   | LineBreakNode
@@ -111,8 +97,7 @@ export type MarkdownInline =
   | HighlightNode
   | SpoilerNode
   | LinkNode
-  | ImageNode
-  | FallbackNode;
+  | ImageNode;
 
 export type ParagraphNode = Ranged & {
   type: "Paragraph";
@@ -203,8 +188,7 @@ export type MarkdownBlock =
   | OrderedListNode
   | CodeBlockNode
   | ThematicBreakNode
-  | TableNode
-  | FallbackNode;
+  | TableNode;
 
 export type MarkdownNode =
   | { type: "Document"; range: MarkdownRange; children: MarkdownBlock[] }
@@ -238,7 +222,6 @@ export type MarkdownEventDetail = {
   bodyRowCount?: number;
   autolink?: boolean;
   isInline?: boolean;
-  kind?: MarkdownFallbackKind;
 };
 
 export type MarkdownEvent =

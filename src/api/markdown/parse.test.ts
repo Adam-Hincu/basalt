@@ -234,19 +234,19 @@ describe("markdown parse", () => {
     assert.equal(toPlainText(doc).includes("$x$"), true);
   });
 
-  it("turns mermaid and latex fences into fallbacks", () => {
+  it("keeps mermaid and latex fences as code blocks", () => {
     const mermaid = parse("```mermaid\ngraph TD\nA-->B\n```");
     const diagram = mermaid.tree.children[0];
-    assert.equal(diagram?.type, "Fallback");
-    if (diagram?.type === "Fallback") {
-      assert.equal(diagram.kind, "diagram");
+    assert.equal(diagram?.type, "CodeBlock");
+    if (diagram?.type === "CodeBlock") {
       assert.equal(diagram.language, "mermaid");
+      assert.ok(diagram.content.includes("graph TD"));
     }
 
     const math = parse("```latex\n\\frac{1}{2}\n```");
     const block = math.tree.children[0];
-    assert.equal(block?.type, "Fallback");
-    if (block?.type === "Fallback") assert.equal(block.kind, "math");
+    assert.equal(block?.type, "CodeBlock");
+    if (block?.type === "CodeBlock") assert.equal(block.language, "latex");
   });
 
   it("parses highlight, spoilers, and strikethrough", () => {
@@ -263,17 +263,17 @@ describe("markdown parse", () => {
     assert.ok(JSON.stringify(strike.tree).includes("Strikethrough"));
   });
 
-  it("emits a fallback for HTML instead of executing it", () => {
+  it("emits a code block for HTML instead of executing it", () => {
     const doc = parse("<div>raw</div>");
     const block = doc.tree.children[0];
-    assert.equal(block?.type, "Fallback");
-    if (block?.type === "Fallback") {
-      assert.equal(block.kind, "html");
+    assert.equal(block?.type, "CodeBlock");
+    if (block?.type === "CodeBlock") {
+      assert.equal(block.language, "html");
       assert.ok(block.content.includes("<div>raw</div>"));
     }
   });
 
-  it("unwraps inline <u> into the paragraph instead of raw tags", () => {
+  it("shows inline HTML as code instead of interpreting tags", () => {
     const doc = parse(
       "and `inline code`, and <u>underlined HTML text</u>.",
     );
@@ -281,16 +281,17 @@ describe("markdown parse", () => {
     assert.equal(para?.type, "Paragraph");
     if (para?.type !== "Paragraph") return;
     assert.equal(para.children.some((child) => child.type === "Underline"), false);
-    assert.equal(para.children.some((child) => child.type === "Fallback"), false);
-    assert.match(toPlainText(doc), /underlined HTML text/);
-    assert.equal(toPlainText(doc).includes("<u>"), false);
+    const html = para.children.find(
+      (child) => child.type === "Code" && child.content.includes("<u>"),
+    );
+    assert.ok(html);
+    if (html?.type === "Code") {
+      assert.match(html.content, /<u>underlined HTML text<\/u>/);
+    }
     assert.equal(para.children.every(expoTextMarkdownSupported), true);
-    const md = toExpoTextMarkdown(para.children);
-    assert.match(md, /underlined HTML text/);
-    assert.equal(md.includes("<u>"), false);
   });
 
-  it("maps other phrasing HTML onto existing inlines", () => {
+  it("shows other phrasing HTML as code", () => {
     const doc = parse(
       "<strong>bold</strong> <em>em</em> <del>no</del> <mark>hi</mark> <kbd>Ctrl</kbd>",
     );
@@ -298,12 +299,16 @@ describe("markdown parse", () => {
     assert.equal(para?.type, "Paragraph");
     if (para?.type !== "Paragraph") return;
     const types = para.children.map((child) => child.type);
-    assert.ok(types.includes("Strong"));
-    assert.ok(types.includes("Emphasis"));
-    assert.ok(types.includes("Strikethrough"));
-    assert.ok(types.includes("Highlight"));
+    assert.equal(types.includes("Strong"), false);
+    assert.equal(types.includes("Emphasis"), false);
+    assert.equal(types.includes("Strikethrough"), false);
+    assert.equal(types.includes("Highlight"), false);
     assert.ok(types.includes("Code"));
-    assert.equal(types.includes("Fallback"), false);
+    assert.ok(
+      para.children.some(
+        (child) => child.type === "Code" && child.content.includes("<strong>"),
+      ),
+    );
   });
 
   it("drops HTML comments", () => {
@@ -311,11 +316,14 @@ describe("markdown parse", () => {
     assert.equal(toPlainText(doc), "before  after");
   });
 
-  it("emits a fallback for front matter", () => {
+  it("emits a code block for front matter", () => {
     const doc = parse("---\ntitle: Hi\n---\n\nBody");
     const first = doc.tree.children[0];
-    assert.equal(first?.type, "Fallback");
-    if (first?.type === "Fallback") assert.equal(first.kind, "frontmatter");
+    assert.equal(first?.type, "CodeBlock");
+    if (first?.type === "CodeBlock") {
+      assert.equal(first.language, "yaml");
+      assert.ok(first.content.includes("title: Hi"));
+    }
   });
 
   it("emits MD4C-style events that wrap the document", () => {

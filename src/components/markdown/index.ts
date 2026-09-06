@@ -5,7 +5,6 @@ export {
   MarkdownBulletList,
   MarkdownCodeBlock,
   MarkdownDivider,
-  MarkdownFallback,
   MarkdownHeading,
   MarkdownImage,
   MarkdownListItem,
