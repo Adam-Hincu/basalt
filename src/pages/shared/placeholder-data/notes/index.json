@@ -3,6 +3,8 @@
     "id": "6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441",
     "title": "Prototype review",
     "description": "Keep the first line short so the row preview stays readable.",
-    "date": "2026-09-05T14:22:00.000Z"
+    "date": "2026-09-05T14:22:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true
   }
 ]

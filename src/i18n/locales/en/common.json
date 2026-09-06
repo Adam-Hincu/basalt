@@ -40,14 +40,17 @@
     "placeholder": {
       "title": "Placeholder: Playback drops when this title wraps onto a second line"
     },
+    "markdownLoading": "Loading content",
     "audioPlayer": {
       "progressBar": "Playback position",
       "skipBack": "Skip back 10 seconds",
-      "skipForward": "Skip forward 10 seconds"
+      "skipForward": "Skip forward 10 seconds",
+      "loading": "Loading audio"
     },
     "generateNotes": "Generate Notes"
   },
   "markdown": {
+    "loading": "Loading content",
     "imageUnsupported": "Images are not supported",
     "codeNoLanguage": "No language",
     "copy": "Copy",

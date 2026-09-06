@@ -5,7 +5,7 @@ import {
   type MarkdownFlavor,
 } from "@/api/markdown";
 import { color, flexLeading, space } from "@/constants/tokens";
-import { Host, VStack } from "@expo/ui/swift-ui";
+import { Host, LazyVStack, VStack } from "@expo/ui/swift-ui";
 import { useMemo } from "react";
 import { MarkdownBlocks } from "./MarkdownBlocks";
 import {
@@ -25,6 +25,8 @@ export type MarkdownProps = MarkdownHandlers & {
    * Pass false when already inside a `Host`.
    */
   hosted?: boolean;
+  /** `LazyVStack` plus sequential top-level block pages. */
+  lazy?: boolean;
 };
 
 export function Markdown({
@@ -33,6 +35,7 @@ export function Markdown({
   flavor,
   flags,
   hosted = true,
+  lazy = false,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
@@ -46,15 +49,17 @@ export function Markdown({
     [onLinkPress, onTaskPress],
   );
 
+  const Stack = lazy ? LazyVStack : VStack;
+
   const body = (
     <MarkdownRenderProvider value={handlers}>
-      <VStack
-        alignment="leading"
-        spacing={space.md}
-        modifiers={[flexLeading]}
-      >
-        <MarkdownBlocks blocks={resolved.tree.children} />
-      </VStack>
+      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
+        <MarkdownBlocks
+          key={resolved.source}
+          blocks={resolved.tree.children}
+          windowed={lazy}
+        />
+      </Stack>
     </MarkdownRenderProvider>
   );
 

@@ -1,4 +1,5 @@
 import {
+  color,
   flexLeading,
   insetGroupedSurface,
   pad,
@@ -7,13 +8,15 @@ import {
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { ProgressBar } from "@/pages/note/components/progress-bar";
-import { Button, HStack, Image, Spacer, VStack } from "@expo/ui/swift-ui";
+import { Button, HStack, Image, ProgressView, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
   frame,
   glassEffect,
   labelStyle,
+  progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
   useAudioPlayer,
@@ -40,76 +43,159 @@ const glassControl = [
 
 export type NoteAudioPlayerProps = {
   source: AudioSource;
+  durationMs: number;
   options?: AudioPlayerOptions;
 };
 
 export function NoteAudioPlayer({
   source,
+  durationMs,
   options,
 }: NoteAudioPlayerProps) {
   const { t } = useTranslation();
-  const player = useAudioPlayer(source, { updateInterval: 100, ...options });
+  const player = useAudioPlayer(null, { updateInterval: 100, ...options });
   const status = useAudioPlayerStatus(player);
+  const [hasSource, setHasSource] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [isSeeking, setIsSeeking] = useState(false);
   const [scrubProgress, setScrubProgress] = useState(0);
+  const [previewProgress, setPreviewProgress] = useState(0);
   const interactingRef = useRef(false);
+  const pendingPlayRef = useRef(false);
+  const previewProgressRef = useRef(0);
 
-  const durationSec = status.duration ?? 0;
+  const previewDurationSec = Math.max(0, durationMs) / 1000;
+  const audioReady = hasSource && status.isLoaded && !status.error;
+  const isLoading = hasSource && !status.isLoaded && !status.error;
+  const durationSec =
+    audioReady && status.duration > 0 ? status.duration : previewDurationSec;
   const holdingScrub = isScrubbing || isSeeking;
-  const progress = holdingScrub
-    ? scrubProgress
-    : durationSec > 0
+  const liveProgress = audioReady
+    ? durationSec > 0
       ? status.currentTime / durationSec
-      : 0;
+      : 0
+    : previewProgress;
+  const progress = holdingScrub ? scrubProgress : liveProgress;
   const positionSec = holdingScrub
     ? scrubProgress * durationSec
-    : status.currentTime;
+    : audioReady
+      ? status.currentTime
+      : previewProgress * durationSec;
 
-  const togglePlayback = useCallback(async () => {
+  if (!audioReady) {
+    previewProgressRef.current = previewProgress;
+  }
+
+  const startPlayback = useCallback(
+    async (fromPreview: boolean) => {
+      if (fromPreview) {
+        const progress = previewProgressRef.current;
+        if (progress >= 0.99) {
+          setPreviewProgress(0);
+          await player.seekTo(0);
+        } else {
+          const seekTo = progress * durationSec;
+          if (seekTo > 0.05) {
+            await player.seekTo(seekTo);
+          }
+        }
+        player.play();
+        return;
+      }
+
+      const atEnd =
+        durationSec > 0 && status.currentTime >= durationSec - 0.1;
+      if (atEnd) {
+        await player.seekTo(0);
+      }
+      player.play();
+    },
+    [durationSec, player, status.currentTime],
+  );
+
+  const togglePlayback = useCallback(() => {
+    if (isLoading) return;
+
     if (status.playing) {
       player.pause();
       return;
     }
 
-    const atEnd =
-      status.didJustFinish ||
-      (durationSec > 0 && status.currentTime >= durationSec - 0.1);
-
-    if (atEnd) {
-      await player.seekTo(0);
+    if (!hasSource || status.error) {
+      pendingPlayRef.current = true;
+      player.replace(source);
+      setHasSource(true);
+      if (player.isLoaded) {
+        pendingPlayRef.current = false;
+        void startPlayback(true);
+      }
+      return;
     }
 
-    player.play();
+    if (!status.isLoaded) return;
+
+    void startPlayback(false);
   }, [
-    durationSec,
+    hasSource,
+    isLoading,
     player,
-    status.currentTime,
-    status.didJustFinish,
+    source,
+    startPlayback,
+    status.error,
+    status.isLoaded,
     status.playing,
   ]);
 
+  useEffect(() => {
+    if (!pendingPlayRef.current) return;
+
+    if (status.error) {
+      pendingPlayRef.current = false;
+      setHasSource(false);
+      return;
+    }
+
+    if (!hasSource || !status.isLoaded) return;
+
+    pendingPlayRef.current = false;
+    void startPlayback(true);
+  }, [hasSource, startPlayback, status.error, status.isLoaded]);
+
   const skipBy = useCallback(
     (delta: number) => {
+      const current = audioReady
+        ? status.currentTime
+        : previewProgress * durationSec;
       const next = Math.min(
-        Math.max(status.currentTime + delta, 0),
-        status.duration || status.currentTime + delta,
+        Math.max(current + delta, 0),
+        durationSec || current + delta,
       );
+
+      if (!audioReady) {
+        setPreviewProgress(durationSec > 0 ? next / durationSec : 0);
+        return;
+      }
+
       void player.seekTo(next);
     },
-    [player, status.currentTime, status.duration],
+    [audioReady, durationSec, player, previewProgress, status.currentTime],
   );
 
   const handleProgressChange = useCallback(
     (next: number) => {
       setScrubProgress(next);
 
+      if (!audioReady) {
+        setPreviewProgress(next);
+        return;
+      }
+
       if (!interactingRef.current && durationSec > 0) {
         setIsSeeking(true);
         void player.seekTo(next * durationSec);
       }
     },
-    [durationSec, player],
+    [audioReady, durationSec, player],
   );
 
   const handleInteractionChange = useCallback((active: boolean) => {
@@ -191,14 +277,31 @@ export function NoteAudioPlayer({
             modifiers={[
               ...glassControl,
               accessibilityLabel(
-                status.playing ? t("compose.pause") : t("compose.play"),
+                isLoading
+                  ? t("note.audioPlayer.loading")
+                  : status.playing
+                    ? t("compose.pause")
+                    : t("compose.play"),
               ),
             ]}
           >
-            <Image
-              systemName={status.playing ? "pause.fill" : "play.fill"}
-              size={playbackControl.icon}
-            />
+            {isLoading ? (
+              <ProgressView
+                modifiers={[
+                  progressViewStyle("circular"),
+                  tint(color.label),
+                  frame({
+                    width: playbackControl.icon,
+                    height: playbackControl.icon,
+                  }),
+                ]}
+              />
+            ) : (
+              <Image
+                systemName={status.playing ? "pause.fill" : "play.fill"}
+                size={playbackControl.icon}
+              />
+            )}
           </Button>
           <Button
             onPress={() => skipBy(SKIP_SECONDS)}

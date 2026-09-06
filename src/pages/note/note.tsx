@@ -1,4 +1,3 @@
-import { Markdown } from "@/components/markdown";
 import {
   brandTint,
   buttonBorder,
@@ -12,8 +11,9 @@ import {
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
-import draftMeta from "@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/meta.json";
-import noteMeta from "@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/meta.json";
+import { NoteMarkdown } from "@/pages/note/components/note-markdown";
+import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
+import notes from "@/pages/shared/placeholder-data/notes/index.json";
 import {
   Button,
   Divider,
@@ -56,11 +56,13 @@ export type NotePageProps = {
 };
 
 function getNote(id: string) {
-  if (id === noteMeta.id) {
-    return { meta: noteMeta, audio: noteAudio };
+  const note = notes.find((item) => item.id === id);
+  if (note) {
+    return { meta: note, audio: noteAudio };
   }
-  if (id === draftMeta.id) {
-    return { meta: draftMeta, audio: draftAudio };
+  const draft = drafts.find((item) => item.id === id);
+  if (draft) {
+    return { meta: draft, audio: draftAudio };
   }
   return null;
 }
@@ -68,7 +70,7 @@ function getNote(id: string) {
 export function NotePage({ id }: NotePageProps) {
   const { t } = useTranslation();
   const note = getNote(id);
-  const markdown = note?.meta.placeholderMetroJsonLoader.trim() ?? "";
+  const hasMarkdown = Boolean(note?.meta.hasMarkdown);
   const description = note?.meta.description?.trim() ?? "";
 
   return (
@@ -128,7 +130,7 @@ export function NotePage({ id }: NotePageProps) {
                 </Text>
               ) : null}
             </VStack>
-            {note && markdown ? (
+            {note && hasMarkdown ? (
               <VStack
                 alignment="leading"
                 spacing={0}
@@ -137,18 +139,26 @@ export function NotePage({ id }: NotePageProps) {
                   frame({ minWidth: 0, maxWidth: Infinity }),
                 ]}
               >
-                <NoteAudioPlayer source={note.audio} />
+                <NoteAudioPlayer
+                  source={note.audio}
+                  durationMs={note.meta.audioDurationMs}
+                />
                 {noteSeparatorSpacer(noteContentSeparator)}
                 <Divider modifiers={[flexLeading]} />
                 {noteSeparatorSpacer(
                   noteContentSeparator - noteHeadingTopInset,
                 )}
-                <Markdown source={markdown} hosted={false} />
+                <NoteMarkdown noteId={note.meta.id} />
               </VStack>
             ) : (
               <>
-                {note ? <NoteAudioPlayer source={note.audio} /> : null}
-                {!markdown ? (
+                {note ? (
+                  <NoteAudioPlayer
+                    source={note.audio}
+                    durationMs={note.meta.audioDurationMs}
+                  />
+                ) : null}
+                {!hasMarkdown ? (
                   <VStack
                     alignment="leading"
                     modifiers={[
