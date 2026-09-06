@@ -35,7 +35,6 @@ export function Markdown({
   hosted = true,
   onLinkPress,
   onTaskPress,
-  onImagePress,
 }: MarkdownProps) {
   const resolved = useMemo(() => {
     if (document) return document;
@@ -43,8 +42,8 @@ export function Markdown({
   }, [document, source, flavor, flags]);
 
   const handlers = useMemo(
-    () => ({ onLinkPress, onTaskPress, onImagePress }),
-    [onLinkPress, onTaskPress, onImagePress],
+    () => ({ onLinkPress, onTaskPress }),
+    [onLinkPress, onTaskPress],
   );
 
   const body = (

@@ -7,7 +7,6 @@ export {
   toExpoTextMarkdown,
 } from "./native";
 export { defaultMarkdownFlags, resolveMarkdownOptions } from "./options";
-export { cacheMarkdownImage, isHttpUrl } from "./cache-image";
 
 export type { ApplePresentation } from "./native";
 export type { MarkdownVisitor } from "./events";

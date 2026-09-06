@@ -7,7 +7,6 @@ export type MarkdownHandlers = {
     checked: boolean;
     text: string;
   }) => void;
-  onImagePress?: (url: string) => void;
 };
 
 const MarkdownRenderContext = createContext<MarkdownHandlers>({});

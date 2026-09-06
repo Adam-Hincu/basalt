@@ -21,14 +21,16 @@ import {
     redacted,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
-import { MarkdownFallbackInline } from "./blocks/MarkdownFallback";
-import { MarkdownImage } from "./blocks/MarkdownImage";
+import { MarkdownFallbackInline } from "./blocks/fallback";
+import { MarkdownImage } from "./blocks/image";
 
 type TextModifiers = Parameters<typeof Text>[0]["modifiers"];
 
 type MarkdownInlinesProps = {
   nodes: readonly InlineNode[];
   modifiers?: TextModifiers;
+  /** When false, size to content so table cells can measure column width. */
+  wrap?: boolean;
 };
 
 /**
@@ -38,7 +40,11 @@ type MarkdownInlinesProps = {
  * through one `markdownEnabled` string so the paragraph can wrap; everything
  * else is a sibling view.
  */
-export function MarkdownInlines({ nodes, modifiers }: MarkdownInlinesProps) {
+export function MarkdownInlines({
+  nodes,
+  modifiers,
+  wrap = true,
+}: MarkdownInlinesProps) {
   const inlines = flattenUnsupportedInlines(nodes);
   if (inlines.length === 0) return null;
   if (inlines.length === 1 && inlines[0].type === "Image" && !inlines[0].isInline) {
@@ -47,16 +53,21 @@ export function MarkdownInlines({ nodes, modifiers }: MarkdownInlinesProps) {
 
   const runs = splitInlineRuns(inlines);
   if (runs.length === 1) {
-    return <InlineRunView run={runs[0]} modifiers={modifiers} />;
+    return <InlineRunView run={runs[0]} modifiers={modifiers} wrap={wrap} />;
   }
 
   return (
-    <VStack alignment="leading" spacing={space.xs} modifiers={[flexLeading]}>
+    <VStack
+      alignment="leading"
+      spacing={space.xs}
+      modifiers={wrap ? [flexLeading] : []}
+    >
       {runs.map((run, index) => (
         <InlineRunView
           key={`${run.kind}-${index}`}
           run={run}
           modifiers={modifiers}
+          wrap={wrap}
         />
       ))}
     </VStack>
@@ -108,29 +119,38 @@ function splitInlineRuns(nodes: readonly InlineNode[]): InlineRun[] {
 function InlineRunView({
   run,
   modifiers,
+  wrap,
 }: {
   run: InlineRun;
   modifiers?: TextModifiers;
+  wrap: boolean;
 }) {
   if (run.kind === "text") {
-    return <ExpoMarkdownText nodes={run.nodes} modifiers={modifiers} />;
+    return (
+      <ExpoMarkdownText nodes={run.nodes} modifiers={modifiers} wrap={wrap} />
+    );
   }
-  return <MarkdownInline node={run.node} modifiers={modifiers} />;
+  return <MarkdownInline node={run.node} modifiers={modifiers} wrap={wrap} />;
 }
 
 function ExpoMarkdownText({
   nodes,
   modifiers,
+  wrap = true,
 }: {
   nodes: readonly InlineNode[];
   modifiers?: TextModifiers;
+  wrap?: boolean;
 }) {
   const source = toExpoTextMarkdown(nodes);
   if (source.length === 0) return null;
   return (
     <Text
       markdownEnabled
-      modifiers={[...wrapText, ...(modifiers ?? [fg.primary])]}
+      modifiers={[
+        ...(wrap ? wrapText : []),
+        ...(modifiers ?? [fg.primary]),
+      ]}
     >
       {source}
     </Text>
@@ -140,21 +160,28 @@ function ExpoMarkdownText({
 type MarkdownInlineProps = {
   node: InlineNode;
   modifiers?: TextModifiers;
+  wrap?: boolean;
 };
 
-export function MarkdownInline({ node, modifiers }: MarkdownInlineProps) {
+export function MarkdownInline({
+  node,
+  modifiers,
+  wrap = true,
+}: MarkdownInlineProps) {
   if (expoTextMarkdownSupported(node)) {
-    return <ExpoMarkdownText nodes={[node]} modifiers={modifiers} />;
+    return (
+      <ExpoMarkdownText nodes={[node]} modifiers={modifiers} wrap={wrap} />
+    );
   }
 
   const extras: TextModifiers = [
-    ...wrapText,
+    ...(wrap ? wrapText : []),
     ...(modifiers ?? [fg.primary]),
   ];
 
   switch (node.type) {
     case "Image":
-      return <MarkdownImage node={node} inline />;
+      return <MarkdownImage node={node} />;
     case "Spoiler":
       return <MarkdownSpoiler node={node} modifiers={extras} />;
     case "Highlight":

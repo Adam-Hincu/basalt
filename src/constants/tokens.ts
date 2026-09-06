@@ -165,11 +165,8 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
    * Markdown table layout. Columns size to their widest cell, wrap only
    * after this cap, and sit `tableColumnGap` apart.
    */
-  export const tableColumnMax = space.xxxl * 10;
+  export const tableColumnMax = space.xxxl * 5;
   export const tableColumnGap = space.xxxl + space.lg;
-
-  /** Remote markdown image — cap height so a photo cannot blow the note. */
-  export const markdownImageMax = space.xxxl * 7;
 
   /**
    * Markdown list markers — bullet is a fixed 8pt disc dropped to the

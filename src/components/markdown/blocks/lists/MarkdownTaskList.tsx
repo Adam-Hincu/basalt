@@ -5,7 +5,7 @@ import { useTranslation } from "@/i18n";
 import { Button, VStack } from "@expo/ui/swift-ui";
 import { buttonStyle, labelStyle } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
-import { useMarkdownRender } from "../context";
+import { useMarkdownRender } from "../../context";
 import { MarkdownListItem } from "./MarkdownListItem";
 
 type MarkdownTaskListProps = {

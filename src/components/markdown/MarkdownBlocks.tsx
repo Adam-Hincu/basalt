@@ -6,16 +6,18 @@ import type {
 import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { HStack, Text, VStack } from "@expo/ui/swift-ui";
-import { MarkdownBulletList } from "./blocks/MarkdownBulletList";
-import { MarkdownCodeBlock } from "./blocks/MarkdownCodeBlock";
-import { MarkdownDivider } from "./blocks/MarkdownDivider";
-import { MarkdownFallback } from "./blocks/MarkdownFallback";
-import { MarkdownHeading } from "./blocks/MarkdownHeading";
-import { MarkdownNumberedList } from "./blocks/MarkdownNumberedList";
-import { MarkdownParagraph } from "./blocks/MarkdownParagraph";
-import { MarkdownQuote } from "./blocks/MarkdownQuote";
-import { MarkdownTable } from "./blocks/MarkdownTable";
-import { MarkdownTaskList } from "./blocks/MarkdownTaskList";
+import {
+  MarkdownBulletList,
+  MarkdownCodeBlock,
+  MarkdownDivider,
+  MarkdownFallback,
+  MarkdownHeading,
+  MarkdownNumberedList,
+  MarkdownParagraph,
+  MarkdownQuote,
+  MarkdownTable,
+  MarkdownTaskList,
+} from "./blocks";
 import { MarkdownInlines } from "./MarkdownInline";
 
 type MarkdownBlocksProps = {

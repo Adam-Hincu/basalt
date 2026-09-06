@@ -1,6 +1,6 @@
 import type { HeadingNode } from "@/api/markdown";
 import { fg, markdownHeading } from "@/constants/tokens";
-import { MarkdownInlines } from "../MarkdownInline";
+import { MarkdownInlines } from "../../MarkdownInline";
 
 type MarkdownHeadingProps = {
   node: HeadingNode;

@@ -1,0 +1,77 @@
+import {
+  fg,
+  fontStyle,
+  insetGroupedSurface,
+  pad,
+  space,
+  type Space,
+} from "@/constants/tokens";
+import { Text, VStack } from "@expo/ui/swift-ui";
+import { accessibilityLabel, frame } from "@expo/ui/swift-ui/modifiers";
+import type { ReactNode } from "react";
+
+export function MarkdownSurface({
+  alignment = "leading",
+  inset = "lg",
+  spacing = "sm",
+  label,
+  children,
+}: {
+  alignment?: "leading" | "center";
+  inset?: Space | { x: Space; y: Space };
+  spacing?: Space;
+  label?: string;
+  children: ReactNode;
+}) {
+  const insetMods =
+    typeof inset === "string"
+      ? [pad.all(inset)]
+      : [pad.x(inset.x), pad.y(inset.y)];
+
+  return (
+    <VStack
+      alignment={alignment}
+      modifiers={[
+        ...insetGroupedSurface(),
+        frame({ maxWidth: Infinity, alignment }),
+        ...(label ? [accessibilityLabel(label)] : []),
+      ]}
+    >
+      <VStack
+        alignment={alignment}
+        spacing={space[spacing]}
+        modifiers={[...insetMods, frame({ maxWidth: Infinity, alignment })]}
+      >
+        {children}
+      </VStack>
+    </VStack>
+  );
+}
+
+export function MarkdownCaptioned({
+  alignment = "leading",
+  caption,
+  label,
+  children,
+}: {
+  alignment?: "leading" | "center";
+  caption?: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <VStack
+      alignment={alignment}
+      spacing={space.sm}
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment }),
+        ...(label ? [accessibilityLabel(label)] : []),
+      ]}
+    >
+      {children}
+      {caption ? (
+        <Text modifiers={[fontStyle("caption"), fg.secondary]}>{caption}</Text>
+      ) : null}
+    </VStack>
+  );
+}

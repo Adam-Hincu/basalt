@@ -47,8 +47,8 @@
     "generateNotes": "Generate Notes"
   },
   "markdown": {
-    "imageUnavailable": "Image unavailable",
-    "imageOpen": "Open image",
+    "imageUnsupported": "Images are not supported",
+    "codeNoLanguage": "No language",
     "taskChecked": "Completed",
     "taskUnchecked": "Not completed",
     "spoilerShow": "Show spoiler",

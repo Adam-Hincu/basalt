@@ -1,6 +1,6 @@
 import type { ParagraphNode } from "@/api/markdown";
 import { fg, fontStyle } from "@/constants/tokens";
-import { MarkdownInlines } from "../MarkdownInline";
+import { MarkdownInlines } from "../../MarkdownInline";
 
 type MarkdownParagraphProps = {
   node: ParagraphNode;
