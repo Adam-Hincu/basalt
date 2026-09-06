@@ -10,6 +10,7 @@ import {
     foregroundStyle,
     frame,
     lineLimit,
+    offset,
     padding,
     shadow,
     shapes,
@@ -169,6 +170,16 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
 
   /** Remote markdown image — cap height so a photo cannot blow the note. */
   export const markdownImageMax = space.xxxl * 7;
+
+  /**
+   * Markdown list markers — bullet is a fixed 8pt disc dropped to the
+   * first line. Task checkboxes sit on the text baseline with a small drop.
+   */
+  export const markdownList = {
+    bulletSize: space.sm,
+    bulletOffset: offset({ y: space.xs + space.xxs }),
+    taskOffset: offset({ y: space.xxs }),
+  } as const;
   
   /**
    * Fixed continuous-corner (squircle) fallbacks aligned with Apple’s system values.

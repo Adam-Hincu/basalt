@@ -1,6 +1,7 @@
 import type { ListItemNode, UnorderedListNode } from "@/api/markdown";
-import { color, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { color, flexLeading, markdownList, space } from "@/constants/tokens";
 import { Image, VStack } from "@expo/ui/swift-ui";
+import { fixedSize } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 import { MarkdownListItem } from "./MarkdownListItem";
 import { TaskMarker } from "./MarkdownTaskList";
@@ -26,8 +27,9 @@ export function MarkdownBulletList({ node, itemBody }: MarkdownBulletListProps) 
             ) : (
               <Image
                 systemName="circle.fill"
+                size={markdownList.bulletSize}
                 color={color.secondaryLabel}
-                modifiers={[fontStyle("caption2")]}
+                modifiers={[fixedSize(), markdownList.bulletOffset]}
               />
             )
           }

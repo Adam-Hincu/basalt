@@ -1,6 +1,6 @@
 import type { ListItemNode, UnorderedListNode } from "@/api/markdown";
 import { toInlineText } from "@/api/markdown";
-import { brandTint, flexLeading, space } from "@/constants/tokens";
+import { fg, flexLeading, fontStyle, markdownList, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, VStack } from "@expo/ui/swift-ui";
 import { buttonStyle, labelStyle } from "@expo/ui/swift-ui/modifiers";
@@ -23,6 +23,7 @@ export function MarkdownTaskList({ node, itemBody }: MarkdownTaskListProps) {
       {node.children.map((item, index) => (
         <MarkdownListItem
           key={`${item.range.start}-${index}`}
+          alignment="firstTextBaseline"
           marker={<TaskMarker item={item} />}
         >
           {itemBody(item)}
@@ -42,7 +43,13 @@ export function TaskMarker({ item }: { item: ListItemNode }) {
     <Button
       label={checked ? t("markdown.taskChecked") : t("markdown.taskUnchecked")}
       systemImage={checked ? "checkmark.circle.fill" : "circle"}
-      modifiers={[buttonStyle("plain"), labelStyle("iconOnly"), brandTint]}
+      modifiers={[
+        buttonStyle("plain"),
+        labelStyle("iconOnly"),
+        fontStyle("title2"),
+        markdownList.taskOffset,
+        checked ? fg.tint : fg.quaternary,
+      ]}
       onPress={() =>
         onTaskPress?.({
           index,
