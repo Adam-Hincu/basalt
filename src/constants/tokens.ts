@@ -84,6 +84,8 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   export const symbols = {
     sizeRow: 20,
     sizeDisclosure: 13,
+    /** Compact header accessory — smaller than a settings row icon. */
+    sizeAccessory: space.lg,
   } as const;
 
   /** Circular profile photo — navigation-bar control size. */

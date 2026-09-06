@@ -49,6 +49,8 @@
   "markdown": {
     "imageUnsupported": "Images are not supported",
     "codeNoLanguage": "No language",
+    "copy": "Copy",
+    "copied": "Copied",
     "taskChecked": "Completed",
     "taskUnchecked": "Not completed",
     "spoilerShow": "Show spoiler",

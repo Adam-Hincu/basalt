@@ -13,7 +13,7 @@ export function MarkdownQuote({ children }: MarkdownQuoteProps) {
       <VStack
         modifiers={[
           frame({ width: space.xs, maxHeight: Infinity }),
-          background(color.tint, squircle("control")),
+          background(color.opaqueSeparator, squircle("control")),
         ]}
       >
         <Spacer />
