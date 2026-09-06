@@ -12,6 +12,7 @@ final class SelectableTextViewProps: UIBaseViewProps {
   @Field var design: String?
   @Field var hierarchical: String?
   @Field var color: Color?
+  @Field var tint: Color?
   @Field var alignment: String = "leading"
 
   var onLinkPress = EventDispatcher()
@@ -57,13 +58,13 @@ private struct SelectableTextUIView: UIViewRepresentable {
     for gesture in view.gestureRecognizers ?? [] {
       gesture.delegate = context.coordinator
     }
-    apply(to: view, context: context)
+    apply(to: view)
     return view
   }
 
   func updateUIView(_ view: UITextView, context: Context) {
     context.coordinator.props = props
-    apply(to: view, context: context)
+    apply(to: view)
   }
 
   func sizeThatFits(
@@ -95,10 +96,10 @@ private struct SelectableTextUIView: UIViewRepresentable {
     )
   }
 
-  private func apply(to view: UITextView, context: Context) {
+  private func apply(to view: UITextView) {
     view.textContainer.widthTracksTextView = props.wrap
     view.textContainer.maximumNumberOfLines = 0
-    view.tintColor = UIColor(context.environment.tint)
+    view.tintColor = UIColor(props.tint ?? Color.accentColor)
     let attributed = attributedText()
     if view.attributedText != attributed {
       view.attributedText = attributed

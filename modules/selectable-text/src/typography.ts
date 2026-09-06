@@ -1,11 +1,17 @@
 import type { ModifierConfig } from "@expo/ui/swift-ui/modifiers";
 
-import type {
-  NativeSelectableTextProps,
-  SelectableTextAlignment,
-  SelectableTextDesign,
-  SelectableTextStyle,
-  SelectableTextWeight,
+import {
+  SELECTABLE_TEXT_ALIGNMENTS,
+  SELECTABLE_TEXT_DESIGNS,
+  SELECTABLE_TEXT_HIERARCHICAL,
+  SELECTABLE_TEXT_STYLES,
+  SELECTABLE_TEXT_WEIGHTS,
+  type SelectableTextAlignment,
+  type SelectableTextDesign,
+  type SelectableTextHierarchical,
+  type SelectableTextStyle,
+  type SelectableTextTypography,
+  type SelectableTextWeight,
 } from "./SelectableText.types";
 
 const emphasizedStyles = new Set<SelectableTextStyle>([
@@ -14,17 +20,62 @@ const emphasizedStyles = new Set<SelectableTextStyle>([
   "title2",
 ]);
 
+function isCatalogValue<T extends string>(
+  value: unknown,
+  catalog: readonly T[],
+): value is T {
+  return typeof value === "string" && (catalog as readonly string[]).includes(value);
+}
+
+export function isTextStyle(value: unknown): value is SelectableTextStyle {
+  return isCatalogValue(value, SELECTABLE_TEXT_STYLES);
+}
+
+export function isWeight(value: unknown): value is SelectableTextWeight {
+  return isCatalogValue(value, SELECTABLE_TEXT_WEIGHTS);
+}
+
+export function isDesign(value: unknown): value is SelectableTextDesign {
+  return isCatalogValue(value, SELECTABLE_TEXT_DESIGNS);
+}
+
+export function isHierarchical(
+  value: unknown,
+): value is SelectableTextHierarchical {
+  return isCatalogValue(value, SELECTABLE_TEXT_HIERARCHICAL);
+}
+
+export function isAlignment(value: unknown): value is SelectableTextAlignment {
+  return isCatalogValue(value, SELECTABLE_TEXT_ALIGNMENTS);
+}
+
+/** Explicit fields win over inferred modifier values. */
+export function mergeTypography(
+  base: SelectableTextTypography,
+  override: SelectableTextTypography,
+): SelectableTextTypography {
+  return {
+    textStyle: override.textStyle ?? base.textStyle,
+    weight: override.weight ?? base.weight,
+    design: override.design ?? base.design,
+    hierarchical: override.hierarchical ?? base.hierarchical,
+    color: override.color ?? base.color,
+    alignment: override.alignment ?? base.alignment,
+  };
+}
+
+/**
+ * Reads Expo UI `font` / `bold` / `foregroundStyle` / `multilineTextAlignment`
+ * so `<SelectableText>` can share modifiers with `<Text>`.
+ */
 export function typographyFromModifiers(
   modifiers?: ModifierConfig[],
-): Pick<
-  NativeSelectableTextProps,
-  "textStyle" | "weight" | "design" | "hierarchical" | "color" | "alignment"
-> {
+): SelectableTextTypography {
   let textStyle: SelectableTextStyle = "body";
   let weight: SelectableTextWeight | undefined;
   let design: SelectableTextDesign | undefined;
-  let hierarchical: NativeSelectableTextProps["hierarchical"];
-  let color: NativeSelectableTextProps["color"];
+  let hierarchical: SelectableTextHierarchical | undefined;
+  let color: SelectableTextTypography["color"];
   let alignment: SelectableTextAlignment = "leading";
   let emphasized = false;
 
@@ -40,10 +91,16 @@ export function typographyFromModifiers(
         break;
       case "foregroundStyle": {
         const style = modifier.style as
-          | { type?: string; hierarchical?: string; color?: NativeSelectableTextProps["color"] }
+          | {
+              type?: string;
+              hierarchical?: string;
+              style?: string;
+              color?: SelectableTextTypography["color"];
+            }
           | undefined;
-        if (style?.type === "hierarchical" && isHierarchical(style.hierarchical)) {
-          hierarchical = style.hierarchical;
+        const hierarchicalValue = style?.hierarchical ?? style?.style;
+        if (style?.type === "hierarchical" && isHierarchical(hierarchicalValue)) {
+          hierarchical = hierarchicalValue;
         }
         if (style?.type === "color" && style.color != null) {
           color = style.color;
@@ -63,59 +120,4 @@ export function typographyFromModifiers(
   }
 
   return { textStyle, weight, design, hierarchical, color, alignment };
-}
-
-function isTextStyle(value: unknown): value is SelectableTextStyle {
-  return (
-    value === "largeTitle" ||
-    value === "title" ||
-    value === "title2" ||
-    value === "title3" ||
-    value === "headline" ||
-    value === "subheadline" ||
-    value === "body" ||
-    value === "callout" ||
-    value === "footnote" ||
-    value === "caption" ||
-    value === "caption2"
-  );
-}
-
-function isWeight(value: unknown): value is SelectableTextWeight {
-  return (
-    value === "ultraLight" ||
-    value === "thin" ||
-    value === "light" ||
-    value === "regular" ||
-    value === "medium" ||
-    value === "semibold" ||
-    value === "bold" ||
-    value === "heavy" ||
-    value === "black"
-  );
-}
-
-function isDesign(value: unknown): value is SelectableTextDesign {
-  return (
-    value === "default" ||
-    value === "rounded" ||
-    value === "serif" ||
-    value === "monospaced"
-  );
-}
-
-function isHierarchical(
-  value: unknown,
-): value is NonNullable<NativeSelectableTextProps["hierarchical"]> {
-  return (
-    value === "primary" ||
-    value === "secondary" ||
-    value === "tertiary" ||
-    value === "quaternary" ||
-    value === "quinary"
-  );
-}
-
-function isAlignment(value: unknown): value is SelectableTextAlignment {
-  return value === "leading" || value === "center" || value === "trailing";
 }
