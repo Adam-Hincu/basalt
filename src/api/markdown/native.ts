@@ -43,11 +43,13 @@ function serializeExpoInline(node: MarkdownInline): string {
     case "LineBreak":
       return "\n";
     case "Strong":
-      return `**${toExpoTextMarkdown(node.children)}**`;
+      return wrapExpoMarkers(toExpoTextMarkdown(node.children), "**");
     case "Emphasis":
-      return `*${toExpoTextMarkdown(node.children)}*`;
+      return wrapExpoMarkers(toExpoTextMarkdown(node.children), "*");
     case "Strikethrough":
-      return `~~${toExpoTextMarkdown(node.children)}~~`;
+      return wrapExpoMarkers(toExpoTextMarkdown(node.children), "~~");
+    case "Underline":
+      return toExpoTextMarkdown(node.children);
     case "Code":
       return serializeInlineCode(node.content);
     case "Link":
@@ -55,6 +57,19 @@ function serializeExpoInline(node: MarkdownInline): string {
     default:
       return "";
   }
+}
+
+/**
+ * LocalizedStringKey follows CommonMark flanking rules: `***foo ***` does not
+ * close, so a lifted ``code`` sibling would eat the surrounding emphasis.
+ * Keep the markers tight on the words and leave leading/trailing spaces outside.
+ */
+function wrapExpoMarkers(inner: string, marker: string): string {
+  const match = inner.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!match) return inner;
+  const [, lead, core, trail] = match;
+  if (core.length === 0) return inner;
+  return `${lead}${marker}${core}${marker}${trail}`;
 }
 
 function serializeInlineCode(value: string): string {

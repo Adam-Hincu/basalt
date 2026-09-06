@@ -1,24 +1,24 @@
 import {
-  expoTextMarkdownSupported,
-  toExpoTextMarkdown,
-  type MarkdownInline as InlineNode,
+    expoTextMarkdownSupported,
+    toExpoTextMarkdown,
+    type MarkdownInline as InlineNode,
 } from "@/api/markdown";
 import {
-  color,
-  fg,
-  fill,
-  flexLeading,
-  fontStyle,
-  space,
-  wrapText,
+    color,
+    fg,
+    fill,
+    flexLeading,
+    fontStyle,
+    space,
+    wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
-  foregroundStyle,
-  onTapGesture,
-  redacted,
+    accessibilityLabel,
+    foregroundStyle,
+    onTapGesture,
+    redacted,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
 import { MarkdownFallbackInline } from "./blocks/MarkdownFallback";
@@ -35,15 +35,17 @@ type MarkdownInlinesProps = {
  * Expo UI `Text` concatenates only string children or direct `Text` nodes.
  * Wrapper components (including this file's `MarkdownInline`) are dropped, which
  * leaves list markers visible and the copy invisible. Supported inlines go
- * through one `markdownEnabled` string; everything else is a sibling view.
+ * through one `markdownEnabled` string so the paragraph can wrap; everything
+ * else is a sibling view.
  */
 export function MarkdownInlines({ nodes, modifiers }: MarkdownInlinesProps) {
-  if (nodes.length === 0) return null;
-  if (nodes.length === 1 && nodes[0].type === "Image" && !nodes[0].isInline) {
-    return <MarkdownImage node={nodes[0]} />;
+  const inlines = flattenUnsupportedInlines(nodes);
+  if (inlines.length === 0) return null;
+  if (inlines.length === 1 && inlines[0].type === "Image" && !inlines[0].isInline) {
+    return <MarkdownImage node={inlines[0]} />;
   }
 
-  const runs = splitInlineRuns(nodes);
+  const runs = splitInlineRuns(inlines);
   if (runs.length === 1) {
     return <InlineRunView run={runs[0]} modifiers={modifiers} />;
   }
@@ -64,6 +66,30 @@ export function MarkdownInlines({ nodes, modifiers }: MarkdownInlinesProps) {
 type InlineRun =
   | { kind: "text"; nodes: InlineNode[] }
   | { kind: "custom"; node: InlineNode };
+
+/** Expo Text has no underline marker — keep the copy in the paragraph. */
+function flattenUnsupportedInlines(nodes: readonly InlineNode[]): InlineNode[] {
+  const out: InlineNode[] = [];
+  for (const node of nodes) {
+    if (node.type === "Underline") {
+      out.push(...flattenUnsupportedInlines(node.children));
+      continue;
+    }
+    if (
+      "children" in node &&
+      Array.isArray(node.children) &&
+      node.type !== "Image"
+    ) {
+      out.push({
+        ...node,
+        children: flattenUnsupportedInlines(node.children),
+      });
+      continue;
+    }
+    out.push(node);
+  }
+  return out;
+}
 
 function splitInlineRuns(nodes: readonly InlineNode[]): InlineRun[] {
   const runs: InlineRun[] = [];
@@ -104,7 +130,7 @@ function ExpoMarkdownText({
   return (
     <Text
       markdownEnabled
-      modifiers={[fg.primary, ...wrapText, ...(modifiers ?? [])]}
+      modifiers={[...wrapText, ...(modifiers ?? [fg.primary])]}
     >
       {source}
     </Text>
@@ -122,9 +148,8 @@ export function MarkdownInline({ node, modifiers }: MarkdownInlineProps) {
   }
 
   const extras: TextModifiers = [
-    fg.primary,
     ...wrapText,
-    ...(modifiers ?? []),
+    ...(modifiers ?? [fg.primary]),
   ];
 
   switch (node.type) {

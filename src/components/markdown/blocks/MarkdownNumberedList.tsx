@@ -1,15 +1,17 @@
-import type { OrderedListNode } from "@/api/markdown";
+import type { ListItemNode, OrderedListNode } from "@/api/markdown";
 import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
+import type { ReactNode } from "react";
 import { MarkdownListItem } from "./MarkdownListItem";
 import { TaskMarker } from "./MarkdownTaskList";
 
 type MarkdownNumberedListProps = {
   node: OrderedListNode;
+  itemBody: (item: ListItemNode) => ReactNode;
 };
 
-export function MarkdownNumberedList({ node }: MarkdownNumberedListProps) {
+export function MarkdownNumberedList({ node, itemBody }: MarkdownNumberedListProps) {
   return (
     <VStack
       alignment="leading"
@@ -19,7 +21,6 @@ export function MarkdownNumberedList({ node }: MarkdownNumberedListProps) {
       {node.children.map((item, index) => (
         <MarkdownListItem
           key={`${item.range.start}-${index}`}
-          node={item}
           marker={
             item.task ? (
               <TaskMarker item={item} />
@@ -35,7 +36,9 @@ export function MarkdownNumberedList({ node }: MarkdownNumberedListProps) {
               </Text>
             )
           }
-        />
+        >
+          {itemBody(item)}
+        </MarkdownListItem>
       ))}
     </VStack>
   );

@@ -1,14 +1,16 @@
-import type { UnorderedListNode } from "@/api/markdown";
+import type { ListItemNode, UnorderedListNode } from "@/api/markdown";
 import { color, flexLeading, fontStyle, space } from "@/constants/tokens";
 import { Image, VStack } from "@expo/ui/swift-ui";
+import type { ReactNode } from "react";
 import { MarkdownListItem } from "./MarkdownListItem";
 import { TaskMarker } from "./MarkdownTaskList";
 
 type MarkdownBulletListProps = {
   node: UnorderedListNode;
+  itemBody: (item: ListItemNode) => ReactNode;
 };
 
-export function MarkdownBulletList({ node }: MarkdownBulletListProps) {
+export function MarkdownBulletList({ node, itemBody }: MarkdownBulletListProps) {
   return (
     <VStack
       alignment="leading"
@@ -18,7 +20,6 @@ export function MarkdownBulletList({ node }: MarkdownBulletListProps) {
       {node.children.map((item, index) => (
         <MarkdownListItem
           key={`${item.range.start}-${index}`}
-          node={item}
           marker={
             item.task ? (
               <TaskMarker item={item} />
@@ -30,7 +31,9 @@ export function MarkdownBulletList({ node }: MarkdownBulletListProps) {
               />
             )
           }
-        />
+        >
+          {itemBody(item)}
+        </MarkdownListItem>
       ))}
     </VStack>
   );

@@ -10,7 +10,10 @@ export function MarkdownHeading({ node }: MarkdownHeadingProps) {
   return (
     <MarkdownInlines
       nodes={node.children}
-      modifiers={[...markdownHeading[node.level], fg.primary]}
+      modifiers={[
+        ...markdownHeading[node.level],
+        node.level === 6 ? fg.secondary : fg.primary,
+      ]}
     />
   );
 }

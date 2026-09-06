@@ -1,9 +1,9 @@
 import type {
-  DocumentNode,
-  MarkdownEvent,
-  MarkdownEventDetail,
-  MarkdownInline,
-  MarkdownNode,
+    DocumentNode,
+    MarkdownEvent,
+    MarkdownEventDetail,
+    MarkdownInline,
+    MarkdownNode,
 } from "./types";
 
 const SPAN_TYPES = new Set<MarkdownInline["type"]>([
@@ -11,6 +11,7 @@ const SPAN_TYPES = new Set<MarkdownInline["type"]>([
   "Strong",
   "Emphasis",
   "Strikethrough",
+  "Underline",
   "Highlight",
   "Code",
   "Image",

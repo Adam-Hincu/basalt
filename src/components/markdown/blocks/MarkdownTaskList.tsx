@@ -4,14 +4,16 @@ import { brandTint, flexLeading, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, VStack } from "@expo/ui/swift-ui";
 import { buttonStyle, labelStyle } from "@expo/ui/swift-ui/modifiers";
+import type { ReactNode } from "react";
 import { useMarkdownRender } from "../context";
 import { MarkdownListItem } from "./MarkdownListItem";
 
 type MarkdownTaskListProps = {
   node: UnorderedListNode | { type: "OrderedList"; tight: boolean; children: ListItemNode[] };
+  itemBody: (item: ListItemNode) => ReactNode;
 };
 
-export function MarkdownTaskList({ node }: MarkdownTaskListProps) {
+export function MarkdownTaskList({ node, itemBody }: MarkdownTaskListProps) {
   return (
     <VStack
       alignment="leading"
@@ -21,9 +23,10 @@ export function MarkdownTaskList({ node }: MarkdownTaskListProps) {
       {node.children.map((item, index) => (
         <MarkdownListItem
           key={`${item.range.start}-${index}`}
-          node={item}
           marker={<TaskMarker item={item} />}
-        />
+        >
+          {itemBody(item)}
+        </MarkdownListItem>
       ))}
     </VStack>
   );

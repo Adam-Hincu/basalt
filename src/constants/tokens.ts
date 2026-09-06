@@ -351,7 +351,7 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   ) {
     return background(fillColor, squircle(role));
   }
-  
+
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {
     return [

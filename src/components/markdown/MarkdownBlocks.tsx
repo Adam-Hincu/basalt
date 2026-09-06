@@ -1,4 +1,8 @@
-import type { FootnoteDefinitionNode, MarkdownBlock } from "@/api/markdown";
+import type {
+  FootnoteDefinitionNode,
+  ListItemNode,
+  MarkdownBlock,
+} from "@/api/markdown";
 import { fg, flexLeading, fontStyle, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { HStack, Text, VStack } from "@expo/ui/swift-ui";
@@ -12,6 +16,7 @@ import { MarkdownParagraph } from "./blocks/MarkdownParagraph";
 import { MarkdownQuote } from "./blocks/MarkdownQuote";
 import { MarkdownTable } from "./blocks/MarkdownTable";
 import { MarkdownTaskList } from "./blocks/MarkdownTaskList";
+import { MarkdownInlines } from "./MarkdownInline";
 
 type MarkdownBlocksProps = {
   blocks: readonly MarkdownBlock[];
@@ -82,20 +87,24 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
     case "Paragraph":
       return <MarkdownParagraph node={block} />;
     case "Blockquote":
-      return <MarkdownQuote node={block} />;
+      return (
+        <MarkdownQuote>
+          <MarkdownBlocks blocks={block.children} />
+        </MarkdownQuote>
+      );
     case "UnorderedList":
       return block.children.length > 0 &&
         block.children.every((item) => item.task) ? (
-        <MarkdownTaskList node={block} />
+        <MarkdownTaskList node={block} itemBody={listItemBody} />
       ) : (
-        <MarkdownBulletList node={block} />
+        <MarkdownBulletList node={block} itemBody={listItemBody} />
       );
     case "OrderedList":
       return block.children.length > 0 &&
         block.children.every((item) => item.task) ? (
-        <MarkdownTaskList node={block} />
+        <MarkdownTaskList node={block} itemBody={listItemBody} />
       ) : (
-        <MarkdownNumberedList node={block} />
+        <MarkdownNumberedList node={block} itemBody={listItemBody} />
       );
     case "Table":
       return <MarkdownTable node={block} />;
@@ -110,4 +119,12 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
     default:
       return null;
   }
+}
+
+function listItemBody(item: ListItemNode) {
+  const blocks = item.children;
+  if (blocks.length === 1 && blocks[0].type === "Paragraph") {
+    return <MarkdownInlines nodes={blocks[0].children} />;
+  }
+  return <MarkdownBlocks blocks={blocks} />;
 }

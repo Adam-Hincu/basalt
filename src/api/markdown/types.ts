@@ -64,6 +64,10 @@ export type StrikethroughNode = Ranged & {
   type: "Strikethrough";
   children: MarkdownInline[];
 };
+export type UnderlineNode = Ranged & {
+  type: "Underline";
+  children: MarkdownInline[];
+};
 export type HighlightNode = Ranged & {
   type: "Highlight";
   children: MarkdownInline[];
@@ -110,6 +114,7 @@ export type MarkdownInline =
   | StrongNode
   | EmphasisNode
   | StrikethroughNode
+  | UnderlineNode
   | HighlightNode
   | SpoilerNode
   | LinkNode

@@ -57,5 +57,6 @@ export type {
   TableRowNode,
   TextNode,
   ThematicBreakNode,
+  UnderlineNode,
   UnorderedListNode,
 } from "./types";

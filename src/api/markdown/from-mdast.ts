@@ -1,23 +1,24 @@
 import { toString } from "mdast-util-to-string";
-import type {
-  CodeBlockNode,
-  DocumentNode,
-  FallbackNode,
-  FootnoteDefinitionNode,
-  HeadingNode,
-  ImageNode,
-  LinkNode,
-  ListItemNode,
-  MarkdownAlign,
-  MarkdownBlock,
-  MarkdownFallbackKind,
-  MarkdownInline,
-  MarkdownRange,
-  OrderedListNode,
-  TableNode,
-  UnorderedListNode,
-} from "./types";
+import { foldInlineHtml, isHtmlComment } from "./html";
 import { range } from "./source";
+import type {
+    CodeBlockNode,
+    DocumentNode,
+    FallbackNode,
+    FootnoteDefinitionNode,
+    HeadingNode,
+    ImageNode,
+    LinkNode,
+    ListItemNode,
+    MarkdownAlign,
+    MarkdownBlock,
+    MarkdownFallbackKind,
+    MarkdownInline,
+    MarkdownRange,
+    OrderedListNode,
+    TableNode,
+    UnorderedListNode,
+} from "./types";
 
 type MdNode = {
   type: string;
@@ -152,6 +153,7 @@ function mapBlock(
     case "table":
       return mapTable(node, ctx, r);
     case "html":
+      if (isHtmlComment(node.value ?? "")) return undefined;
       return fallback("html", node.value ?? "", r);
     case "yaml":
     case "toml":
@@ -310,7 +312,7 @@ function mapInlines(nodes: MdNode[], ctx: Ctx, fallbackRange: MarkdownRange): Ma
   for (const node of nodes) {
     out.push(...mapInline(node, ctx, fallbackRange));
   }
-  return mergeText(out);
+  return mergeText(foldInlineHtml(out));
 }
 
 function mapInline(node: MdNode, ctx: Ctx, fallbackRange: MarkdownRange): MarkdownInline[] {
@@ -371,6 +373,7 @@ function mapInline(node: MdNode, ctx: Ctx, fallbackRange: MarkdownRange): Markdo
       ];
     }
     case "html":
+      if (isHtmlComment(node.value ?? "")) return [];
       return [fallback("html", node.value ?? "", r)];
     default:
       if (node.children) return mapInlines(node.children, ctx, r);

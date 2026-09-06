@@ -56,6 +56,61 @@ describe("markdown parse", () => {
     assert.ok(types.includes("Strong"));
   });
 
+  it("parses triple-underscore bold italic and emphasis that wraps inline code", () => {
+    const underscores = parse("___Bold + italic with underscores___");
+    const underscorePara = underscores.tree.children[0];
+    assert.equal(underscorePara?.type, "Paragraph");
+    if (underscorePara?.type !== "Paragraph") return;
+    assert.equal(underscorePara.children[0]?.type, "Emphasis");
+    const underscoreInner = underscorePara.children[0];
+    if (underscoreInner?.type === "Emphasis") {
+      assert.equal(underscoreInner.children[0]?.type, "Strong");
+    }
+    assert.equal(toPlainText(underscores), "Bold + italic with underscores");
+    assert.equal(
+      toExpoTextMarkdown(underscorePara.children),
+      "***Bold + italic with underscores***",
+    );
+
+    const nested = parse("***Nested emphasis with `inline code`***");
+    const nestedPara = nested.tree.children[0];
+    assert.equal(nestedPara?.type, "Paragraph");
+    if (nestedPara?.type !== "Paragraph") return;
+    const types: string[] = [];
+    const walk = (node: { type: string; children?: unknown[] }) => {
+      types.push(node.type);
+      for (const child of node.children ?? []) walk(child as { type: string; children?: unknown[] });
+    };
+    walk(nestedPara);
+    assert.ok(types.includes("Emphasis"));
+    assert.ok(types.includes("Strong"));
+    assert.ok(types.includes("Code"));
+    assert.match(toPlainText(nested), /Nested emphasis with/);
+    assert.match(toPlainText(nested), /inline code/);
+
+    const liftedEmphasis: Parameters<typeof toExpoTextMarkdown>[0] = [
+      {
+        type: "Emphasis",
+        range: { start: 0, end: 1 },
+        children: [
+          {
+            type: "Strong",
+            range: { start: 0, end: 1 },
+            children: [
+              {
+                type: "Text",
+                content: "Nested emphasis with ",
+                textKind: "normal",
+                range: { start: 0, end: 1 },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    assert.equal(toExpoTextMarkdown(liftedEmphasis), "***Nested emphasis with*** ");
+  });
+
   it("does not treat unmatched markers as emphasis", () => {
     const doc = parse("a * b");
     const para = doc.tree.children[0];
@@ -226,6 +281,44 @@ describe("markdown parse", () => {
       assert.equal(block.kind, "html");
       assert.ok(block.content.includes("<div>raw</div>"));
     }
+  });
+
+  it("unwraps inline <u> into the paragraph instead of raw tags", () => {
+    const doc = parse(
+      "and `inline code`, and <u>underlined HTML text</u>.",
+    );
+    const para = doc.tree.children[0];
+    assert.equal(para?.type, "Paragraph");
+    if (para?.type !== "Paragraph") return;
+    assert.equal(para.children.some((child) => child.type === "Underline"), false);
+    assert.equal(para.children.some((child) => child.type === "Fallback"), false);
+    assert.match(toPlainText(doc), /underlined HTML text/);
+    assert.equal(toPlainText(doc).includes("<u>"), false);
+    assert.equal(para.children.every(expoTextMarkdownSupported), true);
+    const md = toExpoTextMarkdown(para.children);
+    assert.match(md, /underlined HTML text/);
+    assert.equal(md.includes("<u>"), false);
+  });
+
+  it("maps other phrasing HTML onto existing inlines", () => {
+    const doc = parse(
+      "<strong>bold</strong> <em>em</em> <del>no</del> <mark>hi</mark> <kbd>Ctrl</kbd>",
+    );
+    const para = doc.tree.children[0];
+    assert.equal(para?.type, "Paragraph");
+    if (para?.type !== "Paragraph") return;
+    const types = para.children.map((child) => child.type);
+    assert.ok(types.includes("Strong"));
+    assert.ok(types.includes("Emphasis"));
+    assert.ok(types.includes("Strikethrough"));
+    assert.ok(types.includes("Highlight"));
+    assert.ok(types.includes("Code"));
+    assert.equal(types.includes("Fallback"), false);
+  });
+
+  it("drops HTML comments", () => {
+    const doc = parse("before <!-- hidden --> after");
+    assert.equal(toPlainText(doc), "before  after");
   });
 
   it("emits a fallback for front matter", () => {
