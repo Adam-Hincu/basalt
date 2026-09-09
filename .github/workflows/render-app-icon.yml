@@ -176,10 +176,14 @@ jobs:
             exit 1
           fi
 
+          ZIP="${GITHUB_WORKSPACE}/basalt-app-icon-rendered.zip"
+          (cd "$OUT" && zip -X -r "$ZIP" .)
+          echo "Wrote $ZIP"
+
       - name: Upload rendered icon PNGs
         uses: actions/upload-artifact@v4
         with:
           name: basalt-app-icon-rendered-${{ github.sha }}
-          path: ${{ runner.temp }}/app-icon-rendered/*
+          path: ${{ github.workspace }}/basalt-app-icon-rendered.zip
           if-no-files-found: error
           retention-days: 14
