@@ -1,4 +1,7 @@
 {
+  "fill": {
+    "solid": "srgb:0.29020,0.18431,0.65882,1.00000"
+  },
   "groups": [
     {
       "layers": [
@@ -14,6 +17,27 @@
           }
         }
       ]
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "hidden-specializations": [
+            { "appearance": "tinted", "value": true }
+          ],
+          "image-name": "background.png",
+          "name": "background"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
     }
   ]
 }
