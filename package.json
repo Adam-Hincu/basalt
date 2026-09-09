@@ -50,8 +50,10 @@
     "unist-util-visit": "^5.1.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/mdast": "^4.0.4",
     "@types/react": "~19.2.2",
+    "sharp": "^0.35.4",
     "typescript": "~6.0.3"
   },
   "scripts": {

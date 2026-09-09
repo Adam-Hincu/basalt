@@ -1,19 +1,47 @@
 {
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.80784,0.63922,0.97647,1.00000",
+          "extended-srgb:0.43922,0.20392,0.97647,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.68235,0.38039,0.98039,1.00000",
+          "extended-srgb:0.07843,0.00392,0.27059,1.00000"
+        ]
+      }
+    }
+  ],
   "groups": [
     {
       "layers": [
         {
-          "image-name-specializations": [
-            { "value": "basalt-dark.svg" },
-            { "appearance": "dark", "value": "basalt-light.svg" },
-            { "appearance": "tinted", "value": "basalt-white.svg" }
-          ],
+          "image-name": "basalt-white.svg",
+          "glass": false,
           "position": {
             "scale": 0.8,
             "translation-in-points": [0, 0]
           }
         }
-      ]
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
     }
-  ]
+  ],
+  "supported-platforms": {
+    "squares": ["iOS"]
+  }
 }
