@@ -1,14 +1,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { Resvg } from "@resvg/resvg-js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const splashDir = join(root, "assets", "splash-screen");
 const logoDir = join(root, "assets", "logo");
 
-// Native SVG canvas — 1:1 with the 1024 viewBox, lossless raster.
-const RENDER_WIDTH = 1024;
+// Supersample for crisp edges with soft anti-aliasing, then downscale to 1024.
+const OUTPUT_SIZE = 1024;
+const RENDER_WIDTH = OUTPUT_SIZE * 4;
 
 function renderSplash(svgPath, outputPath) {
   const svg = readFileSync(svgPath, "utf8");
@@ -19,17 +21,24 @@ function renderSplash(svgPath, outputPath) {
   const rendered = resvg.render();
   const png = rendered.asPng();
 
-  writeFileSync(outputPath, png);
-
-  return {
-    outputPath,
-    width: rendered.width,
-    height: rendered.height,
-    bytes: png.length,
-  };
+  return sharp(png)
+    .resize(OUTPUT_SIZE, OUTPUT_SIZE, {
+      kernel: sharp.kernel.lanczos3,
+    })
+    .png()
+    .toBuffer()
+    .then((optimized) => {
+      writeFileSync(outputPath, optimized);
+      return {
+        outputPath,
+        width: OUTPUT_SIZE,
+        height: OUTPUT_SIZE,
+        bytes: optimized.length,
+      };
+    });
 }
 
-const results = [
+const results = await Promise.all([
   renderSplash(
     join(logoDir, "basalt-dark.svg"),
     join(splashDir, "basalt-dark.png"),
@@ -38,7 +47,7 @@ const results = [
     join(logoDir, "basalt-light.svg"),
     join(splashDir, "basalt-light.png"),
   ),
-];
+]);
 
 for (const result of results) {
   console.log(
