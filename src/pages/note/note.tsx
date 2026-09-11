@@ -1,57 +1,42 @@
-import { TextReveal } from "@/components/text-reveal";
 import {
   brandTint,
   buttonBorder,
   color,
   flexLeading,
+  fg,
+  fontStyle,
   hostStyle,
   space,
+  wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
-import {
-  NoteHeading,
-  noteBodyRevealDelay,
-} from "@/pages/note/components/note-heading";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
-import { GENERATE_NOTES_TEMPLATE } from "@/pages/note/generate-template";
-import { splitGeneratedNote } from "@/pages/note/split-generated-note";
 import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
 import notes from "@/pages/shared/placeholder-data/notes/index.json";
 import {
   Button,
   Divider,
-  Group,
   Host,
   Label,
   Rectangle,
   ScrollView,
+  Text,
   VStack,
-  ZStack,
 } from "@expo/ui/swift-ui";
 import {
-  animation,
-  Animation,
   buttonStyle,
   controlSize,
-  disabled,
   frame,
-  geometryGroup,
+  multilineTextAlignment,
   opacity,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
 
 const noteContentSeparator = space.xxxl;
 /** largeTitle first lines carry extra top leading — trim from the spacer below the divider. */
 const noteHeadingTopInset = space.md;
-
-const generateChromeMotion = Animation.interpolatingSpring({
-  duration: 0.32,
-  bounce: 0,
-});
-
 const noteAudio = require("@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/audio.wav");
 const draftAudio = require("@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/audio.wav");
 
@@ -87,21 +72,6 @@ export function NotePage({ id }: NotePageProps) {
   const note = getNote(id);
   const hasMarkdown = Boolean(note?.meta.hasMarkdown);
   const description = note?.meta.description?.trim() ?? "";
-  const [generatedSource, setGeneratedSource] = useState<string | null>(null);
-
-  useEffect(() => {
-    setGeneratedSource(null);
-  }, [id]);
-
-  const generated = useMemo(
-    () => (generatedSource ? splitGeneratedNote(generatedSource) : null),
-    [generatedSource],
-  );
-  const showGeneratedNotes = generated !== null;
-
-  function generateNotes() {
-    setGeneratedSource(GENERATE_NOTES_TEMPLATE);
-  }
 
   return (
     <>
@@ -132,11 +102,34 @@ export function NotePage({ id }: NotePageProps) {
               }),
             ]}
           >
-            <NoteHeading
-              title={note?.meta.title ?? ""}
-              description={description}
-              revealed={generated}
-            />
+            <VStack
+              alignment="leading"
+              spacing={space.xs}
+              modifiers={[flexLeading]}
+            >
+              <Text
+                modifiers={[
+                  fontStyle("largeTitle", { weight: "bold" }),
+                  fg.primary,
+                  multilineTextAlignment("leading"),
+                  ...wrapText,
+                ]}
+              >
+                {note?.meta.title ?? ""}
+              </Text>
+              {description ? (
+                <Text
+                  modifiers={[
+                    fontStyle("body"),
+                    fg.secondary,
+                    multilineTextAlignment("leading"),
+                    ...wrapText,
+                  ]}
+                >
+                  {description}
+                </Text>
+              ) : null}
+            </VStack>
             {note && hasMarkdown ? (
               <VStack
                 alignment="leading"
@@ -158,45 +151,28 @@ export function NotePage({ id }: NotePageProps) {
                 <NoteMarkdown noteId={note.meta.id} />
               </VStack>
             ) : (
-              <VStack
-                alignment="leading"
-                spacing={0}
-                modifiers={[
-                  flexLeading,
-                  frame({ minWidth: 0, maxWidth: Infinity }),
-                ]}
-              >
+              <>
                 {note ? (
                   <NoteAudioPlayer
                     source={note.audio}
                     durationMs={note.meta.audioDurationMs}
                   />
                 ) : null}
-                {noteSeparatorSpacer(space.lg)}
-                <ZStack
-                  alignment="topLeading"
-                  modifiers={[
-                    flexLeading,
-                    frame({ minWidth: 0, maxWidth: Infinity }),
-                  ]}
-                >
-                  <Group
+                {!hasMarkdown ? (
+                  <VStack
+                    alignment="leading"
                     modifiers={[
                       flexLeading,
-                      opacity(showGeneratedNotes ? 0 : 1),
-                      animation(generateChromeMotion, showGeneratedNotes),
-                      geometryGroup(),
-                      disabled(showGeneratedNotes),
+                      frame({ minWidth: 0, maxWidth: Infinity }),
                     ]}
                   >
                     <Button
-                      onPress={generateNotes}
+                      onPress={() => {}}
                       modifiers={[
                         buttonStyle("glassProminent"),
                         controlSize("large"),
                         brandTint,
                         buttonBorder.automatic,
-                        disabled(showGeneratedNotes),
                       ]}
                     >
                       <Label
@@ -211,54 +187,9 @@ export function NotePage({ id }: NotePageProps) {
                         ]}
                       />
                     </Button>
-                  </Group>
-                  <VStack
-                    alignment="leading"
-                    spacing={0}
-                    modifiers={[flexLeading]}
-                  >
-                    <Group
-                      modifiers={[
-                        animation(generateChromeMotion, showGeneratedNotes),
-                        geometryGroup(),
-                      ]}
-                    >
-                      {noteSeparatorSpacer(
-                        showGeneratedNotes
-                          ? noteContentSeparator - space.lg
-                          : 0,
-                      )}
-                    </Group>
-                    <Divider
-                      modifiers={[
-                        flexLeading,
-                        opacity(showGeneratedNotes ? 1 : 0),
-                        animation(generateChromeMotion, showGeneratedNotes),
-                        geometryGroup(),
-                      ]}
-                    />
-                    <Group
-                      modifiers={[
-                        animation(generateChromeMotion, showGeneratedNotes),
-                        geometryGroup(),
-                      ]}
-                    >
-                      {noteSeparatorSpacer(
-                        showGeneratedNotes
-                          ? noteContentSeparator - noteHeadingTopInset
-                          : 0,
-                      )}
-                    </Group>
-                    {generated?.body ? (
-                      <TextReveal
-                        text={generated.body}
-                        markdown
-                        delay={noteBodyRevealDelay(generated)}
-                      />
-                    ) : null}
                   </VStack>
-                </ZStack>
-              </VStack>
+                ) : null}
+              </>
             )}
           </VStack>
         </ScrollView>

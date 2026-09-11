@@ -1,9 +1,5 @@
 export { Markdown, type MarkdownProps } from "./Markdown";
-export {
-  MarkdownBlocks,
-  MarkdownBlockView,
-  type MarkdownBlockChrome,
-} from "./MarkdownBlocks";
+export { MarkdownBlocks, MarkdownBlockView } from "./MarkdownBlocks";
 export { MarkdownInline, MarkdownInlines } from "./MarkdownInline";
 export {
   MarkdownBulletList,

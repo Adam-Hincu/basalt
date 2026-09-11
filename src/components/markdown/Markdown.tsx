@@ -6,17 +6,12 @@ import {
 } from "@/api/markdown";
 import { color, flexLeading, space } from "@/constants/tokens";
 import { Host, LazyVStack, VStack } from "@expo/ui/swift-ui";
-import { useMemo, type ComponentProps } from "react";
-import {
-  MarkdownBlocks,
-  type MarkdownBlockChrome,
-} from "./MarkdownBlocks";
+import { useMemo } from "react";
+import { MarkdownBlocks } from "./MarkdownBlocks";
 import {
   MarkdownRenderProvider,
   type MarkdownHandlers,
 } from "./context";
-
-type StackModifiers = NonNullable<ComponentProps<typeof VStack>["modifiers"]>;
 
 export type MarkdownProps = MarkdownHandlers & {
   /** Raw markdown. Ignored when `document` is passed. */
@@ -32,13 +27,6 @@ export type MarkdownProps = MarkdownHandlers & {
   hosted?: boolean;
   /** `LazyVStack` plus sequential top-level block pages. */
   lazy?: boolean;
-  /** Extra stack modifiers after `flexLeading`. */
-  modifiers?: StackModifiers;
-  /**
-   * Wraps each top-level block in a view. Nested lists/quotes are not wrapped,
-   * so Expo `Text` children stay strings / direct `Text` nodes.
-   */
-  blockChrome?: MarkdownBlockChrome;
 };
 
 export function Markdown({
@@ -48,8 +36,6 @@ export function Markdown({
   flags,
   hosted = true,
   lazy = false,
-  modifiers,
-  blockChrome,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
@@ -67,16 +53,11 @@ export function Markdown({
 
   const body = (
     <MarkdownRenderProvider value={handlers}>
-      <Stack
-        alignment="leading"
-        spacing={space.md}
-        modifiers={[flexLeading, ...(modifiers ?? [])]}
-      >
+      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
         <MarkdownBlocks
           key={resolved.source}
           blocks={resolved.tree.children}
           windowed={lazy}
-          blockChrome={blockChrome}
         />
       </Stack>
     </MarkdownRenderProvider>
