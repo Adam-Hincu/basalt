@@ -7,13 +7,12 @@ import {
   space,
   wrapText,
 } from "@/constants/tokens";
-import { Group, Rectangle, Text, VStack } from "@expo/ui/swift-ui";
+import { Group, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   animation,
   Animation,
   blur,
-  frame,
   geometryGroup,
   multilineTextAlignment,
   offset,
@@ -21,7 +20,11 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { playBrakeRattle } from "@/haptics";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
-import { prepareTextReveal, TEXT_REVEAL_STAGGER } from "./prepare";
+import {
+  prepareTextReveal,
+  TEXT_REVEAL_STAGGER,
+  type TextRevealPiece,
+} from "./prepare";
 
 type TextModifiers = NonNullable<ComponentProps<typeof Text>["modifiers"]>;
 
@@ -29,15 +32,20 @@ export type TextRevealProps = {
   /** Any string — including markdown. Prepared before the first animated frame. */
   text: string;
   /**
-   * When true, uses the shared Markdown renderer. Default false so plain copy
-   * is never reinterpreted.
+   * When true, uses the shared Markdown renderer with per-block chrome.
+   * Default false: plain copy is revealed word by word and never parsed.
    */
   markdown?: boolean;
   /** Plays after layout is committed. Default true. */
   playing?: boolean;
   /** Rattle as soon as playback is requested. Default true. */
   haptics?: boolean;
-  /** Applied to every plain-text line, after the built-in type style. */
+  /** Seconds after layout before the first word / block plays. Default 0. */
+  delay?: number;
+  /**
+   * Type style for plain copy (font, color). Wrapping is applied by the
+   * reveal — do not pass layout modifiers here.
+   */
   modifiers?: TextModifiers;
 };
 
@@ -47,6 +55,8 @@ const REVEAL_MOTION = {
   bounce: 0,
   initialVelocity: 2.2,
 } as const;
+
+const defaultCopyStyle = [fontStyle("body"), fg.primary] as const;
 
 function revealAnimation(delay = 0) {
   const motion = Animation.interpolatingSpring(REVEAL_MOTION);
@@ -79,11 +89,98 @@ function revealChrome(active: boolean, delay: number) {
   ] as const;
 }
 
+function visiblePrefix(
+  pieces: readonly TextRevealPiece[],
+  visibleCount: number,
+): string {
+  let seen = 0;
+  let output = "";
+
+  for (const piece of pieces) {
+    if (piece.kind === "break") {
+      if (seen >= visibleCount) break;
+      output += "\n";
+      continue;
+    }
+    if (seen >= visibleCount) break;
+    output += piece.text;
+    seen += 1;
+  }
+
+  return output;
+}
+
+function WordReveal({
+  text,
+  pieces,
+  wordCount,
+  active,
+  delay,
+  style,
+  label,
+}: {
+  text: string;
+  pieces: readonly TextRevealPiece[];
+  wordCount: number;
+  active: boolean;
+  delay: number;
+  style: TextModifiers;
+  label: string;
+}) {
+  const [visibleCount, setVisibleCount] = useState(0);
+  const copyModifiers = [
+    ...(style ?? []),
+    multilineTextAlignment("leading"),
+    ...wrapText,
+  ] as const;
+
+  useEffect(() => {
+    if (!active || wordCount === 0) {
+      setVisibleCount(0);
+      return;
+    }
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const startMs = delay * 1000;
+
+    for (let index = 0; index < wordCount; index += 1) {
+      timers.push(
+        setTimeout(() => {
+          setVisibleCount(index + 1);
+        }, startMs + index * TEXT_REVEAL_STAGGER * 1000),
+      );
+    }
+
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, [active, delay, wordCount]);
+
+  return (
+    <Group
+      modifiers={[
+        flexLeading,
+        accessibilityLabel(label),
+        animation(revealAnimation(), visibleCount),
+        geometryGroup(),
+      ]}
+    >
+      <ZStack alignment="topLeading" modifiers={[flexLeading]}>
+        <Text modifiers={[...copyModifiers, opacity(0)]}>{text}</Text>
+        <Text modifiers={[...copyModifiers]}>
+          {visiblePrefix(pieces, visibleCount)}
+        </Text>
+      </ZStack>
+    </Group>
+  );
+}
+
 export function TextReveal({
   text,
   markdown = false,
   playing = true,
   haptics = true,
+  delay = 0,
   modifiers,
 }: TextRevealProps) {
   const document = useMemo(
@@ -96,10 +193,11 @@ export function TextReveal({
   );
   const itemCount = document
     ? document.tree.children.length
-    : (prepared?.lineCount ?? 0);
-  const playKey = `${markdown ? "md" : "t"}:${text}`;
+    : (prepared?.wordCount ?? 0);
+  const playKey = `${markdown ? "md" : "w"}:${delay}:${text}`;
   const [armedKey, setArmedKey] = useState<string | null>(null);
   const active = playing && armedKey === playKey;
+  const copyStyle = modifiers ?? [...defaultCopyStyle];
 
   useEffect(() => {
     setArmedKey(null);
@@ -122,60 +220,25 @@ export function TextReveal({
         modifiers={[
           accessibilityLabel(text),
           blur(active ? 0 : space.sm),
-          animation(revealAnimation(), active),
+          animation(revealAnimation(delay), active),
           geometryGroup(),
         ]}
         blockChrome={(index) =>
-          revealChrome(active, index * TEXT_REVEAL_STAGGER)
+          revealChrome(active, delay + index * TEXT_REVEAL_STAGGER)
         }
       />
     );
   }
 
   return (
-    <VStack
-      alignment="leading"
-      spacing={space.sm}
-      modifiers={[
-        flexLeading,
-        accessibilityLabel(text),
-        blur(active ? 0 : space.sm),
-        animation(revealAnimation(), active),
-        geometryGroup(),
-      ]}
-    >
-      {prepared?.lines.map((line, lineIndex) => {
-        if (line.kind === "break") {
-          return (
-            <Rectangle
-              key={`break-${lineIndex}`}
-              modifiers={[
-                frame({ height: space.md, maxWidth: Infinity }),
-                opacity(0),
-              ]}
-            />
-          );
-        }
-
-        return (
-          <Group
-            key={`line-${lineIndex}`}
-            modifiers={revealChrome(active, line.delay)}
-          >
-            <Text
-              modifiers={[
-                ...wrapText,
-                multilineTextAlignment("leading"),
-                fontStyle("body"),
-                fg.primary,
-                ...(modifiers ?? []),
-              ]}
-            >
-              {line.text}
-            </Text>
-          </Group>
-        );
-      })}
-    </VStack>
+    <WordReveal
+      text={text}
+      pieces={prepared?.pieces ?? []}
+      wordCount={prepared?.wordCount ?? 0}
+      active={active}
+      delay={delay}
+      style={copyStyle}
+      label={text}
+    />
   );
 }
