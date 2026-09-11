@@ -49,6 +49,7 @@ type NotesListProps = {
   items: readonly NoteListItem[];
   empty: NotesListEmpty;
   trashed?: boolean;
+  showDescription?: boolean;
   onAppear?: () => void;
 };
 
@@ -103,6 +104,7 @@ export function NotesListView({
   items,
   empty,
   trashed = false,
+  showDescription = true,
   onAppear: onListAppear,
 }: NotesListProps) {
   const { t, i18n } = useTranslation();
@@ -253,6 +255,7 @@ export function NotesListView({
                 id={item.id}
                 title={item.title}
                 description={item.description}
+                showDescription={showDescription}
                 date={
                   item.date instanceof Date
                     ? item.date

@@ -33,6 +33,7 @@ type NoteItemProps = {
   date: Date;
   pinned?: boolean;
   trashed?: boolean;
+  showDescription?: boolean;
   onPress?: () => void;
   onPin?: () => void;
   onRecover?: () => void;
@@ -46,6 +47,7 @@ export function NoteItem({
   date,
   pinned = false,
   trashed = false,
+  showDescription = true,
   onPress,
   onPin,
   onRecover,
@@ -67,9 +69,11 @@ export function NoteItem({
         <Text modifiers={[fontStyle("headline"), fg.primary, ...ellipsis]}>
           {title}
         </Text>
-        <Text modifiers={[fontStyle("subheadline"), fg.secondary, ...ellipsis]}>
-          {preview}
-        </Text>
+        {showDescription ? (
+          <Text modifiers={[fontStyle("subheadline"), fg.secondary, ...ellipsis]}>
+            {preview}
+          </Text>
+        ) : null}
         <HStack spacing={space.xs} alignment="center" modifiers={[flexLeading]}>
           <Image
             systemName="clock"

@@ -11,6 +11,7 @@ export function DraftsPage() {
       <Toolbar />
       <NotesList
         items={drafts}
+        showDescription={false}
         empty={{
           title: t("drafts.empty.title"),
           description: t("drafts.empty.description"),

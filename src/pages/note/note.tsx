@@ -169,7 +169,7 @@ export function NotePage({ id }: NotePageProps) {
                     <Button
                       onPress={() => {}}
                       modifiers={[
-                        buttonStyle("glassProminent"),
+                        buttonStyle("borderedProminent"),
                         controlSize("large"),
                         brandTint,
                         buttonBorder.automatic,
