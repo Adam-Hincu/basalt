@@ -35,7 +35,6 @@ import {
   controlSize,
   disabled,
   frame,
-  geometryGroup,
   multilineTextAlignment,
   opacity,
   padding,
@@ -47,14 +46,10 @@ const noteContentSeparator = space.xxxl;
 /** largeTitle first lines carry extra top leading — trim from the spacer below the divider. */
 const noteHeadingTopInset = space.md;
 
-function generateLayoutAnimation(delay = 0) {
-  const motion = Animation.interpolatingSpring({
-    duration: 0.58,
-    bounce: 0,
-    initialVelocity: 3,
-  });
-  return delay > 0 ? motion.delay(delay) : motion;
-}
+const generateChromeMotion = Animation.interpolatingSpring({
+  duration: 0.32,
+  bounce: 0,
+});
 
 const noteAudio = require("@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/audio.wav");
 const draftAudio = require("@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/audio.wav");
@@ -187,7 +182,6 @@ export function NotePage({ id }: NotePageProps) {
                 modifiers={[
                   flexLeading,
                   frame({ minWidth: 0, maxWidth: Infinity }),
-                  animation(generateLayoutAnimation(), showGeneratedNotes),
                 ]}
               >
                 {note ? (
@@ -202,8 +196,7 @@ export function NotePage({ id }: NotePageProps) {
                   modifiers={[
                     flexLeading,
                     frame({ minWidth: 0, maxWidth: Infinity }),
-                    animation(generateLayoutAnimation(), showGeneratedNotes),
-                    geometryGroup(),
+                    animation(generateChromeMotion, showGeneratedNotes),
                   ]}
                 >
                   <Group
@@ -211,7 +204,6 @@ export function NotePage({ id }: NotePageProps) {
                       flexLeading,
                       opacity(showGeneratedNotes ? 0 : 1),
                       disabled(showGeneratedNotes),
-                      animation(generateLayoutAnimation(), showGeneratedNotes),
                     ]}
                   >
                     <Button
@@ -242,42 +234,22 @@ export function NotePage({ id }: NotePageProps) {
                     spacing={0}
                     modifiers={[flexLeading]}
                   >
-                    <Rectangle
-                      modifiers={[
-                        frame({
-                          height: showGeneratedNotes
-                            ? noteContentSeparator - space.lg
-                            : 0,
-                          maxWidth: Infinity,
-                        }),
-                        opacity(0),
-                        animation(generateLayoutAnimation(), showGeneratedNotes),
-                      ]}
-                    />
-                    <Group
+                    {noteSeparatorSpacer(
+                      showGeneratedNotes
+                        ? noteContentSeparator - space.lg
+                        : 0,
+                    )}
+                    <Divider
                       modifiers={[
                         flexLeading,
                         opacity(showGeneratedNotes ? 1 : 0),
-                        animation(
-                          generateLayoutAnimation(0.04),
-                          showGeneratedNotes,
-                        ),
-                      ]}
-                    >
-                      <Divider modifiers={[flexLeading]} />
-                    </Group>
-                    <Rectangle
-                      modifiers={[
-                        frame({
-                          height: showGeneratedNotes
-                            ? noteContentSeparator - noteHeadingTopInset
-                            : 0,
-                          maxWidth: Infinity,
-                        }),
-                        opacity(0),
-                        animation(generateLayoutAnimation(), showGeneratedNotes),
                       ]}
                     />
+                    {noteSeparatorSpacer(
+                      showGeneratedNotes
+                        ? noteContentSeparator - noteHeadingTopInset
+                        : 0,
+                    )}
                     {generatedSource ? (
                       <TextReveal text={generatedSource} markdown />
                     ) : null}
