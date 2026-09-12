@@ -20,7 +20,14 @@
           "en",
           "en"
         ],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "fetch",
+          "processing"
+        ],
+        "BGTaskSchedulerPermittedIdentifiers": [
+          "com.expo.modules.backgroundtask.processing"
+        ]
       }
     },
     "locales": {
@@ -62,6 +69,8 @@
         }
       ],
       "expo-image",
+      "expo-task-manager",
+      "expo-background-fetch",
       "expo-background-task"
     ],
     "experiments": {

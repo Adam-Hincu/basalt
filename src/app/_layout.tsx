@@ -1,11 +1,13 @@
+import { bootstrap } from "@/api/jobs";
 import "@/appearance";
-import "@/i18n";
 import { color, navigationTheme } from "@/constants/tokens";
+import "@/i18n";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "react-native";
 
+bootstrap();
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true });
 
