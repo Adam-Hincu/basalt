@@ -4,50 +4,6 @@
     "drafts": "Drafts",
     "settings": "Settings"
   },
-  "devTools": {
-    "title": "Development Tools",
-    "job": {
-      "file": "File",
-      "chooseFile": "Choose File",
-      "noFile": "No file selected",
-      "send": "Send",
-      "status": "Status",
-      "idle": "Idle",
-      "response": "Response",
-      "noResponse": "No response yet",
-      "model": "Model",
-      "activity": "Activity",
-      "noActivity": "No activity yet",
-      "logPicked": "Picked {{name}}",
-      "logStarted": "Started job",
-      "logFailed": "{{message}}",
-      "logJobCreated": "Server job {{jobId}}",
-      "logFileReady": "Gemini file {{fileId}}",
-      "logUploadProgress": "Upload {{percent}}% ({{sent}} / {{total}})",
-      "logLine": "{{time}} · {{message}}",
-      "elapsed": "Elapsed {{duration}}",
-      "lastUpdated": "Last updated {{time}}",
-      "jobId": "Job ID",
-      "uploadProgress": "{{percent}}% uploaded ({{sent}} / {{total}})",
-      "phase": {
-        "creating": "Creating job on server…",
-        "waitingCapacity": "Waiting for a server slot…",
-        "readyUpload": "Upload URL ready — starting upload…",
-        "uploading": "Uploading {{percent}}% ({{sent}} / {{total}})",
-        "reporting": "Notifying server that upload finished…",
-        "processing": "Analyzing with Gemini…",
-        "completed": "Done",
-        "failed": "Failed"
-      },
-      "statuses": {
-        "queued": "Queued",
-        "awaiting_upload": "Awaiting upload",
-        "processing": "Processing",
-        "completed": "Completed",
-        "failed": "Failed"
-      }
-    }
-  },
   "actions": {
     "back": "Back",
     "close": "Close",
