@@ -1,5 +1,4 @@
 import { Avatar } from "@/components/ui/avatar";
-import { DEV_MODE } from "@/constants/dev";
 import { avatar, color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { AccountSheet } from "@/pages/settings/pages/account";
@@ -9,12 +8,11 @@ import {
     accessibilityLabel,
     buttonStyle,
 } from "@expo/ui/swift-ui/modifiers";
-import { Stack, useRouter, type Href } from "expo-router";
+import { Stack } from "expo-router";
 import { useState } from "react";
 
 export function Toolbar() {
   const { t } = useTranslation();
-  const router = useRouter();
   const [accountOpen, setAccountOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
 
@@ -51,20 +49,7 @@ export function Toolbar() {
         </Stack.Toolbar.View>
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
-        {DEV_MODE ? (
-          <Stack.Toolbar.Button
-            icon="hammer"
-            separateBackground
-            onPress={() => router.push("/developer" as Href)}
-          >
-            {t("developer.title")}
-          </Stack.Toolbar.Button>
-        ) : null}
-        <Stack.Toolbar.Button
-          icon="trash"
-          separateBackground
-          onPress={() => setTrashOpen(true)}
-        >
+        <Stack.Toolbar.Button icon="trash" onPress={() => setTrashOpen(true)}>
           {t("actions.delete")}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
