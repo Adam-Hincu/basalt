@@ -5,7 +5,30 @@
     "settings": "Settings"
   },
   "devTools": {
-    "title": "Development Tools"
+    "title": "Development Tools",
+    "job": {
+      "file": "File",
+      "chooseFile": "Choose File",
+      "noFile": "No file selected",
+      "send": "Send",
+      "status": "Status",
+      "idle": "Idle",
+      "response": "Response",
+      "noResponse": "No response yet",
+      "model": "Model",
+      "activity": "Activity",
+      "noActivity": "No activity yet",
+      "logPicked": "Picked {{name}}",
+      "logStarted": "Started job",
+      "logFailed": "{{message}}",
+      "statuses": {
+        "queued": "Queued",
+        "awaiting_upload": "Awaiting upload",
+        "processing": "Processing",
+        "completed": "Completed",
+        "failed": "Failed"
+      }
+    }
   },
   "actions": {
     "back": "Back",
