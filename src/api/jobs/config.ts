@@ -2,7 +2,7 @@ const DEFAULT_URL = "https://basalt-server.vercel.app";
 
 export const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 export const UPLOAD_WINDOW_MS = 3 * 60 * 60 * 1000;
-export const PROCESS_WINDOW_MS = 12 * 60 * 60 * 1000;
+export const PROCESS_WINDOW_MS = 36 * 60 * 60 * 1000;
 export const HTTP_TIMEOUT_MS = 30_000;
 export const QUERY_STALL_MS = 8_000;
 export const QUERY_WAIT_CAP_MS = 60_000;

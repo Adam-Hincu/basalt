@@ -9,10 +9,11 @@ import {
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, Form, Host, Section, Text } from "@expo/ui/swift-ui";
+import { Button, Form, Host, ProgressView, Section, Text } from "@expo/ui/swift-ui";
+import { progressViewStyle } from "@expo/ui/swift-ui/modifiers";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type PickedFile = {
   uri: string;
@@ -21,15 +22,37 @@ type PickedFile = {
   size?: number;
 };
 
-const LOG_LIMIT = 12;
+type ActivityEntry = {
+  id: string;
+  at: number;
+  message: string;
+};
+
+const LOG_LIMIT = 24;
+const TERMINAL = new Set<Job["status"]>(["completed", "failed"]);
 
 export function DevToolsPage() {
   const { t } = useTranslation();
   const [file, setFile] = useState<PickedFile | null>(null);
   const [job, setJob] = useState<Job | null>(null);
-  const [logs, setLogs] = useState<string[]>([]);
+  const [logs, setLogs] = useState<ActivityEntry[]>([]);
   const [busy, setBusy] = useState(false);
-  const lastStamp = useRef("");
+  const [now, setNow] = useState(Date.now());
+  const lastStatus = useRef("");
+  const lastJobId = useRef<string | null>(null);
+  const lastFileId = useRef<string | null>(null);
+  const lastProgress = useRef(-1);
+  const logSeq = useRef(0);
+
+  const pushLog = useCallback((message: string) => {
+    logSeq.current += 1;
+    setLogs((current) =>
+      [{ id: `${Date.now()}-${logSeq.current}`, at: Date.now(), message }, ...current].slice(
+        0,
+        LOG_LIMIT,
+      ),
+    );
+  }, []);
 
   useEffect(() => {
     void listJobs().then((jobs) => {
@@ -52,20 +75,57 @@ export function DevToolsPage() {
   }, [job?.clientRequestId]);
 
   useEffect(() => {
+    if (!job || TERMINAL.has(job.status)) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [job]);
+
+  useEffect(() => {
     if (!job) {
       return;
     }
-    const stamp = `${job.updatedAt}:${job.status}:${job.error?.message ?? ""}:${job.result?.text ?? ""}`;
-    if (stamp === lastStamp.current) {
-      return;
+
+    const statusStamp = `${job.status}:${job.error?.message ?? ""}:${job.result?.text ?? ""}`;
+    if (statusStamp !== lastStatus.current) {
+      lastStatus.current = statusStamp;
+      const line =
+        job.status === "failed" && job.error
+          ? t("devTools.job.logFailed", { message: job.error.message })
+          : t(`devTools.job.statuses.${job.status}`);
+      pushLog(line);
     }
-    lastStamp.current = stamp;
-    const line =
-      job.status === "failed" && job.error
-        ? t("devTools.job.logFailed", { message: job.error.message })
-        : t(`devTools.job.statuses.${job.status}`);
-    setLogs((current) => [line, ...current].slice(0, LOG_LIMIT));
-  }, [job, t]);
+
+    if (job.jobId && job.jobId !== lastJobId.current) {
+      lastJobId.current = job.jobId;
+      pushLog(t("devTools.job.logJobCreated", { jobId: shortId(job.jobId) }));
+    }
+
+    if (job.fileId && job.fileId !== lastFileId.current) {
+      lastFileId.current = job.fileId;
+      pushLog(t("devTools.job.logFileReady", { fileId: shortId(job.fileId) }));
+    }
+
+    if (job.progress && job.progress.totalBytes > 0) {
+      const percent = Math.floor((job.progress.bytesSent / job.progress.totalBytes) * 100);
+      const bucket = Math.floor(percent / 10) * 10;
+      if (bucket > lastProgress.current) {
+        lastProgress.current = bucket;
+        pushLog(
+          t("devTools.job.logUploadProgress", {
+            percent: `${bucket}`,
+            sent: formatBytes(job.progress.bytesSent),
+            total: formatBytes(job.progress.totalBytes),
+          }),
+        );
+      }
+    }
+  }, [job, pushLog, t]);
 
   async function chooseFile() {
     const picked = await DocumentPicker.getDocumentAsync({
@@ -84,12 +144,7 @@ export function DevToolsPage() {
       size: asset.size ?? undefined,
     };
     setFile(next);
-    setLogs((current) =>
-      [t("devTools.job.logPicked", { name: next.name }), ...current].slice(
-        0,
-        LOG_LIMIT,
-      ),
-    );
+    pushLog(t("devTools.job.logPicked", { name: next.name }));
   }
 
   async function send() {
@@ -97,6 +152,10 @@ export function DevToolsPage() {
       return;
     }
     setBusy(true);
+    lastStatus.current = "";
+    lastJobId.current = null;
+    lastFileId.current = null;
+    lastProgress.current = -1;
     const started = await startJob({
       uri: file.uri,
       mimeType: file.mimeType,
@@ -105,24 +164,47 @@ export function DevToolsPage() {
     });
     setBusy(false);
     if (!started.ok) {
-      setLogs((current) =>
-        [t("devTools.job.logFailed", { message: started.error.message }), ...current].slice(
-          0,
-          LOG_LIMIT,
-        ),
-      );
+      pushLog(t("devTools.job.logFailed", { message: started.error.message }));
       return;
     }
-    lastStamp.current = "";
     setJob(started.data);
-    setLogs((current) =>
-      [t("devTools.job.logStarted"), ...current].slice(0, LOG_LIMIT),
-    );
+    pushLog(t("devTools.job.logStarted"));
   }
 
   const statusLabel = job
     ? t(`devTools.job.statuses.${job.status}`)
     : t("devTools.job.idle");
+  const phaseLabel = job ? (() => {
+    switch (job.status) {
+      case "queued":
+        return job.jobId
+          ? t("devTools.job.phase.waitingCapacity")
+          : t("devTools.job.phase.creating");
+      case "awaiting_upload":
+        if (job.progress && job.progress.totalBytes > 0 && job.progress.bytesSent > 0) {
+          const percent = Math.min(
+            100,
+            Math.round((job.progress.bytesSent / job.progress.totalBytes) * 100),
+          );
+          return t("devTools.job.phase.uploading", {
+            percent: `${percent}`,
+            sent: formatBytes(job.progress.bytesSent),
+            total: formatBytes(job.progress.totalBytes),
+          });
+        }
+        return t("devTools.job.phase.readyUpload");
+      case "processing":
+        return job.fileId
+          ? t("devTools.job.phase.processing")
+          : t("devTools.job.phase.reporting");
+      case "completed":
+        return t("devTools.job.phase.completed");
+      case "failed":
+        return t("devTools.job.phase.failed");
+      default:
+        return t("devTools.job.phase.creating");
+    }
+  })() : null;
   const statusStyle =
     job?.status === "completed"
       ? fg.success
@@ -130,7 +212,23 @@ export function DevToolsPage() {
         ? fg.destructive
         : fg.secondary;
   const response = job?.result?.text;
-  const latest = logs[0];
+  const active = job != null && !TERMINAL.has(job.status);
+  const elapsed = job ? formatDuration(now - job.createdAt) : null;
+  const uploadPercent =
+    job?.progress && job.progress.totalBytes > 0
+      ? Math.min(100, Math.round((job.progress.bytesSent / job.progress.totalBytes) * 100))
+      : null;
+  const activityText =
+    logs.length === 0
+      ? t("devTools.job.noActivity")
+      : logs
+          .map((entry) =>
+            t("devTools.job.logLine", {
+              time: formatClock(entry.at),
+              message: entry.message,
+            }),
+          )
+          .join("\n");
 
   return (
     <>
@@ -146,6 +244,11 @@ export function DevToolsPage() {
                 {file?.name ?? t("devTools.job.noFile")}
               </Text>
             </FormRow>
+            {file?.size ? (
+              <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
+                {formatBytes(file.size)}
+              </Text>
+            ) : null}
             <Button
               label={t("devTools.job.chooseFile")}
               systemImage="folder"
@@ -164,24 +267,49 @@ export function DevToolsPage() {
 
           <Section title={t("devTools.job.status")}>
             <FormRow>
+              {active ? (
+                <ProgressView modifiers={[progressViewStyle("circular")]} />
+              ) : null}
               <Text modifiers={[flexLeading, fontStyle("headline"), statusStyle]}>
                 {statusLabel}
               </Text>
             </FormRow>
+            {phaseLabel ? (
+              <Text modifiers={[...wrapText, fontStyle("subheadline"), fg.secondary]}>
+                {phaseLabel}
+              </Text>
+            ) : null}
+            {elapsed && active ? (
+              <Text modifiers={[fontStyle("footnote"), fg.tertiary]}>
+                {t("devTools.job.elapsed", { duration: elapsed })}
+              </Text>
+            ) : null}
+            {uploadPercent != null && job?.status === "awaiting_upload" ? (
+              <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
+                {t("devTools.job.uploadProgress", {
+                  percent: `${uploadPercent}`,
+                  sent: formatBytes(job.progress?.bytesSent ?? 0),
+                  total: formatBytes(job.progress?.totalBytes ?? 0),
+                })}
+              </Text>
+            ) : null}
+            {job?.jobId ? (
+              <Text modifiers={[...wrapText, fontStyle("caption2", { design: "monospaced" }), fg.tertiary]}>
+                {t("devTools.job.jobId")}: {job.jobId}
+              </Text>
+            ) : null}
             {job?.error ? (
               <Text modifiers={[...wrapText, fontStyle("footnote"), fg.destructive]}>
                 {job.error.message}
               </Text>
             ) : null}
-            {latest ? (
-              <Text modifiers={[...wrapText, fontStyle("footnote"), fg.secondary]}>
-                {latest}
-              </Text>
-            ) : (
+            {job ? (
               <Text modifiers={[fontStyle("footnote"), fg.tertiary]}>
-                {t("devTools.job.noActivity")}
+                {t("devTools.job.lastUpdated", {
+                  time: formatClock(job.updatedAt),
+                })}
               </Text>
-            )}
+            ) : null}
           </Section>
 
           <Section
@@ -200,20 +328,15 @@ export function DevToolsPage() {
           </Section>
 
           <Section title={t("devTools.job.activity")}>
-            {logs.length === 0 ? (
-              <Text modifiers={[fontStyle("footnote"), fg.tertiary]}>
-                {t("devTools.job.noActivity")}
-              </Text>
-            ) : (
-              logs.map((line, index) => (
-                <Text
-                  key={`${index}-${line}`}
-                  modifiers={[...wrapText, fontStyle("footnote"), fg.secondary]}
-                >
-                  {line}
-                </Text>
-              ))
-            )}
+            <Text
+              modifiers={[
+                ...wrapText,
+                fontStyle("footnote"),
+                logs.length === 0 ? fg.tertiary : fg.secondary,
+              ]}
+            >
+              {activityText}
+            </Text>
           </Section>
         </Form>
       </Host>
@@ -246,4 +369,42 @@ function guessMime(name: string, mimeType?: string | null): string {
     default:
       return mimeType ?? "audio/mp4";
   }
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  if (bytes < 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) {
+    return `${seconds}s`;
+  }
+  return `${minutes}m ${seconds}s`;
+}
+
+function formatClock(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function shortId(value: string): string {
+  if (value.length <= 16) {
+    return value;
+  }
+  return `${value.slice(0, 8)}…${value.slice(-6)}`;
 }
