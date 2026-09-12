@@ -14,7 +14,8 @@ export const unstable_settings = {
 };
 
 /**
- * Settings details live at `app/settings/` and note details at `app/note/`
+ * Settings details live at `app/settings/`, note details at `app/note/`, and
+ * dev tools at `app/dev-tools/`
  * so a root push slides the tab dock away — NativeTabs `hidden` uses
  * `setTabBarHidden:animated:NO`.
  *
@@ -42,6 +43,10 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="note"
+          options={{ animation: "ios_from_right" }}
+        />
+        <Stack.Screen
+          name="dev-tools"
           options={{ animation: "ios_from_right" }}
         />
       </Stack>

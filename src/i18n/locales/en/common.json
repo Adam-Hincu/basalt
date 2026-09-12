@@ -4,6 +4,9 @@
     "drafts": "Drafts",
     "settings": "Settings"
   },
+  "devTools": {
+    "title": "Development Tools"
+  },
   "actions": {
     "back": "Back",
     "close": "Close",
