@@ -62,7 +62,7 @@
       ],
       "expo-image",
       "expo-background-task",
-      "./modules/background-work"
+      "./modules/background-work/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": true,
