@@ -47,10 +47,6 @@ export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
   if (!checked.ok) {
     return Promise.resolve(checked);
   }
-  if (!active) {
-    startBackgroundWork("user");
-  }
-
   const stored = loadPersisted();
   const resumeId =
     stored.ok && stored.data && !isPendingJob(stored.data) && !isTerminalStatus(stored.data.status)
@@ -67,11 +63,6 @@ export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
 
 /** Resume a stored in-flight job after launch, foreground, or a background tick. */
 export function resumePersisted(): Promise<BasaltResult<Job> | null> {
-  const stored = loadPersisted();
-  const inflight = stored.ok && stored.data != null && !isTerminalStatus(stored.data.status);
-  if (!active && inflight) {
-    startBackgroundWork("resume");
-  }
   return enqueue(runResume).then(
     (result) => {
       if (result == null) {
@@ -135,7 +126,7 @@ async function runProcess(input: ProcessInput, resumeId: string | null): Promise
       if (!pending.ok) {
         return pending;
       }
-      return track(input, () => createAndAdvance(input));
+      return track("user", input, () => createAndAdvance(input));
     }
     if (sameSource(current.data, input)) {
       const resumed = persist({
@@ -148,7 +139,7 @@ async function runProcess(input: ProcessInput, resumeId: string | null): Promise
       if (!resumed.ok) {
         return resumed;
       }
-      return track(resumed.data, () => advance(resumed.data));
+      return track("user", resumed.data, () => advance(resumed.data));
     }
     const abandoned = await abandon(current.data, "replaced-by-new-file");
     if (!abandoned.ok) {
@@ -161,7 +152,7 @@ async function runProcess(input: ProcessInput, resumeId: string | null): Promise
     return pending;
   }
 
-  return track(input, () => createAndAdvance(input));
+  return track("user", input, () => createAndAdvance(input));
 }
 
 async function runResume(): Promise<BasaltResult<Job> | null> {
@@ -179,7 +170,7 @@ async function runResume(): Promise<BasaltResult<Job> | null> {
 
   if (isPendingJob(stored.data)) {
     const pending = stored.data;
-    return track(pending, () =>
+    return track("resume", pending, () =>
       createAndAdvance({
         fileUri: pending.fileUri,
         mimeType: pending.mimeType,
@@ -201,13 +192,15 @@ async function runResume(): Promise<BasaltResult<Job> | null> {
   }
 
   const snapshot = current.data;
-  return track(snapshot, () => advance(snapshot));
+  return track("resume", snapshot, () => advance(snapshot));
 }
 
 function track(
+  origin: "user" | "resume",
   source: { jobId?: string; fileUri: string; fileName?: string; byteSize: number },
   work: () => Promise<BasaltResult<Job>>,
 ): Promise<BasaltResult<Job>> {
+  startBackgroundWork(origin);
   const promise = work().finally(() => {
     if (active?.promise === promise) {
       active = null;

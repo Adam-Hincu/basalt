@@ -63,16 +63,21 @@ function onAppState(next: AppStateStatus) {
 }
 
 async function syncBackgroundTask() {
-  const config = readConfig();
-  if (!config.ok) {
-    return;
-  }
-
-  const stored = loadPersisted();
-  const active = stored.ok && stored.data != null && !isTerminalStatus(stored.data.status);
-  const registered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
-
   try {
+    const config = readConfig();
+    if (!config.ok) {
+      return;
+    }
+
+    const status = await BackgroundTask.getStatusAsync();
+    if (status !== BackgroundTask.BackgroundTaskStatus.Available) {
+      return;
+    }
+
+    const stored = loadPersisted();
+    const active = stored.ok && stored.data != null && !isTerminalStatus(stored.data.status);
+    const registered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
+
     if (active && !registered) {
       await BackgroundTask.registerTaskAsync(BACKGROUND_TASK_NAME, {
         minimumInterval: 15,
@@ -83,6 +88,6 @@ async function syncBackgroundTask() {
       await BackgroundTask.unregisterTaskAsync(BACKGROUND_TASK_NAME);
     }
   } catch {
-    // Background execution is best-effort; foreground resume still recovers.
+    // Deferred wake is best-effort; foreground resume still recovers.
   }
 }

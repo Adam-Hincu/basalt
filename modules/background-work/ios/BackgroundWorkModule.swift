@@ -2,6 +2,7 @@ import BackgroundTasks
 import ExpoModulesCore
 import UIKit
 
+/// iOS 26 continued-processing identifier. Must match `BGTaskSchedulerPermittedIdentifiers` in app.json.
 private let continuedTaskId = "com.adamhincu.basalt.generate"
 
 public class BackgroundWorkModule: Module {
@@ -10,25 +11,21 @@ public class BackgroundWorkModule: Module {
   private var registered = false
   private var title = ""
   private var subtitle = ""
-  private var completed: Int64 = 1
+  private var completed: Int64 = 0
   private var total: Int64 = 100
 
   public func definition() -> ModuleDefinition {
     Name("BackgroundWork")
 
-    OnCreate {
-      self.registerContinued()
-    }
-
     Function("start") { (title: String, subtitle: String, userInitiated: Bool) in
       self.onMain {
         self.title = title
         self.subtitle = subtitle
-        self.completed = 1
+        self.completed = 0
         self.total = 100
         self.beginUIBackgroundTask()
         if userInitiated {
-          self.beginContinued(title: title, subtitle: subtitle)
+          self.beginContinued()
         }
       }
     }
@@ -53,9 +50,9 @@ public class BackgroundWorkModule: Module {
   private func onMain(_ work: @escaping () -> Void) {
     if Thread.isMainThread {
       work()
-      return
+    } else {
+      DispatchQueue.main.async(execute: work)
     }
-    DispatchQueue.main.sync(execute: work)
   }
 
   private func beginUIBackgroundTask() {
@@ -75,7 +72,7 @@ public class BackgroundWorkModule: Module {
     uiTask = .invalid
   }
 
-  private func beginContinued(title: String, subtitle: String) {
+  private func beginContinued() {
     guard #available(iOS 26.0, *) else {
       return
     }
@@ -84,7 +81,11 @@ public class BackgroundWorkModule: Module {
       return
     }
     registerContinued()
-    let request = BGContinuedProcessingTaskRequest(identifier: continuedTaskId, title: title, subtitle: subtitle)
+    let request = BGContinuedProcessingTaskRequest(
+      identifier: continuedTaskId,
+      title: title,
+      subtitle: subtitle
+    )
     request.strategy = .queue
     try? BGTaskScheduler.shared.submit(request)
   }
@@ -130,6 +131,8 @@ public class BackgroundWorkModule: Module {
     if #available(iOS 26.0, *) {
       if let task = continued as? BGContinuedProcessingTask {
         task.setTaskCompleted(success: success)
+      } else {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: continuedTaskId)
       }
       continued = nil
     }

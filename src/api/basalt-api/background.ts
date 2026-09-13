@@ -1,4 +1,4 @@
-import { requireNativeModule } from "expo";
+import { requireOptionalNativeModule } from "expo";
 
 import i18n from "@/i18n";
 import type { JobStatus } from "./types";
@@ -16,14 +16,18 @@ type Native = {
   end(success: boolean): void;
 };
 
+const native = requireOptionalNativeModule<Native>("BackgroundWork");
+
 let running = false;
+let completed = 0;
 
 export function startBackgroundWork(origin: "user" | "resume") {
   if (running) {
     return;
   }
   running = true;
-  native()?.start(
+  completed = 0;
+  native?.start(
     i18n.t("basaltApi.background.title"),
     i18n.t("basaltApi.background.starting"),
     origin === "user",
@@ -34,12 +38,8 @@ export function updateBackgroundWork(status: JobStatus, uploadPercent?: number) 
   if (!running) {
     return;
   }
-  native()?.update(
-    i18n.t("basaltApi.background.title"),
-    subtitleFor(status),
-    completedFor(status, uploadPercent),
-    100,
-  );
+  completed = nextCompleted(status, uploadPercent);
+  native?.update(i18n.t("basaltApi.background.title"), subtitleFor(status), completed, 100);
 }
 
 export function endBackgroundWork(success: boolean) {
@@ -47,15 +47,8 @@ export function endBackgroundWork(success: boolean) {
     return;
   }
   running = false;
-  native()?.end(success);
-}
-
-function native(): Native | null {
-  try {
-    return requireNativeModule<Native>("BackgroundWork");
-  } catch {
-    return null;
-  }
+  completed = 0;
+  native?.end(success);
 }
 
 function subtitleFor(status: JobStatus): string {
@@ -74,7 +67,7 @@ function subtitleFor(status: JobStatus): string {
   return i18n.t("basaltApi.background.finishing");
 }
 
-function completedFor(status: JobStatus, uploadPercent?: number): number {
+function nextCompleted(status: JobStatus, uploadPercent?: number): number {
   if (isTerminalStatus(status)) {
     return 100;
   }
@@ -83,7 +76,13 @@ function completedFor(status: JobStatus, uploadPercent?: number): number {
       typeof uploadPercent === "number" && Number.isFinite(uploadPercent)
         ? Math.min(100, Math.max(0, uploadPercent))
         : 0;
-    return 30 + Math.round((percent / 100) * 30);
+    return Math.max(completed, 20 + Math.round((percent / 100) * 50));
   }
-  return Math.min(95, jobStatusRank(status) * 8 + (Math.floor(Date.now() / 4_000) % 5));
+
+  const base = Math.min(94, jobStatusRank(status) * 8);
+  const cap = Math.min(94, base + 7);
+  if (completed < base) {
+    return base;
+  }
+  return Math.min(cap, completed + 1);
 }

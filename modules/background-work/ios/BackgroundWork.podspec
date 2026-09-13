@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name           = 'BackgroundWork'
   s.version        = '1.0.0'
-  s.summary        = 'Keeps Basalt job processing running after leaving the app'
-  s.description    = 'Starts a user-initiated continued processing task and a UIKit background task so generate can finish in the background.'
+  s.summary        = 'Continues a user-started generate job after leaving the app'
+  s.description    = 'Thin Expo module for UIBackgroundTask and iOS 26 BGContinuedProcessingTask. There is no first-party Expo API for continued processing.'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = {
