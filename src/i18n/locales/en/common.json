@@ -52,6 +52,13 @@
     },
     "generateNotes": "Generate Notes"
   },
+  "liveActivity": {
+    "title": "Basalt",
+    "queue": "Waiting in queue",
+    "uploading": "Uploading {{percent}}%",
+    "generating": "Generating Notes",
+    "stop": "Stop"
+  },
   "markdown": {
     "loading": "Loading content",
     "imageUnsupported": "Images are not supported",

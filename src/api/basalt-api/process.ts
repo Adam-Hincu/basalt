@@ -1,5 +1,6 @@
 import { File } from "expo-file-system";
 
+import { isCancelled, setCancelled } from "./cancel-state";
 import { MAX_BYTES, preferredMimeType, readConfig } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
 import {
@@ -11,7 +12,7 @@ import {
   submitFile,
 } from "./jobs";
 import { jobChanged } from "./notify";
-import { loadPersisted, mergeJob, savePersisted, sameSource, snapshotFromInput } from "./persist";
+import { clearPersisted, loadPersisted, mergeJob, savePersisted, sameSource, snapshotFromInput } from "./persist";
 import type { BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
 import { isServerOwnedStatus, isTerminalStatus } from "./types";
 import { uploadGeminiFile } from "./upload";
@@ -37,7 +38,14 @@ export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
   );
 }
 
-/** Resume a stored in-flight job after launch, foreground, or a background tick. */
+export function cancel(reason = "user-stop"): Promise<BasaltResult<null>> {
+  setCancelled(true);
+  return runCancel(reason);
+}
+
+export { isCancelled };
+
+/** Resume a stored in-flight job after launch or foreground. */
 export function resumePersisted(): Promise<BasaltResult<Job> | null> {
   const next = queue.then(() => runResume(), () => runResume());
   queue = next.then(
@@ -50,7 +58,27 @@ export function resumePersisted(): Promise<BasaltResult<Job> | null> {
   );
 }
 
+async function runCancel(reason: string): Promise<BasaltResult<null>> {
+  const jobId = active?.jobId;
+  const stored = loadPersisted();
+  const id =
+    jobId && jobId !== "pending"
+      ? jobId
+      : stored.ok && stored.data
+        ? stored.data.jobId
+        : undefined;
+
+  if (id) {
+    await cancelJob(id, reason);
+  }
+
+  const cleared = clearPersisted();
+  jobChanged();
+  return cleared.ok ? ok(null) : cleared;
+}
+
 async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
+  setCancelled(false);
   const checked = validateInput(input);
   if (!checked.ok) {
     return checked;
@@ -88,6 +116,9 @@ async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
 }
 
 async function runResume(): Promise<BasaltResult<Job> | null> {
+  if (isCancelled()) {
+    return null;
+  }
   if (active) {
     return active.promise;
   }
@@ -147,6 +178,11 @@ async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>>
 
 async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
   for (let step = 0; step < 8; step += 1) {
+    const stopped = stoppedResult();
+    if (stopped) {
+      return stopped;
+    }
+
     const latest = await refresh(snapshot);
     if (!latest.ok) {
       return latest;
@@ -166,6 +202,10 @@ async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
       if (!ready.ok) {
         return ready;
       }
+      const readyStopped = stoppedResult();
+      if (readyStopped) {
+        return readyStopped;
+      }
       snapshot = ready.data.snapshot;
       continue;
     }
@@ -175,6 +215,10 @@ async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
       if (!session.ok) {
         return session;
       }
+      const sessionStopped = stoppedResult();
+      if (sessionStopped) {
+        return sessionStopped;
+      }
       snapshot = session.data;
       continue;
     }
@@ -183,6 +227,10 @@ async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
       const uploaded = await ensureUploaded(snapshot);
       if (!uploaded.ok) {
         return uploaded;
+      }
+      const uploadStopped = stoppedResult();
+      if (uploadStopped) {
+        return uploadStopped;
       }
       snapshot = uploaded.data;
       continue;
@@ -224,9 +272,13 @@ async function waitFor(
 ): Promise<BasaltResult<{ snapshot: PersistedJob; job: Job }>> {
   const job = await pollJob(snapshot.jobId, done, {
     persist: (latest) => {
+      if (isCancelled()) {
+        return;
+      }
       snapshot = mergeJob(snapshot, latest);
       persist(snapshot);
     },
+    isCancelled,
   });
   if (!job.ok) {
     return job;
@@ -376,6 +428,9 @@ function finish(job: Job): BasaltResult<Job> {
 }
 
 function persist(snapshot: PersistedJob): BasaltResult<PersistedJob> {
+  if (isCancelled()) {
+    return ok(snapshot);
+  }
   const saved = savePersisted(snapshot);
   jobChanged();
   return saved;
@@ -431,6 +486,13 @@ function asName(value: unknown): string | undefined {
 
 function asUri(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function stoppedResult(): BasaltResult<never> | null {
+  if (!isCancelled()) {
+    return null;
+  }
+  return fail(error("CANCELLED", "Job was cancelled", false));
 }
 
 function debug(jobId: string, status: string) {

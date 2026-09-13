@@ -20,7 +20,9 @@
           "en",
           "en"
         ],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSupportsLiveActivities": true,
+        "NSSupportsLiveActivitiesFrequentUpdates": true
       }
     },
     "locales": {
@@ -62,7 +64,15 @@
         }
       ],
       "expo-image",
-      "expo-background-task"
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.adamhincu.basalt.widgets",
+          "groupIdentifier": "group.com.adamhincu.basalt",
+          "frequentUpdates": true
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

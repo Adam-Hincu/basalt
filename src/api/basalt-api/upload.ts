@@ -5,7 +5,9 @@ import {
   NATIVE_UPLOAD_WAIT_MS,
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
+import { isCancelled } from "./cancel-state";
 import { error, fail, ok } from "./error";
+import { jobChanged } from "./notify";
 import { savePersisted } from "./persist";
 import type { BasaltResult, PersistedJob } from "./types";
 
@@ -434,7 +436,7 @@ export function extractGeminiFile(body: string): GeminiFile | undefined {
 }
 
 function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean): PersistedJob {
-  if (!snapshot.upload) {
+  if (!snapshot.upload || isCancelled()) {
     return snapshot;
   }
   const next: PersistedJob = {
@@ -446,6 +448,7 @@ function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean
     },
   };
   savePersisted(next);
+  jobChanged();
   return next;
 }
 
@@ -455,6 +458,9 @@ function persistFile(
   offset: number,
   inFlight: boolean,
 ): PersistedJob {
+  if (isCancelled()) {
+    return snapshot;
+  }
   const next: PersistedJob = {
     ...persistOffset(snapshot, offset, inFlight),
     geminiFileName: file?.name ?? snapshot.geminiFileName,
