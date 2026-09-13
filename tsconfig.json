@@ -8,6 +8,9 @@
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "continued-processing": [
+        "./modules/continued-processing/index.ts"
       ]
     }
   },

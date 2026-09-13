@@ -1,11 +1,13 @@
 import { File, FileMode, Paths, UploadType } from "expo-file-system";
 
+import { isAborted } from "./abort";
 import {
   CHUNK_BYTES,
   NATIVE_UPLOAD_WAIT_MS,
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
 import { error, fail, ok } from "./error";
+import { jobChanged } from "./notify";
 import { savePersisted } from "./persist";
 import type { BasaltResult, PersistedJob } from "./types";
 
@@ -64,6 +66,9 @@ export async function uploadGeminiFile(
   snapshot = persistOffset(snapshot, offset, false);
 
   while (offset < snapshot.byteSize) {
+    if (isAborted()) {
+      return fail(error("CANCELLED", "Job was cancelled", false));
+    }
     const remaining = snapshot.byteSize - offset;
     const chunkSize = offset === 0 ? remaining : Math.min(CHUNK_BYTES, remaining);
     const finalize = offset + chunkSize >= snapshot.byteSize;
@@ -159,6 +164,9 @@ async function waitForNativeProgress(
 
   let last = session.offset;
   for (let i = 0; i < NATIVE_UPLOAD_WAIT_TRIES; i += 1) {
+    if (isAborted()) {
+      return fail(error("CANCELLED", "Job was cancelled", false));
+    }
     await sleep(NATIVE_UPLOAD_WAIT_MS);
     const queried = await queryUpload(session.url);
     if (!queried.ok) {
@@ -291,7 +299,7 @@ async function sendChunk(input: {
     const result = await input.file.upload(input.url, {
       httpMethod: "POST",
       uploadType: UploadType.BINARY_CONTENT,
-      sessionType: "background",
+      sessionType: "foreground",
       headers: {
         ...input.headers,
         "Content-Length": String(input.byteSize),
@@ -446,6 +454,7 @@ function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean
     },
   };
   savePersisted(next);
+  jobChanged();
   return next;
 }
 
@@ -461,6 +470,7 @@ function persistFile(
     geminiFileUri: file?.uri ?? snapshot.geminiFileUri,
   };
   savePersisted(next);
+  jobChanged();
   return next;
 }
 

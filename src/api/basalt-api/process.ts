@@ -1,5 +1,7 @@
 import { File } from "expo-file-system";
 
+import { abortJob, isAborted, resetAbort } from "./abort";
+import { beginActivity, endActivity } from "./activity";
 import { MAX_BYTES, preferredMimeType, readConfig } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
 import {
@@ -37,7 +39,21 @@ export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
   );
 }
 
-/** Resume a stored in-flight job after launch, foreground, or a background tick. */
+export async function cancel(reason = "user-cancelled"): Promise<BasaltResult<null>> {
+  abortJob();
+  const jobId = active?.jobId;
+  await endActivity(false);
+  if (!jobId || jobId === "pending") {
+    return ok(null);
+  }
+  const result = await cancelJob(jobId, reason);
+  if (!result.ok) {
+    return result;
+  }
+  return ok(null);
+}
+
+/** Resume a stored in-flight job after launch or returning to the foreground. */
 export function resumePersisted(): Promise<BasaltResult<Job> | null> {
   const next = queue.then(() => runResume(), () => runResume());
   queue = next.then(
@@ -51,8 +67,14 @@ export function resumePersisted(): Promise<BasaltResult<Job> | null> {
 }
 
 async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
+  resetAbort();
+  await beginActivity();
+
   const checked = validateInput(input);
   if (!checked.ok) {
+    if (!active) {
+      await endActivity(false);
+    }
     return checked;
   }
 
@@ -69,11 +91,13 @@ async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
 
   const stored = loadPersisted();
   if (!stored.ok) {
+    await endActivity(false);
     return stored;
   }
 
   if (stored.data && !isTerminalStatus(stored.data.status)) {
     if (!sameSource(stored.data, checked.data)) {
+      await endActivity(false);
       return fail(
         error("JOB_CONFLICT", "An active job already exists for a different file", false, {
           jobId: stored.data.jobId,
@@ -100,6 +124,8 @@ async function runResume(): Promise<BasaltResult<Job> | null> {
     return null;
   }
 
+  resetAbort();
+  await beginActivity();
   return track(stored.data, () => advance(stored.data as PersistedJob));
 }
 
@@ -107,12 +133,21 @@ function track(
   source: { jobId?: string; fileUri: string },
   work: () => Promise<BasaltResult<Job>>,
 ): Promise<BasaltResult<Job>> {
-  const promise = work().finally(() => {
-    if (active?.promise === promise) {
-      active = null;
-    }
-    jobChanged();
-  });
+  const promise = work()
+    .then(async (result) => {
+      await endActivity(result.ok && result.data.status === "SUCCEEDED");
+      return result;
+    })
+    .catch(async (cause) => {
+      await endActivity(false);
+      throw cause;
+    })
+    .finally(() => {
+      if (active?.promise === promise) {
+        active = null;
+      }
+      jobChanged();
+    });
   active = {
     jobId: source.jobId ?? "pending",
     fileUri: source.fileUri,
@@ -147,6 +182,9 @@ async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>>
 
 async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
   for (let step = 0; step < 8; step += 1) {
+    if (isAborted()) {
+      return cancelled();
+    }
     const latest = await refresh(snapshot);
     if (!latest.ok) {
       return latest;
@@ -227,9 +265,10 @@ async function waitFor(
       snapshot = mergeJob(snapshot, latest);
       persist(snapshot);
     },
+    shouldStop: isAborted,
   });
   if (!job.ok) {
-    return job;
+    return isAborted() ? cancelled() : job;
   }
   const next = persist(mergeJob(snapshot, job.data));
   if (!next.ok) {
@@ -431,6 +470,10 @@ function asName(value: unknown): string | undefined {
 
 function asUri(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function cancelled(): BasaltResult<never> {
+  return fail(error("CANCELLED", "Job was cancelled", false));
 }
 
 function debug(jobId: string, status: string) {

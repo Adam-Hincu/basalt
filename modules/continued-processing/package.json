@@ -1,0 +1,13 @@
+{
+  "name": "continued-processing",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "expo": {
+    "plugin": "./app.plugin.js"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*"
+  }
+}

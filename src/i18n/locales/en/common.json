@@ -38,6 +38,12 @@
       "description": "Deleted notes will appear here."
     }
   },
+  "job": {
+    "waitingInQueue": "Waiting in queue",
+    "uploading": "Uploading",
+    "uploadingPercent": "{{percent}}%",
+    "generatingNotes": "Generating Notes"
+  },
   "note": {
     "title": "Note",
     "placeholder": {
