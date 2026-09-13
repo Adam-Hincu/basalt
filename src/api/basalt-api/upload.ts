@@ -1,18 +1,11 @@
-import { File, FileMode, Paths } from "expo-file-system";
-import {
-  createUploadTask,
-  FileSystemSessionType,
-  FileSystemUploadType,
-} from "expo-file-system/legacy";
+import { File, FileMode, Paths, UploadType } from "expo-file-system";
 
-import { isAborted } from "./abort";
 import {
   CHUNK_BYTES,
   NATIVE_UPLOAD_WAIT_MS,
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
 import { error, fail, ok } from "./error";
-import { jobChanged } from "./notify";
 import { savePersisted } from "./persist";
 import type { BasaltResult, PersistedJob } from "./types";
 
@@ -71,11 +64,8 @@ export async function uploadGeminiFile(
   snapshot = persistOffset(snapshot, offset, false);
 
   while (offset < snapshot.byteSize) {
-    if (isAborted()) {
-      return fail(error("CANCELLED", "Job was cancelled", false));
-    }
     const remaining = snapshot.byteSize - offset;
-    const chunkSize = Math.min(CHUNK_BYTES, remaining);
+    const chunkSize = offset === 0 ? remaining : Math.min(CHUNK_BYTES, remaining);
     const finalize = offset + chunkSize >= snapshot.byteSize;
     const payload = payloadFile(source.data, snapshot, offset, chunkSize);
     if (!payload.ok) {
@@ -91,7 +81,7 @@ export async function uploadGeminiFile(
       byteSize: chunkSize,
       finalize,
       onOffset: (next) => {
-        snapshot = persistOffset(snapshot, next, true);
+        persistOffset(snapshot, next, true);
       },
     });
 
@@ -169,9 +159,6 @@ async function waitForNativeProgress(
 
   let last = session.offset;
   for (let i = 0; i < NATIVE_UPLOAD_WAIT_TRIES; i += 1) {
-    if (isAborted()) {
-      return fail(error("CANCELLED", "Job was cancelled", false));
-    }
     await sleep(NATIVE_UPLOAD_WAIT_MS);
     const queried = await queryUpload(session.url);
     if (!queried.ok) {
@@ -301,37 +288,20 @@ async function sendChunk(input: {
   onOffset: (offset: number) => void;
 }): Promise<BasaltResult<{ body: string }>> {
   try {
-    const task = createUploadTask(
-      input.url,
-      input.file.uri,
-      {
-        httpMethod: "POST",
-        uploadType: FileSystemUploadType.BINARY_CONTENT,
-        sessionType: FileSystemSessionType.FOREGROUND,
-        headers: {
-          ...input.headers,
-          "Content-Length": String(input.byteSize),
-          "X-Goog-Upload-Offset": String(input.offset),
-          "X-Goog-Upload-Command": input.finalize ? "upload, finalize" : "upload",
-        },
+    const result = await input.file.upload(input.url, {
+      httpMethod: "POST",
+      uploadType: UploadType.BINARY_CONTENT,
+      sessionType: "background",
+      headers: {
+        ...input.headers,
+        "Content-Length": String(input.byteSize),
+        "X-Goog-Upload-Offset": String(input.offset),
+        "X-Goog-Upload-Command": input.finalize ? "upload, finalize" : "upload",
       },
-      (progress) => {
-        if (isAborted()) {
-          void task.cancelAsync();
-          return;
-        }
-        const sent = Math.min(input.byteSize, Math.max(0, progress.totalBytesSent));
-        input.onOffset(input.offset + sent);
+      onProgress: ({ bytesSent }) => {
+        input.onOffset(input.offset + bytesSent);
       },
-    );
-
-    const result = await task.uploadAsync();
-    if (isAborted()) {
-      return fail(error("CANCELLED", "Job was cancelled", false));
-    }
-    if (!result) {
-      return fail(error("UPLOAD", "Gemini upload was interrupted", true));
-    }
+    });
 
     if (result.status >= 400) {
       return fail(
@@ -346,9 +316,6 @@ async function sendChunk(input: {
 
     return ok({ body: result.body });
   } catch (cause) {
-    if (isAborted()) {
-      return fail(error("CANCELLED", "Job was cancelled", false));
-    }
     return fail(
       error("UPLOAD", "Gemini upload was interrupted", true, { cause: String(cause) }),
     );
@@ -466,9 +433,6 @@ export function extractGeminiFile(body: string): GeminiFile | undefined {
   }
 }
 
-const UPLOAD_FLUSH_MS = 1_000;
-let lastUploadFlush = 0;
-
 function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean): PersistedJob {
   if (!snapshot.upload) {
     return snapshot;
@@ -481,13 +445,7 @@ function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean
       inFlight,
     },
   };
-  const now = Date.now();
-  const durable = !inFlight || now - lastUploadFlush >= UPLOAD_FLUSH_MS;
-  savePersisted(next, { durable });
-  if (durable) {
-    lastUploadFlush = now;
-  }
-  jobChanged();
+  savePersisted(next);
   return next;
 }
 
@@ -503,7 +461,6 @@ function persistFile(
     geminiFileUri: file?.uri ?? snapshot.geminiFileUri,
   };
   savePersisted(next);
-  jobChanged();
   return next;
 }
 

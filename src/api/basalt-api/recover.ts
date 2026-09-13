@@ -1,11 +1,30 @@
+import * as BackgroundTask from "expo-background-task";
+import * as TaskManager from "expo-task-manager";
 import { AppState, type AppStateStatus } from "react-native";
 
-import { beginActivityForResume } from "./activity";
+import { BACKGROUND_TASK_NAME, readConfig } from "./config";
+import { onJobChange } from "./notify";
+import { loadPersisted } from "./persist";
 import { resumePersisted } from "./process";
+import { isTerminalStatus } from "./types";
 
 let started = false;
 let appState: AppStateStatus = AppState.currentState;
 let syncing = false;
+
+if (!TaskManager.isTaskDefined(BACKGROUND_TASK_NAME)) {
+  TaskManager.defineTask(BACKGROUND_TASK_NAME, async () => {
+    try {
+      const result = await resumePersisted();
+      if (result && !result.ok && result.error.retryable) {
+        return BackgroundTask.BackgroundTaskResult.Failed;
+      }
+      return BackgroundTask.BackgroundTaskResult.Success;
+    } catch {
+      return BackgroundTask.BackgroundTaskResult.Failed;
+    }
+  });
+}
 
 export function startRecovery() {
   if (started) {
@@ -14,21 +33,24 @@ export function startRecovery() {
   started = true;
 
   AppState.addEventListener("change", onAppState);
-  void recover(false);
+  onJobChange(() => {
+    void syncBackgroundTask();
+  });
+
+  void recover();
+  void syncBackgroundTask();
 }
 
-async function recover(fromForeground: boolean) {
+async function recover() {
   if (syncing) {
     return;
   }
   syncing = true;
   try {
-    if (fromForeground && AppState.currentState === "active") {
-      await beginActivityForResume();
-    }
     await resumePersisted();
   } finally {
     syncing = false;
+    void syncBackgroundTask();
   }
 }
 
@@ -36,6 +58,31 @@ function onAppState(next: AppStateStatus) {
   const resumed = appState !== "active" && next === "active";
   appState = next;
   if (resumed) {
-    void recover(true);
+    void recover();
+  }
+}
+
+async function syncBackgroundTask() {
+  const config = readConfig();
+  if (!config.ok) {
+    return;
+  }
+
+  const stored = loadPersisted();
+  const active = stored.ok && stored.data != null && !isTerminalStatus(stored.data.status);
+  const registered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_TASK_NAME);
+
+  try {
+    if (active && !registered) {
+      await BackgroundTask.registerTaskAsync(BACKGROUND_TASK_NAME, {
+        minimumInterval: 15,
+      });
+      return;
+    }
+    if (!active && registered) {
+      await BackgroundTask.unregisterTaskAsync(BACKGROUND_TASK_NAME);
+    }
+  } catch {
+    // Background execution is best-effort; foreground resume still recovers.
   }
 }

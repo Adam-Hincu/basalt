@@ -2,7 +2,7 @@ import { startRecovery } from "./recover";
 
 startRecovery();
 
-export { cancel, process } from "./process";
+export { process } from "./process";
 export type {
   BasaltError,
   BasaltResult,

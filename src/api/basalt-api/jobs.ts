@@ -103,17 +103,13 @@ export function cancelJob(
 export async function pollJob(
   id: string,
   done: (status: JobStatus) => boolean,
-  options?: { persist?: (job: Job) => void; shouldStop?: () => boolean },
+  options?: { persist?: (job: Job) => void },
 ): Promise<BasaltResult<Job>> {
   let delay = POLL_MIN_MS;
   for (;;) {
-    if (options?.shouldStop?.()) {
-      return fail(error("CANCELLED", "Job was cancelled", false));
-    }
-
     const job = await getJob(id);
     if (!job.ok) {
-      if (job.error.retryable && !options?.shouldStop?.()) {
+      if (job.error.retryable) {
         await sleep(delay);
         delay = nextDelay(delay);
         continue;

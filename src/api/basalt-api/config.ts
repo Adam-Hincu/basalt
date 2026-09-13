@@ -9,6 +9,7 @@ export const POLL_MIN_MS = 700;
 export const POLL_MAX_MS = 8_000;
 export const NATIVE_UPLOAD_WAIT_MS = 2_000;
 export const NATIVE_UPLOAD_WAIT_TRIES = 6;
+export const BACKGROUND_TASK_NAME = "basalt-api.job";
 
 export type BasaltConfig = {
   baseUrl: string;

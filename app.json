@@ -62,7 +62,7 @@
         }
       ],
       "expo-image",
-      "continued-processing"
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,
