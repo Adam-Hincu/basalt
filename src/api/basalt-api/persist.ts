@@ -1,8 +1,8 @@
 import { Directory, File, Paths } from "expo-file-system";
 
 import { error, fail, ok } from "./error";
-import type { BasaltResult, Job, PersistedJob, ProcessInput } from "./types";
-import { isJobStatus, preferJobStatus } from "./types";
+import type { BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
+import { isJobStatus } from "./types";
 
 const STORE_NAME = "job.json";
 
@@ -73,7 +73,7 @@ export function mergeJob(snapshot: PersistedJob, job: Job): PersistedJob {
   return {
     ...snapshot,
     jobId: job.id,
-    status: preferJobStatus(snapshot.status, job.status),
+    status: job.status,
     createdAt: job.createdAt || snapshot.createdAt,
     updatedAt: job.updatedAt,
     geminiFileName: asFileName(gemini?.name) ?? snapshot.geminiFileName,
@@ -83,7 +83,11 @@ export function mergeJob(snapshot: PersistedJob, job: Job): PersistedJob {
   };
 }
 
-export function snapshotFromInput(input: ProcessInput, job: Job): PersistedJob {
+export function snapshotFromInput(
+  input: ProcessInput,
+  job: Job,
+  extras: Partial<PersistedJob> = {},
+): PersistedJob {
   return mergeJob(
     {
       jobId: job.id,
@@ -93,22 +97,18 @@ export function snapshotFromInput(input: ProcessInput, job: Job): PersistedJob {
       mimeType: input.mimeType,
       fileName: input.fileName,
       byteSize: input.byteSize,
+      ...extras,
     },
     job,
   );
 }
 
-export function sameSource(
-  snapshot: { fileUri: string; fileName?: string; byteSize: number },
-  input: { fileUri: string; fileName?: string; byteSize: number },
-): boolean {
-  if (snapshot.byteSize !== input.byteSize) {
-    return false;
-  }
-  if (snapshot.fileUri === input.fileUri) {
-    return true;
-  }
-  return Boolean(snapshot.fileName && input.fileName && snapshot.fileName === input.fileName);
+export function sameSource(snapshot: PersistedJob, input: ProcessInput): boolean {
+  return snapshot.fileUri === input.fileUri && snapshot.byteSize === input.byteSize;
+}
+
+export function touchStatus(snapshot: PersistedJob, status: JobStatus): PersistedJob {
+  return { ...snapshot, status };
 }
 
 function storeFile(): File {

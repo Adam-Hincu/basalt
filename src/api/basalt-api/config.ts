@@ -3,6 +3,7 @@ import type { BasaltResult } from "./types";
 
 export const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 export const CHUNK_BYTES = 8 * 1024 * 1024;
+export const API_TIMEOUT_MS = 30_000;
 export const RETRY_LIMIT = 5;
 export const POLL_MIN_MS = 700;
 export const POLL_MAX_MS = 8_000;

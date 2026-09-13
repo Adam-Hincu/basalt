@@ -6,10 +6,7 @@ import {
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
 import { error, fail, ok } from "./error";
-import { backgroundPost } from "./http";
-import { emitUploadProgress } from "./notify";
 import { savePersisted } from "./persist";
-import { delay } from "./runtime";
 import type { BasaltResult, PersistedJob } from "./types";
 
 type GeminiFile = {
@@ -117,42 +114,39 @@ export async function uploadGeminiFile(
   return fail(error("UPLOAD", "Gemini finalize did not return a file name"));
 }
 
-async function queryUpload(uploadUrl: string): Promise<BasaltResult<UploadQuery>> {
-  const response = await backgroundPost({
-    url: uploadUrl,
-    headers: {
-      "Content-Length": "0",
-      "X-Goog-Upload-Command": "query",
-    },
-    body: "",
-  });
-  if (!response.ok) {
+export async function queryUpload(uploadUrl: string): Promise<BasaltResult<UploadQuery>> {
+  try {
+    const response = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        "Content-Length": "0",
+        "X-Goog-Upload-Command": "query",
+      },
+    });
+    const body = await response.text();
+    const status = header(response.headers, "x-goog-upload-status") ?? "";
+    const received = Number(header(response.headers, "x-goog-upload-size-received") ?? "0");
+
+    if (!response.ok) {
+      return fail(
+        error("UPLOAD", `Gemini upload query failed (${response.status})`, response.status >= 500, {
+          status: response.status,
+        }),
+      );
+    }
+
+    return ok({
+      status: status.toLowerCase(),
+      sizeReceived: Number.isFinite(received) ? Math.max(0, received) : 0,
+      file: extractGeminiFile(body),
+    });
+  } catch (cause) {
     return fail(
       error("UPLOAD", "Could not query the Gemini upload session", true, {
-        cause: response.error.message,
+        cause: String(cause),
       }),
     );
   }
-
-  const status = header(response.data.headers, "x-goog-upload-status") ?? "";
-  const received = Number(header(response.data.headers, "x-goog-upload-size-received") ?? "0");
-
-  if (response.data.status < 200 || response.data.status >= 300) {
-    return fail(
-      error(
-        "UPLOAD",
-        `Gemini upload query failed (${response.data.status})`,
-        response.data.status >= 500,
-        { status: response.data.status },
-      ),
-    );
-  }
-
-  return ok({
-    status: status.toLowerCase(),
-    sizeReceived: Number.isFinite(received) ? Math.max(0, received) : 0,
-    file: extractGeminiFile(response.data.body),
-  });
 }
 
 async function waitForNativeProgress(
@@ -165,7 +159,7 @@ async function waitForNativeProgress(
 
   let last = session.offset;
   for (let i = 0; i < NATIVE_UPLOAD_WAIT_TRIES; i += 1) {
-    await delay(NATIVE_UPLOAD_WAIT_MS);
+    await sleep(NATIVE_UPLOAD_WAIT_MS);
     const queried = await queryUpload(session.url);
     if (!queried.ok) {
       if (queried.error.retryable) {
@@ -211,43 +205,37 @@ async function finalizeIfNeeded(
     return fail(error("UPLOAD", "Gemini upload session was cancelled"));
   }
 
-  const response = await backgroundPost({
-    url: snapshot.upload.url,
-    headers: {
-      "Content-Length": "0",
-      "X-Goog-Upload-Offset": String(queried.data.sizeReceived),
-      "X-Goog-Upload-Command": "upload, finalize",
-    },
-    body: "",
-  });
-  if (!response.ok) {
-    return fail(
-      error("UPLOAD", "Could not finalize the Gemini upload", true, {
-        cause: response.error.message,
-      }),
-    );
-  }
-
-  const file = extractGeminiFile(response.data.body) ?? queried.data.file;
-  if (file?.name || file?.uri) {
-    return ok({
-      snapshot: persistFile(snapshot, file, queried.data.sizeReceived, false),
-      file,
+  try {
+    const response = await fetch(snapshot.upload.url, {
+      method: "POST",
+      headers: {
+        "Content-Length": "0",
+        "X-Goog-Upload-Offset": String(queried.data.sizeReceived),
+        "X-Goog-Upload-Command": "upload, finalize",
+      },
     });
-  }
-  if (response.data.status < 200 || response.data.status >= 300) {
+    const body = await response.text();
+    const file = extractGeminiFile(body) ?? queried.data.file;
+    if (file?.name || file?.uri) {
+      return ok({
+        snapshot: persistFile(snapshot, file, queried.data.sizeReceived, false),
+        file,
+      });
+    }
+    if (!response.ok) {
+      return fail(
+        error("UPLOAD", `Gemini finalize failed (${response.status})`, response.status >= 500),
+      );
+    }
+    return ok({
+      snapshot: persistOffset(snapshot, queried.data.sizeReceived, false),
+      file: {},
+    });
+  } catch (cause) {
     return fail(
-      error(
-        "UPLOAD",
-        `Gemini finalize failed (${response.data.status})`,
-        response.data.status >= 500,
-      ),
+      error("UPLOAD", "Could not finalize the Gemini upload", true, { cause: String(cause) }),
     );
   }
-  return ok({
-    snapshot: persistOffset(snapshot, queried.data.sizeReceived, false),
-    file: {},
-  });
 }
 
 async function sendChunkWithRetry(input: {
@@ -285,7 +273,7 @@ async function sendChunkWithRetry(input: {
         return fail(error("UPLOAD", "Gemini upload offset changed; retry from query", true));
       }
     }
-    await delay(400 * 2 ** (attempt - 1));
+    await sleep(400 * 2 ** (attempt - 1));
   }
   return fail(last);
 }
@@ -422,7 +410,7 @@ function fileFromQuery(query: UploadQuery, snapshot: PersistedJob): GeminiFile |
   return undefined;
 }
 
-function extractGeminiFile(body: string): GeminiFile | undefined {
+export function extractGeminiFile(body: string): GeminiFile | undefined {
   if (!body.trim()) {
     return undefined;
   }
@@ -457,7 +445,6 @@ function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean
       inFlight,
     },
   };
-  emitUploadProgress(offset, snapshot.byteSize);
   savePersisted(next);
   return next;
 }
@@ -477,14 +464,8 @@ function persistFile(
   return next;
 }
 
-function header(headers: Record<string, string>, name: string): string | undefined {
-  const target = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === target) {
-      return value;
-    }
-  }
-  return undefined;
+function header(headers: Headers, name: string): string | undefined {
+  return headers.get(name) ?? undefined;
 }
 
 function removeQuietly(file: File) {
@@ -497,3 +478,8 @@ function removeQuietly(file: File) {
   }
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}

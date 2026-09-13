@@ -4,29 +4,8 @@
     "drafts": "Drafts",
     "settings": "Settings"
   },
-  "basaltApi": {
-    "background": {
-      "title": "Generating Notes",
-      "starting": "Starting…",
-      "queued": "Waiting in queue…",
-      "uploading": "Uploading audio…",
-      "processing": "Creating notes…",
-      "finishing": "Finishing…"
-    }
-  },
   "devTools": {
-    "title": "Development Tools",
-    "api": {
-      "title": "Basalt API",
-      "chooseAudio": "Choose Audio",
-      "noFile": "No file selected",
-      "send": "Send",
-      "status": "Status",
-      "idle": "Idle",
-      "upload": "Upload",
-      "percent": "{{percent}}%",
-      "response": "Response"
-    }
+    "title": "Development Tools"
   },
   "actions": {
     "back": "Back",

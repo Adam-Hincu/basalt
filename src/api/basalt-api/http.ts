@@ -1,9 +1,5 @@
-import { File, Paths, UploadType } from "expo-file-system";
-import { downloadAsync, FileSystemSessionType } from "expo-file-system/legacy";
-
-import { RETRY_LIMIT, authHeaders, readConfig } from "./config";
+import { API_TIMEOUT_MS, RETRY_LIMIT, authHeaders, readConfig } from "./config";
 import { error, fail, isBasaltError, ok } from "./error";
-import { delay } from "./runtime";
 import type { BasaltError, BasaltResult } from "./types";
 
 type Method = "GET" | "POST";
@@ -13,12 +9,6 @@ type RequestOptions = {
   method?: Method;
   body?: unknown;
   retry?: boolean;
-};
-
-type BackgroundResponse = {
-  status: number;
-  body: string;
-  headers: Record<string, string>;
 };
 
 const FORBIDDEN_BODY_KEYS = new Set([
@@ -52,39 +42,10 @@ export async function apiRequest<T>(options: RequestOptions): Promise<BasaltResu
     if (!last.retryable || attempt === attempts) {
       return result;
     }
-    await delay(backoff(attempt));
+    await sleep(backoff(attempt));
   }
 
   return fail(last);
-}
-
-export async function backgroundPost(input: {
-  url: string;
-  headers?: Record<string, string>;
-  body?: string;
-}): Promise<BasaltResult<BackgroundResponse>> {
-  const file = requestFile("post");
-  try {
-    if (!file.exists) {
-      file.create({ intermediates: true, overwrite: true });
-    }
-    file.write(input.body ?? "");
-    const result = await file.upload(input.url, {
-      httpMethod: "POST",
-      uploadType: UploadType.BINARY_CONTENT,
-      sessionType: "background",
-      headers: input.headers,
-    });
-    return ok({
-      status: result.status,
-      body: result.body,
-      headers: result.headers,
-    });
-  } catch (cause) {
-    return fail(fromNetwork(cause));
-  } finally {
-    removeQuietly(file);
-  }
 }
 
 async function send<T>(
@@ -94,72 +55,43 @@ async function send<T>(
   options: RequestOptions,
 ): Promise<BasaltResult<T>> {
   const url = `${baseUrl}${options.path}`;
-  const headers = {
-    ...authHeaders(apiKey),
-    ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
-  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
-  let transferred: BasaltResult<BackgroundResponse>;
-  if (method === "GET") {
-    transferred = await backgroundGet(url, headers);
-  } else {
-    const body = sanitizeBody(options.body ?? {});
-    if (!body.ok) {
-      return body;
-    }
-    transferred = await backgroundPost({
-      url,
-      headers,
-      body: JSON.stringify(body.data),
-    });
-  }
-
-  if (!transferred.ok) {
-    return transferred;
-  }
-
-  const parsed = readJson(transferred.data.body, transferred.data.status);
-  if (transferred.data.status >= 200 && transferred.data.status < 300) {
-    if (!parsed.ok) {
-      return parsed;
-    }
-    return ok(parsed.data as T);
-  }
-
-  return fail(fromHttp(transferred.data.status, parsed.ok ? parsed.data : undefined));
-}
-
-async function backgroundGet(
-  url: string,
-  headers: Record<string, string>,
-): Promise<BasaltResult<BackgroundResponse>> {
-  const file = requestFile("get");
   try {
-    const result = await downloadAsync(url, file.uri, {
-      headers,
-      sessionType: FileSystemSessionType.BACKGROUND,
-    });
-    const body = file.exists ? file.textSync() : "";
-    return ok({
-      status: result.status,
-      body,
-      headers: result.headers,
-    });
+    const init: RequestInit = {
+      method,
+      headers: {
+        ...authHeaders(apiKey),
+        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      signal: controller.signal,
+    };
+
+    if (options.body !== undefined) {
+      const body = sanitizeBody(options.body);
+      if (!body.ok) {
+        return body;
+      }
+      init.body = JSON.stringify(body.data);
+    }
+
+    const response = await fetch(url, init);
+    const parsed = await readJson(response);
+
+    if (response.ok) {
+      if (!parsed.ok) {
+        return parsed;
+      }
+      return ok(parsed.data as T);
+    }
+
+    return fail(fromHttp(response.status, parsed.ok ? parsed.data : undefined));
   } catch (cause) {
     return fail(fromNetwork(cause));
   } finally {
-    removeQuietly(file);
+    clearTimeout(timer);
   }
-}
-
-function requestFile(kind: "get" | "post"): File {
-  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
-  const file = new File(Paths.cache, "basalt-api", `${kind}-${stamp}.json`);
-  const directory = file.parentDirectory;
-  if (!directory.exists) {
-    directory.create({ intermediates: true, idempotent: true });
-  }
-  return file;
 }
 
 function sanitizeBody(body: unknown): BasaltResult<unknown> {
@@ -182,7 +114,8 @@ function sanitizeBody(body: unknown): BasaltResult<unknown> {
   return ok(next);
 }
 
-function readJson(text: string, status: number): BasaltResult<unknown> {
+async function readJson(response: Response): Promise<BasaltResult<unknown>> {
+  const text = await response.text();
   if (text.trim().length === 0) {
     return ok(undefined);
   }
@@ -190,8 +123,8 @@ function readJson(text: string, status: number): BasaltResult<unknown> {
     return ok(JSON.parse(text) as unknown);
   } catch {
     return fail(
-      error("PROTOCOL", "Response was not valid JSON", status >= 500, {
-        status,
+      error("PROTOCOL", "Response was not valid JSON", response.status >= 500, {
+        status: response.status,
       }),
     );
   }
@@ -250,12 +183,8 @@ function backoff(attempt: number): number {
   return Math.min(8_000, 400 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 200);
 }
 
-function removeQuietly(file: File) {
-  try {
-    if (file.exists) {
-      file.delete();
-    }
-  } catch {
-    // Temp request body is best-effort.
-  }
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }

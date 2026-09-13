@@ -2,9 +2,7 @@ import { startRecovery } from "./recover";
 
 startRecovery();
 
-export { onJobChange } from "./notify";
-export { loadPersisted } from "./persist";
-export { process, resumePersisted } from "./process";
+export { process } from "./process";
 export type {
   BasaltError,
   BasaltResult,
@@ -13,8 +11,5 @@ export type {
   JobResult,
   JobStatus,
   JobUsage,
-  PersistedJob,
   ProcessInput,
-  ProcessProgress,
 } from "./types";
-export { isTerminalStatus } from "./types";

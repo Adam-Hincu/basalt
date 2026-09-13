@@ -17,12 +17,10 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleLocalizations": [
+          "en",
           "en"
         ],
-        "ITSAppUsesNonExemptEncryption": false,
-        "BGTaskSchedulerPermittedIdentifiers": [
-          "com.adamhincu.basalt.generate"
-        ]
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "locales": {

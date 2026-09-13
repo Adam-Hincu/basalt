@@ -69,18 +69,11 @@ export type Job = {
   cleanupAttempts?: number;
 };
 
-export type ProcessProgress = {
-  bytesSent: number;
-  totalBytes: number;
-};
-
 export type ProcessInput = {
   fileUri: string;
   mimeType: string;
   fileName?: string;
   byteSize: number;
-  onStatus?: (status: JobStatus) => void;
-  onUploadProgress?: (progress: ProcessProgress) => void;
 };
 
 export type CreateJobResponse = {
@@ -134,12 +127,6 @@ export type PersistedJob = {
   job?: Job;
 };
 
-export const PENDING_JOB_ID = "pending";
-
-export function isPendingJob(snapshot: { jobId: string }): boolean {
-  return snapshot.jobId === PENDING_JOB_ID;
-}
-
 export function isJobStatus(value: unknown): value is JobStatus {
   return typeof value === "string" && (JOB_STATUSES as readonly string[]).includes(value);
 }
@@ -160,46 +147,4 @@ export function isServerOwnedStatus(status: JobStatus): boolean {
     status === "RUNNING_FALLBACK" ||
     isCleanupStatus(status)
   );
-}
-
-export function isQueuedStatus(status: JobStatus): boolean {
-  return status === "CREATED" || status === "QUEUED" || status === "ADMITTED";
-}
-
-export function jobStatusRank(status: JobStatus): number {
-  switch (status) {
-    case "CREATED":
-      return 1;
-    case "QUEUED":
-      return 2;
-    case "ADMITTED":
-      return 3;
-    case "UPLOAD_READY":
-      return 4;
-    case "UPLOADING":
-      return 5;
-    case "FILE_VERIFYING":
-      return 6;
-    case "FILE_PROCESSING":
-      return 7;
-    case "RUNNING_PRIMARY":
-      return 8;
-    case "RUNNING_FALLBACK":
-      return 9;
-    case "CLEANUP":
-    case "CLEANUP_RETRYING":
-      return 10;
-    case "SUCCEEDED":
-    case "FAILED":
-      return 11;
-    default:
-      return 0;
-  }
-}
-
-export function preferJobStatus(current: JobStatus, incoming: JobStatus): JobStatus {
-  if (isTerminalStatus(incoming)) {
-    return incoming;
-  }
-  return jobStatusRank(incoming) >= jobStatusRank(current) ? incoming : current;
 }
