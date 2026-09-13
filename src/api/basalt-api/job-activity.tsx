@@ -123,11 +123,11 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     </ZStack>
   );
 
-  const row = (banner) => (
+  const row = (inset) => (
     <HStack
       alignment="center"
       spacing={12}
-      modifiers={banner ? [padding({ horizontal: 16, vertical: 12 })] : []}
+      modifiers={inset ? [padding({ all: 16 })] : []}
     >
       <Image uiImage={iconUri} modifiers={expandedIconStyle} />
       <VStack
@@ -145,6 +145,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
 
   return {
     banner: row(true),
+    bannerSmall: row(true),
     expandedBottom: row(false),
     compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
     compactTrailing: spinning ? (
