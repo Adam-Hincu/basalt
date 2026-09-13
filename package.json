@@ -6,7 +6,6 @@
     "@expo/ui": "~57.0.18",
     "expo": "~57.0.22",
     "expo-audio": "~57.0.5",
-    "expo-background-fetch": "~57.0.17",
     "expo-background-task": "~57.0.17",
     "expo-blur": "~57.0.3",
     "expo-clipboard": "~57.0.2",

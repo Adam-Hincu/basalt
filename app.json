@@ -17,7 +17,6 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleLocalizations": [
-          "en",
           "en"
         ],
         "ITSAppUsesNonExemptEncryption": false
@@ -62,7 +61,8 @@
         }
       ],
       "expo-image",
-      "expo-background-task"
+      "expo-background-task",
+      "./modules/background-work"
     ],
     "experiments": {
       "typedRoutes": true,

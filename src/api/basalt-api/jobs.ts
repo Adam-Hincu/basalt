@@ -1,6 +1,7 @@
 import { POLL_MAX_MS, POLL_MIN_MS } from "./config";
 import { error, fail, ok } from "./error";
 import { apiRequest } from "./http";
+import { delay } from "./runtime";
 import type {
   BasaltResult,
   CancelJobResponse,
@@ -105,13 +106,13 @@ export async function pollJob(
   done: (status: JobStatus) => boolean,
   options?: { persist?: (job: Job) => void },
 ): Promise<BasaltResult<Job>> {
-  let delay = POLL_MIN_MS;
+  let wait = POLL_MIN_MS;
   for (;;) {
     const job = await getJob(id);
     if (!job.ok) {
       if (job.error.retryable) {
-        await sleep(delay);
-        delay = nextDelay(delay);
+        await delay(wait);
+        wait = nextDelay(wait);
         continue;
       }
       return job;
@@ -122,8 +123,8 @@ export async function pollJob(
       return job;
     }
 
-    await sleep(delay + Math.floor(Math.random() * 200));
-    delay = nextDelay(delay);
+    await delay(wait + Math.floor(Math.random() * 200));
+    wait = nextDelay(wait);
   }
 }
 
@@ -136,10 +137,4 @@ function readJob(value: Job): BasaltResult<Job> {
 
 function nextDelay(delay: number): number {
   return Math.min(POLL_MAX_MS, Math.round(delay * 1.6));
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 }
