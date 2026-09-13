@@ -57,8 +57,8 @@ export async function beginActivity(): Promise<void> {
   lastUploadSync = 0;
   try {
     const next = await ContinuedProcessing.start({
-      title: i18n.t("job.waitingInQueue"),
-      subtitle: "",
+      title: i18n.t("job.generatingNotes"),
+      subtitle: i18n.t("job.waitingInQueue"),
       total: TOTAL,
     });
     task = isAborted() ? null : next;
@@ -115,6 +115,8 @@ function presentation(snapshot: PersistedJob): {
   title: string;
   subtitle: string;
 } {
+  const title = i18n.t("job.generatingNotes");
+
   if (
     snapshot.status === "CREATED" ||
     snapshot.status === "QUEUED" ||
@@ -122,8 +124,8 @@ function presentation(snapshot: PersistedJob): {
   ) {
     return {
       completed: 0,
-      title: i18n.t("job.waitingInQueue"),
-      subtitle: "",
+      title,
+      subtitle: i18n.t("job.waitingInQueue"),
     };
   }
 
@@ -133,11 +135,10 @@ function presentation(snapshot: PersistedJob): {
       snapshot.byteSize > 0
         ? Math.min(100, Math.max(0, Math.round((received / snapshot.byteSize) * 100)))
         : 0;
-    const uploading = snapshot.status === "UPLOADING" && received > 0;
     return {
-      completed: uploading ? Math.min(89, Math.max(1, Math.round(percent * 0.89))) : 1,
-      title: i18n.t("job.uploading"),
-      subtitle: uploading ? i18n.t("job.uploadingPercent", { percent }) : "",
+      completed: Math.min(89, Math.max(0, Math.round(percent * 0.89))),
+      title,
+      subtitle: i18n.t("job.uploadingStatus", { percent }),
     };
   }
 
@@ -147,7 +148,7 @@ function presentation(snapshot: PersistedJob): {
 
   return {
     completed: Math.min(99, 90 + generateTicks),
-    title: i18n.t("job.generatingNotes"),
-    subtitle: "",
+    title,
+    subtitle: i18n.t("job.generatingNotes"),
   };
 }

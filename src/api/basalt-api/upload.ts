@@ -1,4 +1,9 @@
-import { File, FileMode, Paths, UploadType } from "expo-file-system";
+import { File, FileMode, Paths } from "expo-file-system";
+import {
+  createUploadTask,
+  FileSystemSessionType,
+  FileSystemUploadType,
+} from "expo-file-system/legacy";
 
 import { isAborted } from "./abort";
 import {
@@ -70,7 +75,7 @@ export async function uploadGeminiFile(
       return fail(error("CANCELLED", "Job was cancelled", false));
     }
     const remaining = snapshot.byteSize - offset;
-    const chunkSize = offset === 0 ? remaining : Math.min(CHUNK_BYTES, remaining);
+    const chunkSize = Math.min(CHUNK_BYTES, remaining);
     const finalize = offset + chunkSize >= snapshot.byteSize;
     const payload = payloadFile(source.data, snapshot, offset, chunkSize);
     if (!payload.ok) {
@@ -86,7 +91,7 @@ export async function uploadGeminiFile(
       byteSize: chunkSize,
       finalize,
       onOffset: (next) => {
-        persistOffset(snapshot, next, true);
+        snapshot = persistOffset(snapshot, next, true);
       },
     });
 
@@ -296,20 +301,37 @@ async function sendChunk(input: {
   onOffset: (offset: number) => void;
 }): Promise<BasaltResult<{ body: string }>> {
   try {
-    const result = await input.file.upload(input.url, {
-      httpMethod: "POST",
-      uploadType: UploadType.BINARY_CONTENT,
-      sessionType: "foreground",
-      headers: {
-        ...input.headers,
-        "Content-Length": String(input.byteSize),
-        "X-Goog-Upload-Offset": String(input.offset),
-        "X-Goog-Upload-Command": input.finalize ? "upload, finalize" : "upload",
+    const task = createUploadTask(
+      input.url,
+      input.file.uri,
+      {
+        httpMethod: "POST",
+        uploadType: FileSystemUploadType.BINARY_CONTENT,
+        sessionType: FileSystemSessionType.FOREGROUND,
+        headers: {
+          ...input.headers,
+          "Content-Length": String(input.byteSize),
+          "X-Goog-Upload-Offset": String(input.offset),
+          "X-Goog-Upload-Command": input.finalize ? "upload, finalize" : "upload",
+        },
       },
-      onProgress: ({ bytesSent }) => {
-        input.onOffset(input.offset + bytesSent);
+      (progress) => {
+        if (isAborted()) {
+          void task.cancelAsync();
+          return;
+        }
+        const sent = Math.min(input.byteSize, Math.max(0, progress.totalBytesSent));
+        input.onOffset(input.offset + sent);
       },
-    });
+    );
+
+    const result = await task.uploadAsync();
+    if (isAborted()) {
+      return fail(error("CANCELLED", "Job was cancelled", false));
+    }
+    if (!result) {
+      return fail(error("UPLOAD", "Gemini upload was interrupted", true));
+    }
 
     if (result.status >= 400) {
       return fail(
@@ -324,6 +346,9 @@ async function sendChunk(input: {
 
     return ok({ body: result.body });
   } catch (cause) {
+    if (isAborted()) {
+      return fail(error("CANCELLED", "Job was cancelled", false));
+    }
     return fail(
       error("UPLOAD", "Gemini upload was interrupted", true, { cause: String(cause) }),
     );
@@ -441,6 +466,9 @@ export function extractGeminiFile(body: string): GeminiFile | undefined {
   }
 }
 
+const UPLOAD_FLUSH_MS = 1_000;
+let lastUploadFlush = 0;
+
 function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean): PersistedJob {
   if (!snapshot.upload) {
     return snapshot;
@@ -453,7 +481,12 @@ function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean
       inFlight,
     },
   };
-  savePersisted(next);
+  const now = Date.now();
+  const durable = !inFlight || now - lastUploadFlush >= UPLOAD_FLUSH_MS;
+  savePersisted(next, { durable });
+  if (durable) {
+    lastUploadFlush = now;
+  }
   jobChanged();
   return next;
 }

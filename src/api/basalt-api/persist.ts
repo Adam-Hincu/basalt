@@ -6,10 +6,17 @@ import { isJobStatus } from "./types";
 
 const STORE_NAME = "job.json";
 
+let cached: PersistedJob | null | undefined;
+
 export function loadPersisted(): BasaltResult<PersistedJob | null> {
+  if (cached !== undefined) {
+    return ok(cached);
+  }
+
   try {
     const file = storeFile();
     if (!file.exists) {
+      cached = null;
       return ok(null);
     }
     const parsed: unknown = JSON.parse(file.textSync());
@@ -17,13 +24,22 @@ export function loadPersisted(): BasaltResult<PersistedJob | null> {
     if (!snapshot) {
       return fail(error("PERSIST", "Stored job snapshot is invalid"));
     }
+    cached = snapshot;
     return ok(snapshot);
   } catch (cause) {
     return fail(error("PERSIST", "Could not read the stored job", true, { cause: String(cause) }));
   }
 }
 
-export function savePersisted(snapshot: PersistedJob): BasaltResult<PersistedJob> {
+export function savePersisted(
+  snapshot: PersistedJob,
+  options?: { durable?: boolean },
+): BasaltResult<PersistedJob> {
+  cached = snapshot;
+  if (options?.durable === false) {
+    return ok(snapshot);
+  }
+
   try {
     const file = storeFile();
     const directory = file.parentDirectory;
@@ -41,6 +57,7 @@ export function savePersisted(snapshot: PersistedJob): BasaltResult<PersistedJob
 }
 
 export function clearPersisted(): BasaltResult<null> {
+  cached = null;
   try {
     const file = storeFile();
     if (file.exists) {

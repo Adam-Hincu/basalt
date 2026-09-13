@@ -5,7 +5,16 @@
     "settings": "Settings"
   },
   "devTools": {
-    "title": "Development Tools"
+    "title": "Development Tools",
+    "basaltApi": {
+      "selectFile": "Select File",
+      "noFile": "No file selected",
+      "send": "Send",
+      "status": "Status",
+      "idle": "Idle",
+      "progress": "Progress",
+      "response": "Response"
+    }
   },
   "actions": {
     "back": "Back",
@@ -42,6 +51,7 @@
     "waitingInQueue": "Waiting in queue",
     "uploading": "Uploading",
     "uploadingPercent": "{{percent}}%",
+    "uploadingStatus": "Uploading {{percent}}%",
     "generatingNotes": "Generating Notes"
   },
   "note": {
