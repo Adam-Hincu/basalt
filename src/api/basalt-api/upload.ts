@@ -5,7 +5,7 @@ import {
   NATIVE_UPLOAD_WAIT_MS,
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
-import { isCancelled } from "./cancel-state";
+import { isJobHalted } from "./cancel-state";
 import { error, fail, ok } from "./error";
 import { jobChanged } from "./notify";
 import { savePersisted } from "./persist";
@@ -25,6 +25,10 @@ type UploadQuery = {
 export async function uploadGeminiFile(
   snapshot: PersistedJob,
 ): Promise<BasaltResult<{ snapshot: PersistedJob; file: GeminiFile }>> {
+  if (isJobHalted(snapshot.jobId)) {
+    return fail(error("CANCELLED", "Job was cancelled", false, { jobId: snapshot.jobId }));
+  }
+
   const session = snapshot.upload;
   if (!session) {
     return fail(error("UPLOAD", "Missing Gemini upload session"));
@@ -66,6 +70,9 @@ export async function uploadGeminiFile(
   snapshot = persistOffset(snapshot, offset, false);
 
   while (offset < snapshot.byteSize) {
+    if (isJobHalted(snapshot.jobId)) {
+      return fail(error("CANCELLED", "Job was cancelled", false, { jobId: snapshot.jobId }));
+    }
     const remaining = snapshot.byteSize - offset;
     const chunkSize = offset === 0 ? remaining : Math.min(CHUNK_BYTES, remaining);
     const finalize = offset + chunkSize >= snapshot.byteSize;
@@ -161,6 +168,9 @@ async function waitForNativeProgress(
 
   let last = session.offset;
   for (let i = 0; i < NATIVE_UPLOAD_WAIT_TRIES; i += 1) {
+    if (isJobHalted(snapshot.jobId)) {
+      return fail(error("CANCELLED", "Job was cancelled", false, { jobId: snapshot.jobId }));
+    }
     await sleep(NATIVE_UPLOAD_WAIT_MS);
     const queried = await queryUpload(session.url);
     if (!queried.ok) {
@@ -436,7 +446,7 @@ export function extractGeminiFile(body: string): GeminiFile | undefined {
 }
 
 function persistOffset(snapshot: PersistedJob, offset: number, inFlight: boolean): PersistedJob {
-  if (!snapshot.upload || isCancelled()) {
+  if (!snapshot.upload || isJobHalted(snapshot.jobId)) {
     return snapshot;
   }
   const next: PersistedJob = {
@@ -458,7 +468,7 @@ function persistFile(
   offset: number,
   inFlight: boolean,
 ): PersistedJob {
-  if (isCancelled()) {
+  if (isJobHalted(snapshot.jobId)) {
     return snapshot;
   }
   const next: PersistedJob = {

@@ -1,6 +1,6 @@
 import { File } from "expo-file-system";
 
-import { isCancelled, setCancelled } from "./cancel-state";
+import { beginWork, bindJob, isCancelled, isHalted, isJobHalted } from "./cancel-state";
 import { MAX_BYTES, preferredMimeType, readConfig } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
 import {
@@ -12,7 +12,7 @@ import {
   submitFile,
 } from "./jobs";
 import { jobChanged } from "./notify";
-import { clearPersisted, loadPersisted, mergeJob, savePersisted, sameSource, snapshotFromInput } from "./persist";
+import { loadPersisted, mergeJob, savePersisted, sameSource, snapshotFromInput } from "./persist";
 import type { BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
 import { isServerOwnedStatus, isTerminalStatus } from "./types";
 import { uploadGeminiFile } from "./upload";
@@ -39,12 +39,21 @@ export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
   );
 }
 
-export function cancel(reason = "user-stop"): Promise<BasaltResult<null>> {
-  setCancelled(true);
-  return runCancel(reason);
+export { isCancelled };
+
+export function currentJobId(): string | undefined {
+  const jobId = active?.jobId;
+  if (jobId && jobId !== "pending") {
+    return jobId;
+  }
+  const stored = loadPersisted();
+  return stored.ok && stored.data ? stored.data.jobId : undefined;
 }
 
-export { isCancelled };
+export function dropActive(): void {
+  active = null;
+  queue = Promise.resolve();
+}
 
 /** Resume a stored in-flight job after launch or foreground. */
 export function resumePersisted(): Promise<BasaltResult<Job> | null> {
@@ -59,27 +68,7 @@ export function resumePersisted(): Promise<BasaltResult<Job> | null> {
   );
 }
 
-async function runCancel(reason: string): Promise<BasaltResult<null>> {
-  const jobId = active?.jobId;
-  const stored = loadPersisted();
-  const id =
-    jobId && jobId !== "pending"
-      ? jobId
-      : stored.ok && stored.data
-        ? stored.data.jobId
-        : undefined;
-
-  if (id) {
-    await cancelJob(id, reason);
-  }
-
-  const cleared = clearPersisted();
-  jobChanged();
-  return cleared.ok ? ok(null) : cleared;
-}
-
 async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
-  setCancelled(false);
   const checked = validateInput(input);
   if (!checked.ok) {
     return checked;
@@ -110,10 +99,11 @@ async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
         }),
       );
     }
+    bindJob(stored.data.jobId, beginWork());
     return track(stored.data, () => advance(stored.data as PersistedJob));
   }
 
-  return track(checked.data, () => createAndAdvance(checked.data));
+  return track(checked.data, () => createAndAdvance(checked.data, beginWork()));
 }
 
 async function runResume(): Promise<BasaltResult<Job> | null> {
@@ -132,6 +122,7 @@ async function runResume(): Promise<BasaltResult<Job> | null> {
     return null;
   }
 
+  bindJob(stored.data.jobId, beginWork());
   return track(stored.data, () => advance(stored.data as PersistedJob));
 }
 
@@ -153,7 +144,7 @@ function track(
   return promise;
 }
 
-async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>> {
+async function createAndAdvance(input: ProcessInput, token: number): Promise<BasaltResult<Job>> {
   const created = await createJob();
   if (!created.ok) {
     return created;
@@ -164,6 +155,11 @@ async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>>
     status: created.data.status,
     createdAt: created.data.createdAt,
   };
+  bindJob(job.id, token);
+  if (isHalted(token)) {
+    void cancelJob(job.id, "user-stop");
+    return fail(error("CANCELLED", "Job was cancelled", false, { jobId: job.id }));
+  }
   if (active) {
     active.jobId = job.id;
   }
@@ -177,13 +173,18 @@ async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>>
 }
 
 async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
+  const halted = stoppedResult(snapshot.jobId);
+  if (halted) {
+    return halted;
+  }
+
   const latest = await refresh(snapshot);
   if (!latest.ok) {
     return latest;
   }
   snapshot = latest.data.snapshot;
 
-  const stopped = stoppedResult();
+  const stopped = stoppedResult(snapshot.jobId);
   if (stopped) {
     return stopped;
   }
@@ -199,7 +200,7 @@ async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
     if (!ready.ok) {
       return ready;
     }
-    const readyStopped = stoppedResult();
+    const readyStopped = stoppedResult(snapshot.jobId);
     if (readyStopped) {
       return readyStopped;
     }
@@ -214,7 +215,7 @@ async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
     if (!uploaded.ok) {
       return uploaded;
     }
-    const uploadStopped = stoppedResult();
+    const uploadStopped = stoppedResult(snapshot.jobId);
     if (uploadStopped) {
       return uploadStopped;
     }
@@ -265,7 +266,7 @@ async function waitFor(
 ): Promise<BasaltResult<{ snapshot: PersistedJob; job: Job }>> {
   const job = await pollJob(snapshot.jobId, done, {
     persist: (latest) => {
-      if (isCancelled()) {
+      if (isJobHalted(snapshot.jobId)) {
         return;
       }
       if (latest.status === snapshot.status && latest.updatedAt === snapshot.updatedAt) {
@@ -275,7 +276,7 @@ async function waitFor(
       snapshot = mergeJob(snapshot, latest);
       persist(snapshot);
     },
-    isCancelled,
+    isCancelled: () => isJobHalted(snapshot.jobId),
   });
   if (!job.ok) {
     return job;
@@ -413,7 +414,7 @@ function finish(job: Job): BasaltResult<Job> {
 }
 
 function persist(snapshot: PersistedJob): BasaltResult<PersistedJob> {
-  if (isCancelled()) {
+  if (isJobHalted(snapshot.jobId)) {
     return ok(snapshot);
   }
   const saved = savePersisted(snapshot);
@@ -468,11 +469,11 @@ function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
   });
 }
 
-function stoppedResult(): BasaltResult<never> | null {
-  if (!isCancelled()) {
+function stoppedResult(jobId?: string): BasaltResult<never> | null {
+  if (!isJobHalted(jobId)) {
     return null;
   }
-  return fail(error("CANCELLED", "Job was cancelled", false));
+  return fail(error("CANCELLED", "Job was cancelled", false, jobId ? { jobId } : undefined));
 }
 
 function debug(jobId: string, status: string) {

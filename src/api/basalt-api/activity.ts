@@ -11,7 +11,8 @@ import { loadPersisted } from "./persist";
 import type { JobStatus, PersistedJob } from "./types";
 import { isTerminalStatus } from "./types";
 
-const ICON_NAME = "app-icon.png";
+const ICON_NAME = "app-icon-light.png";
+const COMPACT_ICON_NAME = "logo-light-activity.png";
 const DEEP_LINK = "basalt://";
 const STALE_MS = 15 * 60 * 1000;
 
@@ -33,9 +34,12 @@ const GENERATE_PROGRESS: Record<JobStatus, number> = {
 
 let started = false;
 let iconUri: string | null = null;
+let compactIconUri: string | null = null;
 let instance: LiveActivity<JobActivityProps> | null = null;
 let lastKey = "";
 let syncing = false;
+let queued = false;
+let publishEpoch = 0;
 
 export function startActivityRuntime() {
   if (started) {
@@ -51,43 +55,55 @@ export function startActivityRuntime() {
 }
 
 async function prepareAndSync() {
-  iconUri = await ensureIcon();
+  await ensureIcons();
   await syncActivity();
 }
 
 async function syncActivity() {
   if (syncing) {
+    queued = true;
     return;
   }
   syncing = true;
   try {
-    await publishActivity();
+    do {
+      queued = false;
+      await publishActivity();
+    } while (queued);
   } finally {
     syncing = false;
   }
 }
 
 async function publishActivity() {
-  if (!iconUri) {
-    iconUri = await ensureIcon();
+  const generation = publishEpoch;
+  if (!iconUri || !compactIconUri) {
+    await ensureIcons();
+  }
+  if (generation !== publishEpoch) {
+    return;
   }
 
   const stored = loadPersisted();
   const snapshot = stored.ok ? stored.data : null;
   const active = snapshot != null && !isTerminalStatus(snapshot.status);
 
-  if (!active || !iconUri) {
+  if (!active || !iconUri || !compactIconUri) {
     lastKey = "";
     await endActivity();
     return;
   }
 
-  const props = propsFrom(snapshot, iconUri);
+  const props = propsFrom(snapshot, iconUri, compactIconUri);
   const key = `${props.subtitle}:${Math.round(props.progress * 100)}:${props.spinning}`;
   const staleDate = new Date(Date.now() + STALE_MS);
 
   if (!instance) {
     instance = JobActivity.getInstances()[0] ?? null;
+  }
+
+  if (generation !== publishEpoch) {
+    return;
   }
 
   if (instance) {
@@ -102,20 +118,43 @@ async function publishActivity() {
   instance = JobActivity.start(props, DEEP_LINK, staleDate);
 }
 
-async function endActivity() {
-  const running = instance ?? JobActivity.getInstances()[0] ?? null;
-  instance = null;
-  if (!running) {
-    return;
-  }
-  try {
-    await running.end("immediate");
-  } catch {
-    // Activity may already have been dismissed by the system.
-  }
+export function dismissActivity(): Promise<void> {
+  publishEpoch += 1;
+  lastKey = "";
+  return endActivity();
 }
 
-function propsFrom(snapshot: PersistedJob, uri: string): JobActivityProps {
+async function endActivity() {
+  const seen = new Set<string>();
+  const running: LiveActivity<JobActivityProps>[] = [];
+  for (const activity of [instance, ...JobActivity.getInstances()]) {
+    if (!activity) {
+      continue;
+    }
+    const id = activity.getId();
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    running.push(activity);
+  }
+  instance = null;
+  await Promise.all(
+    running.map(async (activity) => {
+      try {
+        await activity.end("immediate");
+      } catch {
+        // Activity may already have been dismissed by the system.
+      }
+    }),
+  );
+}
+
+function propsFrom(
+  snapshot: PersistedJob,
+  uri: string,
+  compactUri: string,
+): JobActivityProps {
   const phase = phaseOf(snapshot.status);
   const uploadRatio = snapshot.byteSize > 0 ? snapshot.upload?.offset ?? 0 : 0;
   const uploadPercent = Math.min(100, Math.max(0, Math.round((uploadRatio / snapshot.byteSize) * 100)));
@@ -136,6 +175,7 @@ function propsFrom(snapshot: PersistedJob, uri: string): JobActivityProps {
 
   return {
     iconUri: uri,
+    compactIconUri: compactUri,
     title: i18n.t("liveActivity.title"),
     subtitle,
     progress,
@@ -159,17 +199,28 @@ function phaseOf(status: JobStatus): "queue" | "upload" | "generate" {
   return "generate";
 }
 
-async function ensureIcon(): Promise<string | null> {
+async function ensureIcons() {
+  iconUri = await copyIcon(
+    ICON_NAME,
+    require("@/assets/images/app-icon/app-icon-light-activity.png"),
+  );
+  compactIconUri = await copyIcon(
+    COMPACT_ICON_NAME,
+    require("@/assets/images/app-icon/logo-light-activity.png"),
+  );
+}
+
+async function copyIcon(name: string, moduleId: number): Promise<string | null> {
   if (!widgetsDirectory) {
     return null;
   }
 
   try {
-    const dest = new File(widgetsDirectory, ICON_NAME);
+    const dest = new File(widgetsDirectory, name);
     if (!dest.parentDirectory.exists) {
       dest.parentDirectory.create({ intermediates: true, idempotent: true });
     }
-    const asset = Asset.fromModule(require("@/assets/logo/app-icon.png"));
+    const asset = Asset.fromModule(moduleId);
     await asset.downloadAsync();
     if (!asset.localUri) {
       return dest.exists ? dest.uri : null;

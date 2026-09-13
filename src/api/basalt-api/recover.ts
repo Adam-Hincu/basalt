@@ -2,7 +2,9 @@ import { addUserInteractionListener } from "expo-widgets";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { startActivityRuntime } from "./activity";
-import { cancel, resumePersisted } from "./process";
+import { resumePersisted } from "./process";
+import { stop } from "./stop";
+import { STOP_TARGET } from "./targets";
 
 let started = false;
 let appState: AppStateStatus = AppState.currentState;
@@ -16,8 +18,8 @@ export function startRecovery() {
 
   startActivityRuntime();
   addUserInteractionListener((event) => {
-    if (event.target === "stop") {
-      void cancel("user-stop");
+    if (event.target === STOP_TARGET) {
+      void stop();
     }
   });
   AppState.addEventListener("change", onAppState);

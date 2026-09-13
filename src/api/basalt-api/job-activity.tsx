@@ -29,6 +29,7 @@ import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type JobActivityProps = {
   iconUri: string;
+  compactIconUri: string;
   title: string;
   subtitle: string;
   progress: number;
@@ -41,6 +42,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
 
   const progress = Math.min(1, Math.max(0, props.progress));
   const iconUri = props.iconUri;
+  const compactIconUri = props.compactIconUri;
   const title = props.title;
   const subtitle = props.subtitle;
   const spinning = props.spinning;
@@ -144,13 +146,13 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
   return {
     banner: row(true),
     expandedBottom: row(false),
-    compactLeading: <Image uiImage={iconUri} modifiers={compactIconStyle} />,
+    compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
     compactTrailing: spinning ? (
       <ProgressView modifiers={[progressViewStyle("circular")]} />
     ) : (
       <ProgressView value={progress} modifiers={[progressViewStyle("circular")]} />
     ),
-    minimal: <Image uiImage={iconUri} modifiers={compactIconStyle} />,
+    minimal: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
   };
 };
 
