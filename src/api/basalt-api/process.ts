@@ -25,6 +25,7 @@ type ActiveWork = {
 
 let active: ActiveWork | null = null;
 let queue: Promise<unknown> = Promise.resolve();
+let lastDebugKey = "";
 
 export function process(input: ProcessInput): Promise<BasaltResult<Job>> {
   const next = queue.then(() => runProcess(input), () => runProcess(input));
@@ -167,89 +168,81 @@ async function createAndAdvance(input: ProcessInput): Promise<BasaltResult<Job>>
     active.jobId = job.id;
   }
 
-  const stored = savePersisted(snapshotFromInput(input, job));
+  const stored = persist(snapshotFromInput(input, job));
   if (!stored.ok) {
     return stored;
   }
 
-  debug(job.id, job.status);
   return advance(stored.data);
 }
 
 async function advance(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
-  for (let step = 0; step < 8; step += 1) {
-    const stopped = stoppedResult();
-    if (stopped) {
-      return stopped;
-    }
+  const latest = await refresh(snapshot);
+  if (!latest.ok) {
+    return latest;
+  }
+  snapshot = latest.data.snapshot;
 
-    const latest = await refresh(snapshot);
-    if (!latest.ok) {
-      return latest;
-    }
-    snapshot = latest.data.snapshot;
-    const job = latest.data.job;
-    debug(job.id, job.status);
-
-    if (isTerminalStatus(job.status)) {
-      return finish(job);
-    }
-
-    if (job.status === "CREATED" || job.status === "QUEUED" || job.status === "ADMITTED") {
-      const ready = await waitFor(snapshot, (status) => {
-        return status === "UPLOAD_READY" || isTerminalStatus(status);
-      });
-      if (!ready.ok) {
-        return ready;
-      }
-      const readyStopped = stoppedResult();
-      if (readyStopped) {
-        return readyStopped;
-      }
-      snapshot = ready.data.snapshot;
-      continue;
-    }
-
-    if (job.status === "UPLOAD_READY") {
-      const session = await openSession(snapshot);
-      if (!session.ok) {
-        return session;
-      }
-      const sessionStopped = stoppedResult();
-      if (sessionStopped) {
-        return sessionStopped;
-      }
-      snapshot = session.data;
-      continue;
-    }
-
-    if (job.status === "UPLOADING") {
-      const uploaded = await ensureUploaded(snapshot);
-      if (!uploaded.ok) {
-        return uploaded;
-      }
-      const uploadStopped = stoppedResult();
-      if (uploadStopped) {
-        return uploadStopped;
-      }
-      snapshot = uploaded.data;
-      continue;
-    }
-
-    if (isServerOwnedStatus(job.status)) {
-      const done = await waitFor(snapshot, isTerminalStatus);
-      if (!done.ok) {
-        return done;
-      }
-      return finish(done.data.job);
-    }
-
-    return fail(
-      error("PROTOCOL", `Unexpected job status '${job.status}'`, false, { jobId: snapshot.jobId }),
-    );
+  const stopped = stoppedResult();
+  if (stopped) {
+    return stopped;
   }
 
-  return fail(error("PROTOCOL", "Job did not progress", true, { jobId: snapshot.jobId }));
+  if (isTerminalStatus(snapshot.status)) {
+    return finish(latest.data.job);
+  }
+
+  if (snapshot.status === "CREATED" || snapshot.status === "QUEUED" || snapshot.status === "ADMITTED") {
+    const ready = await waitFor(snapshot, (status) => {
+      return status === "UPLOAD_READY" || isTerminalStatus(status);
+    });
+    if (!ready.ok) {
+      return ready;
+    }
+    const readyStopped = stoppedResult();
+    if (readyStopped) {
+      return readyStopped;
+    }
+    snapshot = ready.data.snapshot;
+    if (isTerminalStatus(snapshot.status)) {
+      return finish(ready.data.job);
+    }
+  }
+
+  if (snapshot.status === "UPLOAD_READY" || snapshot.status === "UPLOADING") {
+    const uploaded = await ensureUploaded(snapshot);
+    if (!uploaded.ok) {
+      return uploaded;
+    }
+    const uploadStopped = stoppedResult();
+    if (uploadStopped) {
+      return uploadStopped;
+    }
+    snapshot = uploaded.data;
+    if (isTerminalStatus(snapshot.status)) {
+      return snapshot.job ? finish(snapshot.job) : await finishFromRefresh(snapshot);
+    }
+  }
+
+  if (isServerOwnedStatus(snapshot.status)) {
+    const done = await waitFor(snapshot, isTerminalStatus);
+    if (!done.ok) {
+      return done;
+    }
+    return finish(done.data.job);
+  }
+
+  return fail(
+    error("PROTOCOL", `Unexpected job status '${snapshot.status}'`, false, { jobId: snapshot.jobId }),
+  );
+}
+
+async function finishFromRefresh(snapshot: PersistedJob): Promise<BasaltResult<Job>> {
+  const latest = await refresh(snapshot);
+  if (!latest.ok) {
+    return latest;
+  }
+  return finish(latest.data.job);
 }
 
 async function refresh(
@@ -263,7 +256,7 @@ async function refresh(
   if (!next.ok) {
     return next;
   }
-  return ok({ snapshot: next.data, job: job.data });
+  return ok({ snapshot: next.data, job: next.data.job ?? job.data });
 }
 
 async function waitFor(
@@ -273,6 +266,10 @@ async function waitFor(
   const job = await pollJob(snapshot.jobId, done, {
     persist: (latest) => {
       if (isCancelled()) {
+        return;
+      }
+      if (latest.status === snapshot.status && latest.updatedAt === snapshot.updatedAt) {
+        snapshot = mergeJob(snapshot, latest);
         return;
       }
       snapshot = mergeJob(snapshot, latest);
@@ -287,11 +284,17 @@ async function waitFor(
   if (!next.ok) {
     return next;
   }
-  debug(job.data.id, job.data.status);
-  return ok({ snapshot: next.data, job: job.data });
+  return ok({ snapshot: next.data, job: next.data.job ?? job.data });
 }
 
 async function openSession(snapshot: PersistedJob): Promise<BasaltResult<PersistedJob>> {
+  if (snapshot.upload) {
+    if (snapshot.status === "UPLOADING") {
+      return ok(snapshot);
+    }
+    return persist({ ...snapshot, status: "UPLOADING" });
+  }
+
   const session = await createUploadSession(snapshot.jobId, {
     byteSize: snapshot.byteSize,
     mimeType: snapshot.mimeType,
@@ -308,7 +311,7 @@ async function openSession(snapshot: PersistedJob): Promise<BasaltResult<Persist
     return session;
   }
 
-  const next = persist({
+  return persist({
     ...snapshot,
     status: "UPLOADING",
     upload: {
@@ -318,11 +321,6 @@ async function openSession(snapshot: PersistedJob): Promise<BasaltResult<Persist
       headers: { ...session.data.headers },
     },
   });
-  if (!next.ok) {
-    return next;
-  }
-  debug(snapshot.jobId, "UPLOADING");
-  return next;
 }
 
 async function ensureUploaded(snapshot: PersistedJob): Promise<BasaltResult<PersistedJob>> {
@@ -335,26 +333,19 @@ async function ensureUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
     if (!latest.ok) {
       return latest;
     }
-    if (latest.data.job.status === "UPLOAD_READY") {
-      const session = await openSession(latest.data.snapshot);
+    snapshot = latest.data.snapshot;
+    if (snapshot.geminiFileName || snapshot.geminiFileUri) {
+      return submitUploaded(snapshot);
+    }
+    if (!snapshot.upload && snapshot.status === "UPLOAD_READY") {
+      const session = await openSession(snapshot);
       if (!session.ok) {
         return session;
       }
       snapshot = session.data;
-    } else if (latest.data.job.file?.name || latest.data.job.file?.uri) {
-      return persist(
-        mergeJob(
-          {
-            ...latest.data.snapshot,
-            geminiFileName: asName(latest.data.job.file?.name),
-            geminiFileUri: asUri(latest.data.job.file?.uri),
-          },
-          latest.data.job,
-        ),
-      );
-    } else if (isServerOwnedStatus(latest.data.job.status) || isTerminalStatus(latest.data.job.status)) {
-      return ok(latest.data.snapshot);
-    } else {
+    } else if (!snapshot.upload && (isServerOwnedStatus(snapshot.status) || isTerminalStatus(snapshot.status))) {
+      return ok(snapshot);
+    } else if (!snapshot.upload) {
       await cancelJob(snapshot.jobId, "missing-upload-session");
       return fail(
         error("UPLOAD", "Job is uploading but no Gemini session is stored", false, {
@@ -397,7 +388,7 @@ async function submitUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
     return ok(latest.data.snapshot);
   }
 
-  const next = persist({
+  return persist({
     ...snapshot,
     status: submitted.data.status,
     geminiFileName: submitted.data.file.name,
@@ -408,11 +399,6 @@ async function submitUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
       file: submitted.data.file,
     },
   });
-  if (!next.ok) {
-    return next;
-  }
-  debug(snapshot.jobId, submitted.data.status);
-  return next;
 }
 
 function finish(job: Job): BasaltResult<Job> {
@@ -420,7 +406,6 @@ function finish(job: Job): BasaltResult<Job> {
   if (stored.ok && stored.data) {
     persist(mergeJob(stored.data, job));
   }
-  debug(job.id, job.status);
   if (job.status === "FAILED") {
     return failedJob(job);
   }
@@ -432,6 +417,9 @@ function persist(snapshot: PersistedJob): BasaltResult<PersistedJob> {
     return ok(snapshot);
   }
   const saved = savePersisted(snapshot);
+  if (saved.ok) {
+    debug(saved.data.jobId, saved.data.status);
+  }
   jobChanged();
   return saved;
 }
@@ -480,14 +468,6 @@ function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
   });
 }
 
-function asName(value: unknown): string | undefined {
-  return typeof value === "string" && value.startsWith("files/") ? value : undefined;
-}
-
-function asUri(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
 function stoppedResult(): BasaltResult<never> | null {
   if (!isCancelled()) {
     return null;
@@ -496,7 +476,13 @@ function stoppedResult(): BasaltResult<never> | null {
 }
 
 function debug(jobId: string, status: string) {
-  if (__DEV__) {
-    console.log(`[basalt-api] ${jobId} ${status}`);
+  if (!__DEV__) {
+    return;
   }
+  const key = `${jobId}:${status}`;
+  if (key === lastDebugKey) {
+    return;
+  }
+  lastDebugKey = key;
+  console.log(`[basalt-api] ${jobId} ${status}`);
 }

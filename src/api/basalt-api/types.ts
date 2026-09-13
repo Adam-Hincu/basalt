@@ -148,3 +148,27 @@ export function isServerOwnedStatus(status: JobStatus): boolean {
     isCleanupStatus(status)
   );
 }
+
+const JOB_STATUS_RANK: Record<JobStatus, number> = {
+  CREATED: 0,
+  QUEUED: 1,
+  ADMITTED: 2,
+  UPLOAD_READY: 3,
+  UPLOADING: 4,
+  FILE_VERIFYING: 5,
+  FILE_PROCESSING: 6,
+  RUNNING_PRIMARY: 7,
+  RUNNING_FALLBACK: 8,
+  CLEANUP: 9,
+  CLEANUP_RETRYING: 10,
+  SUCCEEDED: 11,
+  FAILED: 11,
+};
+
+/** Keep local client-ahead progress unless the server has moved forward or finished. */
+export function preferJobStatus(local: JobStatus, remote: JobStatus): JobStatus {
+  if (isTerminalStatus(remote)) {
+    return remote;
+  }
+  return JOB_STATUS_RANK[remote] >= JOB_STATUS_RANK[local] ? remote : local;
+}

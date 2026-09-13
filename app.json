@@ -14,6 +14,11 @@
       "icon": "./assets/app-icon/AppIcon.icon",
       "bundleIdentifier": "com.adamhincu.basalt",
       "appleTeamId": "4K35B27QTH",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.adamhincu.basalt"
+        ]
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleLocalizations": [
@@ -30,7 +35,24 @@
     },
     "extra": {
       "eas": {
-        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d"
+        "projectId": "70f30d16-6e14-483a-a266-1e7ce6ba884d",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "com.adamhincu.basalt.widgets",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.adamhincu.basalt"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
       }
     },
     "plugins": [
@@ -69,9 +91,11 @@
         {
           "bundleIdentifier": "com.adamhincu.basalt.widgets",
           "groupIdentifier": "group.com.adamhincu.basalt",
-          "frequentUpdates": true
+          "frequentUpdates": true,
+          "enablePushNotifications": false
         }
       ],
+      "./plugins/with-strip-aps-environment.js",
       "expo-asset"
     ],
     "experiments": {

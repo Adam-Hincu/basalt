@@ -78,11 +78,7 @@ async function publishActivity() {
 
   if (!active || !iconUri) {
     lastKey = "";
-    const finalProps =
-      snapshot && iconUri && isTerminalStatus(snapshot.status)
-        ? propsFrom(snapshot, iconUri)
-        : undefined;
-    await endActivity(finalProps);
+    await endActivity();
     return;
   }
 
@@ -106,14 +102,14 @@ async function publishActivity() {
   instance = JobActivity.start(props, DEEP_LINK, staleDate);
 }
 
-async function endActivity(finalProps?: JobActivityProps) {
+async function endActivity() {
   const running = instance ?? JobActivity.getInstances()[0] ?? null;
   instance = null;
   if (!running) {
     return;
   }
   try {
-    await running.end(finalProps ? "default" : "immediate", finalProps);
+    await running.end("immediate");
   } catch {
     // Activity may already have been dismissed by the system.
   }

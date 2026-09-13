@@ -5,7 +5,18 @@
     "settings": "Settings"
   },
   "devTools": {
-    "title": "Development Tools"
+    "title": "Development Tools",
+    "basaltApi": {
+      "section": "Basalt API",
+      "chooseFile": "Choose File",
+      "send": "Send",
+      "status": "Status",
+      "idle": "Idle",
+      "starting": "Starting",
+      "progress": "Progress",
+      "percent": "{{percent}}%",
+      "response": "Response"
+    }
   },
   "actions": {
     "back": "Back",

@@ -2,7 +2,7 @@ import { Directory, File, Paths } from "expo-file-system";
 
 import { error, fail, ok } from "./error";
 import type { BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
-import { isJobStatus } from "./types";
+import { isJobStatus, preferJobStatus } from "./types";
 
 const STORE_NAME = "job.json";
 
@@ -70,16 +70,18 @@ export function mergeJob(snapshot: PersistedJob, job: Job): PersistedJob {
         }
       : undefined);
 
+  const status = preferJobStatus(snapshot.status, job.status);
+
   return {
     ...snapshot,
     jobId: job.id,
-    status: job.status,
+    status,
     createdAt: job.createdAt || snapshot.createdAt,
     updatedAt: job.updatedAt,
     geminiFileName: asFileName(gemini?.name) ?? snapshot.geminiFileName,
     geminiFileUri: asUri(gemini?.uri) ?? snapshot.geminiFileUri,
     upload,
-    job,
+    job: job.status === status ? job : { ...job, status },
   };
 }
 

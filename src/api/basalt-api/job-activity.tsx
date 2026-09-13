@@ -1,26 +1,28 @@
 import {
   Button,
-  Gauge,
+  Circle,
   HStack,
   Image,
   ProgressView,
+  RoundedRectangle,
   Spacer,
   Text,
   VStack,
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
-  activityBackgroundTint,
+  aspectRatio,
   buttonStyle,
   font,
   foregroundStyle,
   frame,
-  gaugeStyle,
   labelStyle,
   lineLimit,
+  padding,
   progressViewStyle,
   resizable,
-  tint,
+  rotationEffect,
+  strokeBorder,
   truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
@@ -34,76 +36,114 @@ export type JobActivityProps = {
   stopLabel: string;
 };
 
-const JobActivity = (props: JobActivityProps, environment: LiveActivityEnvironment) => {
+const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironment) => {
   "widget";
 
-  const oledBlack = "#000000";
-  const label = environment.isLuminanceReduced ? "rgba(255,255,255,0.82)" : "#FFFFFF";
-  const secondary = environment.isLuminanceReduced
-    ? "rgba(255,255,255,0.48)"
-    : "rgba(255,255,255,0.65)";
   const progress = Math.min(1, Math.max(0, props.progress));
   const iconUri = props.iconUri;
   const title = props.title;
   const subtitle = props.subtitle;
   const spinning = props.spinning;
-  const stopLabel = props.stopLabel;
 
+  const control = 52;
+  const stroke = 4.5;
+  const stop = 16;
+  const stopRadius = 4;
+  const circumference = Math.PI * (control - stroke);
+  const arc = progress * circumference;
+  const controlFrame = frame({ width: control, height: control });
+  const ringStroke = { lineWidth: stroke, lineCap: "round" };
+  const compactIconStyle = [
+    resizable(),
+    aspectRatio({ ratio: 1, contentMode: "fit" }),
+    frame({ width: 24, height: 24 }),
+  ];
+  const expandedIconStyle = [
+    resizable(),
+    aspectRatio({ ratio: 1, contentMode: "fit" }),
+    controlFrame,
+  ];
   const titleStyle = [
-    font({ weight: "semibold", size: 15 }),
-    foregroundStyle(label),
+    font({ textStyle: "headline", weight: "semibold" }),
     lineLimit(1),
     truncationMode("tail"),
   ];
   const subtitleStyle = [
-    font({ size: 12 }),
-    foregroundStyle(secondary),
+    font({ textStyle: "subheadline" }),
+    foregroundStyle({ type: "hierarchical", style: "secondary" }),
     lineLimit(1),
     truncationMode("tail"),
   ];
-  const compactIconStyle = [resizable(), frame({ width: 24, height: 24 })];
-  const expandedIconStyle = [resizable(), frame({ width: 36, height: 36 })];
-  const trailingStyle = [frame({ width: 36, height: 36 })];
 
-  const identity = (iconStyle: typeof expandedIconStyle) => (
-    <HStack alignment="center" spacing={8}>
-      <Image uiImage={iconUri} modifiers={iconStyle} />
-      <VStack alignment="leading" spacing={2}>
-        <Text modifiers={titleStyle}>{title}</Text>
-        <Text modifiers={subtitleStyle}>{subtitle}</Text>
-      </VStack>
-    </HStack>
-  );
-
-  const trailing = (
-    <ZStack alignment="center" modifiers={trailingStyle}>
-      {spinning ? (
-        <ProgressView modifiers={[progressViewStyle("circular")]} />
-      ) : (
-        <Gauge value={progress} modifiers={[gaugeStyle("circularCapacity"), tint(label)]} />
-      )}
+  const progressControl = () => (
+    <ZStack alignment="center" modifiers={[controlFrame]}>
+      <Circle
+        modifiers={[
+          controlFrame,
+          foregroundStyle("clear"),
+          strokeBorder({
+            content: { type: "hierarchical", style: "quaternary" },
+            style: ringStroke,
+            shape: "circle",
+          }),
+        ]}
+      />
+      {progress > 0 ? (
+        <Circle
+          modifiers={[
+            controlFrame,
+            foregroundStyle("clear"),
+            strokeBorder({
+              content: "primary",
+              style:
+                progress >= 1
+                  ? ringStroke
+                  : { lineWidth: stroke, lineCap: "round", dash: [arc, circumference] },
+              shape: "circle",
+            }),
+            rotationEffect(-90),
+          ]}
+        />
+      ) : null}
       <Button
-        label={stopLabel}
-        systemImage="stop.fill"
         target="stop"
         onPress={() => props}
-        modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), foregroundStyle(label)]}
-      />
+        modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), controlFrame]}
+      >
+        <RoundedRectangle
+          cornerRadius={stopRadius}
+          modifiers={[
+            frame({ width: stop, height: stop }),
+            foregroundStyle("primary"),
+          ]}
+        />
+      </Button>
     </ZStack>
   );
 
-  return {
-    banner: (
-      <HStack
-        alignment="center"
-        spacing={8}
-        modifiers={[activityBackgroundTint(oledBlack)]}
+  const row = (banner) => (
+    <HStack
+      alignment="center"
+      spacing={12}
+      modifiers={banner ? [padding({ horizontal: 16, vertical: 12 })] : []}
+    >
+      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+      <VStack
+        alignment="leading"
+        spacing={0}
+        modifiers={[frame({ minWidth: 0, alignment: "leading" })]}
       >
-        {identity(expandedIconStyle)}
-        <Spacer />
-        {trailing}
-      </HStack>
-    ),
+        <Text modifiers={titleStyle}>{title}</Text>
+        <Text modifiers={subtitleStyle}>{subtitle}</Text>
+      </VStack>
+      <Spacer />
+      {progressControl()}
+    </HStack>
+  );
+
+  return {
+    banner: row(true),
+    expandedBottom: row(false),
     compactLeading: <Image uiImage={iconUri} modifiers={compactIconStyle} />,
     compactTrailing: spinning ? (
       <ProgressView modifiers={[progressViewStyle("circular")]} />
@@ -111,8 +151,6 @@ const JobActivity = (props: JobActivityProps, environment: LiveActivityEnvironme
       <ProgressView value={progress} modifiers={[progressViewStyle("circular")]} />
     ),
     minimal: <Image uiImage={iconUri} modifiers={compactIconStyle} />,
-    expandedLeading: identity(expandedIconStyle),
-    expandedTrailing: trailing,
   };
 };
 
