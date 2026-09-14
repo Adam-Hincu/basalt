@@ -1,29 +1,26 @@
 import {
-  Button,
-  Circle,
-  HStack,
-  Image,
-  ProgressView,
-  RoundedRectangle,
-  Spacer,
-  Text,
-  VStack,
-  ZStack,
+    Button,
+    HStack,
+    Image,
+    ProgressView,
+    RoundedRectangle,
+    Spacer,
+    Text,
+    VStack,
+    ZStack,
 } from "@expo/ui/swift-ui";
 import {
-  aspectRatio,
-  buttonStyle,
-  font,
-  foregroundStyle,
-  frame,
-  labelStyle,
-  lineLimit,
-  padding,
-  progressViewStyle,
-  resizable,
-  rotationEffect,
-  strokeBorder,
-  truncationMode,
+    aspectRatio,
+    buttonStyle,
+    font,
+    foregroundStyle,
+    frame,
+    labelStyle,
+    lineLimit,
+    padding,
+    progressViewStyle,
+    resizable,
+    truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
@@ -46,24 +43,20 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
   const title = props.title;
   const subtitle = props.subtitle;
   const spinning = props.spinning;
+  const knownProgress = spinning ? undefined : progress;
+  const iconTextGap = 12;
 
-  const control = 52;
-  const stroke = 4.5;
-  const stop = 16;
-  const stopRadius = 4;
-  const circumference = Math.PI * (control - stroke);
-  const arc = progress * circumference;
-  const controlFrame = frame({ width: control, height: control });
-  const ringStroke = { lineWidth: stroke, lineCap: "round" };
+  const compactSize = frame({ width: 24, height: 24 });
+  const expandedSize = frame({ width: 44, height: 44 });
   const compactIconStyle = [
     resizable(),
     aspectRatio({ ratio: 1, contentMode: "fit" }),
-    frame({ width: 24, height: 24 }),
+    compactSize,
   ];
   const expandedIconStyle = [
     resizable(),
     aspectRatio({ ratio: 1, contentMode: "fit" }),
-    controlFrame,
+    expandedSize,
   ];
   const titleStyle = [
     font({ textStyle: "headline", weight: "semibold" }),
@@ -76,83 +69,81 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     lineLimit(1),
     truncationMode("tail"),
   ];
+  const circularStyle = [progressViewStyle("circular"), expandedSize];
+  const compactCircularStyle = [progressViewStyle("circular"), compactSize];
+  const fillHeight = frame({ maxHeight: Infinity, alignment: "center" });
+
+  const circularProgress = () =>
+    knownProgress == null ? (
+      <ProgressView modifiers={circularStyle} />
+    ) : (
+      <ProgressView value={knownProgress} modifiers={circularStyle} />
+    );
+
+  const copy = () => (
+    <VStack alignment="leading">
+      <Text modifiers={titleStyle}>{title}</Text>
+      <Text modifiers={subtitleStyle}>{subtitle}</Text>
+    </VStack>
+  );
+
+  const iconAndText = () => (
+    <HStack alignment="center" spacing={iconTextGap}>
+      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+      {copy()}
+    </HStack>
+  );
 
   const progressControl = () => (
-    <ZStack alignment="center" modifiers={[controlFrame]}>
-      <Circle
-        modifiers={[
-          controlFrame,
-          foregroundStyle("clear"),
-          strokeBorder({
-            content: { type: "hierarchical", style: "quaternary" },
-            style: ringStroke,
-            shape: "circle",
-          }),
-        ]}
-      />
-      {progress > 0 ? (
-        <Circle
-          modifiers={[
-            controlFrame,
-            foregroundStyle("clear"),
-            strokeBorder({
-              content: "primary",
-              style:
-                progress >= 1
-                  ? ringStroke
-                  : { lineWidth: stroke, lineCap: "round", dash: [arc, circumference] },
-              shape: "circle",
-            }),
-            rotationEffect(-90),
-          ]}
-        />
-      ) : null}
+    <ZStack alignment="center" modifiers={[expandedSize]}>
+      {circularProgress()}
       <Button
         target="stop"
         onPress={() => props}
-        modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), controlFrame]}
+        modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), expandedSize]}
       >
         <RoundedRectangle
-          cornerRadius={stopRadius}
-          modifiers={[
-            frame({ width: stop, height: stop }),
-            foregroundStyle("primary"),
-          ]}
+          cornerRadius={4}
+          modifiers={[frame({ width: 16, height: 16 }), foregroundStyle("primary")]}
         />
       </Button>
     </ZStack>
   );
 
-  const row = (inset) => (
-    <HStack
-      alignment="center"
-      spacing={12}
-      modifiers={inset ? [padding({ all: 16 })] : []}
-    >
-      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
-      <VStack
-        alignment="leading"
-        spacing={0}
-        modifiers={[frame({ minWidth: 0, alignment: "leading" })]}
-      >
-        <Text modifiers={titleStyle}>{title}</Text>
-        <Text modifiers={subtitleStyle}>{subtitle}</Text>
-      </VStack>
+  const banner = (
+    <HStack alignment="center" modifiers={[padding({ all: 14 })]}>
+      {iconAndText()}
       <Spacer />
       {progressControl()}
     </HStack>
   );
 
   return {
-    banner: row(true),
-    bannerSmall: row(true),
-    expandedBottom: row(false),
-    compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
-    compactTrailing: spinning ? (
-      <ProgressView modifiers={[progressViewStyle("circular")]} />
-    ) : (
-      <ProgressView value={progress} modifiers={[progressViewStyle("circular")]} />
+    banner,
+    bannerSmall: banner,
+    expandedLeading: (
+      <ZStack alignment="center" modifiers={[fillHeight]}>
+        <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+      </ZStack>
     ),
+    expandedCenter: (
+      <HStack alignment="center" modifiers={[padding({ leading: iconTextGap })]}>
+        {copy()}
+        <Spacer />
+      </HStack>
+    ),
+    expandedTrailing: (
+      <ZStack alignment="center" modifiers={[fillHeight]}>
+        {progressControl()}
+      </ZStack>
+    ),
+    compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
+    compactTrailing:
+      knownProgress == null ? (
+        <ProgressView modifiers={compactCircularStyle} />
+      ) : (
+        <ProgressView value={knownProgress} modifiers={compactCircularStyle} />
+      ),
     minimal: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
   };
 };
