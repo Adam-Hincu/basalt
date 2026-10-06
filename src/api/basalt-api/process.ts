@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 
 import { beginWork, bindJob, isCancelled, isHalted, isJobHalted } from "./cancel-state";
-import { MAX_BYTES, preferredMimeType, readConfig } from "./config";
+import { isAllowedMimeType, MAX_BYTES, preferredMimeType, readConfig } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
 import {
   cancelJob,
@@ -13,7 +13,7 @@ import {
 } from "./jobs";
 import { jobChanged } from "./notify";
 import { loadPersisted, mergeJob, savePersisted, sameSource, snapshotFromInput } from "./persist";
-import type { BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
+import type { BasaltError, BasaltResult, Job, JobStatus, PersistedJob, ProcessInput } from "./types";
 import { isServerOwnedStatus, isTerminalStatus } from "./types";
 import { uploadGeminiFile } from "./upload";
 
@@ -251,7 +251,7 @@ async function refresh(
 ): Promise<BasaltResult<{ snapshot: PersistedJob; job: Job }>> {
   const job = await getJob(snapshot.jobId);
   if (!job.ok) {
-    return job;
+    return sealOrReturn(snapshot, job);
   }
   const next = persist(mergeJob(snapshot, job.data));
   if (!next.ok) {
@@ -279,7 +279,7 @@ async function waitFor(
     isCancelled: () => isJobHalted(snapshot.jobId),
   });
   if (!job.ok) {
-    return job;
+    return sealOrReturn(snapshot, job);
   }
   const next = persist(mergeJob(snapshot, job.data));
   if (!next.ok) {
@@ -309,7 +309,7 @@ async function openSession(snapshot: PersistedJob): Promise<BasaltResult<Persist
       }
       return ok(latest.data.snapshot);
     }
-    return session;
+    return sealOrReturn(snapshot, session);
   }
 
   return persist({
@@ -347,8 +347,8 @@ async function ensureUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
     } else if (!snapshot.upload && (isServerOwnedStatus(snapshot.status) || isTerminalStatus(snapshot.status))) {
       return ok(snapshot);
     } else if (!snapshot.upload) {
-      await cancelJob(snapshot.jobId, "missing-upload-session");
-      return fail(
+      return sealFailure(
+        snapshot,
         error("UPLOAD", "Job is uploading but no Gemini session is stored", false, {
           jobId: snapshot.jobId,
         }),
@@ -358,10 +358,7 @@ async function ensureUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
 
   const uploaded = await uploadGeminiFile(snapshot);
   if (!uploaded.ok) {
-    if (uploaded.error.code === "NOT_FOUND") {
-      await cancelJob(snapshot.jobId, "source-file-missing");
-    }
-    return uploaded;
+    return sealOrReturn(snapshot, uploaded);
   }
 
   return submitUploaded(uploaded.data.snapshot);
@@ -374,13 +371,13 @@ async function submitUploaded(snapshot: PersistedJob): Promise<BasaltResult<Pers
       ? { uri: snapshot.geminiFileUri }
       : null;
   if (!body) {
-    return fail(error("UPLOAD", "Gemini file name is missing"));
+    return sealFailure(snapshot, error("UPLOAD", "Gemini file name is missing"));
   }
 
   const submitted = await submitFile(snapshot.jobId, body);
   if (!submitted.ok) {
     if (submitted.error.code !== "JOB_CONFLICT") {
-      return submitted;
+      return sealOrReturn(snapshot, submitted);
     }
     const latest = await refresh(snapshot);
     if (!latest.ok) {
@@ -446,6 +443,18 @@ function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
     return invalid("fileName must be a string");
   }
 
+  const mimeType = preferredMimeType(input.mimeType, input.fileName);
+  if (!isAllowedMimeType(mimeType)) {
+    return fail(
+      error(
+        "UNSUPPORTED_MEDIA",
+        `Unsupported media type: ${mimeType}. Only audio files are accepted.`,
+        false,
+        { mimeType },
+      ),
+    );
+  }
+
   try {
     const file = new File(input.fileUri);
     if (!file.exists) {
@@ -463,10 +472,64 @@ function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
 
   return ok({
     fileUri: input.fileUri,
-    mimeType: preferredMimeType(input.mimeType, input.fileName),
+    mimeType,
     fileName: input.fileName,
     byteSize: input.byteSize,
   });
+}
+
+async function sealFailure(snapshot: PersistedJob, cause: BasaltError): Promise<BasaltResult<never>> {
+  const updatedAt = new Date().toISOString();
+  const job: Job = {
+    id: snapshot.jobId,
+    status: "FAILED",
+    createdAt: snapshot.createdAt,
+    updatedAt,
+    error: cause,
+  };
+  persist({
+    ...snapshot,
+    status: "FAILED",
+    updatedAt,
+    job,
+  });
+  if (cause.code !== "JOB_NOT_FOUND") {
+    void cancelJob(snapshot.jobId, cause.message);
+  }
+  return fail(cause);
+}
+
+function sealOrReturn<T>(snapshot: PersistedJob, result: BasaltResult<T>): BasaltResult<T> | Promise<BasaltResult<never>> {
+  if (result.ok || !shouldSeal(result.error)) {
+    return result;
+  }
+  return sealFailure(snapshot, result.error);
+}
+
+function shouldSeal(cause: BasaltError): boolean {
+  if (cause.retryable || cause.code === "JOB_CONFLICT" || cause.code === "CANCELLED") {
+    return false;
+  }
+  if (
+    cause.code === "UNSUPPORTED_MEDIA" ||
+    cause.code === "INVALID_REQUEST" ||
+    cause.code === "FILE_INVALID" ||
+    cause.code === "NOT_FOUND" ||
+    cause.code === "UPLOAD" ||
+    cause.code === "JOB_NOT_FOUND"
+  ) {
+    return true;
+  }
+  const status = httpStatus(cause.details);
+  return status === 400 || status === 404 || status === 413 || status === 415 || status === 422;
+}
+
+function httpStatus(details: unknown): number | null {
+  if (typeof details !== "object" || details === null || !("status" in details)) {
+    return null;
+  }
+  const status = (details as { status?: unknown }).status;
+  return typeof status === "number" ? status : null;
 }
 
 function stoppedResult(jobId?: string): BasaltResult<never> | null {
