@@ -116,6 +116,13 @@ export function SettingsPage() {
           </Section>
           <Section>
             <SettingsLink
+              title={t("settings.customRules.title")}
+              systemImage="text.book.closed"
+              href="/settings/custom-rules"
+            />
+          </Section>
+          <Section>
+            <SettingsLink
               title={t("settings.language.title")}
               systemImage="globe"
               href="/settings/language"

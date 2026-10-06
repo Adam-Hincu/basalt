@@ -40,6 +40,12 @@ export default function SettingsLayout() {
       }}
     >
       <Stack.Screen
+        name="custom-rules"
+        options={{ title: t("settings.customRules.title") }}
+      >
+        {settingsBackButton(settingsBack, goBack)}
+      </Stack.Screen>
+      <Stack.Screen
         name="account"
         options={{ title: t("settings.account.title") }}
       >
