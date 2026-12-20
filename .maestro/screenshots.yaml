@@ -58,6 +58,7 @@ appId: com.adamhincu.basalt
 - takeScreenshot: ${THEME}-05-note-menu
 - tapOn:
     point: "50%,90%"
+- waitForAnimationToEnd
 - tapOn: "Back"
 - waitForAnimationToEnd
 
@@ -97,23 +98,23 @@ appId: com.adamhincu.basalt
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-custom-rules
 - tapOn:
-    point: "9%,9.5%"
+    point: "9%,10%"
 - waitForAnimationToEnd
 - tapOn: "Language"
 - tapOn: "AI Overview"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-11-ai-language
 - tapOn:
-    point: "9%,9.5%"
+    point: "9%,10%"
 - waitForAnimationToEnd
 - tapOn:
-    point: "9%,9.5%"
+    point: "9%,10%"
 - waitForAnimationToEnd
 - tapOn: "Sign In"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-12-account
 - tapOn:
-    point: "9%,9.5%"
+    point: "9%,10%"
 - waitForAnimationToEnd
 
 # Recording, then the Live Activity
