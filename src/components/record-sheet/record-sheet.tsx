@@ -1,4 +1,4 @@
-import { discardRecording, finishAndSave } from "@/api/capture";
+import { finishAndSave } from "@/api/capture";
 import {
   getPermission,
   requestPermission,
@@ -25,8 +25,6 @@ import { useTranslation } from "@/i18n";
 import {
   Button,
   Capsule,
-  Circle,
-  ConfirmationDialog,
   ContentUnavailableView,
   Host,
   HStack,
@@ -53,7 +51,6 @@ import {
   opacity,
   padding,
   presentationDetents,
-  symbolEffect,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -69,6 +66,7 @@ type Gate =
   | { kind: "ask" }
   | { kind: "denied" }
   | { kind: "failed" }
+  | { kind: "saveFailed" }
   | { kind: "ready" };
 
 const recordGlass = [
@@ -81,15 +79,6 @@ const recordGlass = [
   }),
 ] as const;
 
-const secondaryGlass = [
-  buttonStyle("plain"),
-  labelStyle("iconOnly"),
-  frame({ width: recordControl.icon * 2, height: recordControl.icon * 2 }),
-  glassEffect({
-    glass: { variant: "regular", interactive: true },
-    shape: "circle",
-  }),
-] as const;
 
 /** Bars are a fixed share of the control size so the sheet scales as one piece. */
 const bar = {
@@ -108,7 +97,6 @@ export function RecordSheet({
   const router = useRouter();
   const recording = useRecording();
   const [gate, setGate] = useState<Gate>({ kind: "checking" });
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const opening = useRef(false);
 
@@ -155,7 +143,6 @@ export function RecordSheet({
 
   /** Closes the sheet and leaves it ready for the next time. */
   const dismiss = useCallback(() => {
-    setConfirmDiscard(false);
     setNotice(null);
     setGate({ kind: "checking" });
     onIsPresentedChange(false);
@@ -204,22 +191,10 @@ export function RecordSheet({
       dismiss();
       return;
     }
-    setNotice(t("compose.saveFailed"));
+    // Stay open and say so; closing silently would look like the note vanished.
+    setNotice("error" in saved ? saved.error.message : null);
+    setGate({ kind: "saveFailed" });
     notifyError();
-  };
-
-  const discard = async () => {
-    setConfirmDiscard(false);
-    await discardRecording();
-    dismiss();
-  };
-
-  const close = () => {
-    if (live) {
-      setConfirmDiscard(true);
-    } else {
-      dismiss();
-    }
   };
 
   return (
@@ -239,50 +214,15 @@ export function RecordSheet({
             frame({ maxWidth: Infinity, maxHeight: Infinity }),
             padding({ horizontal: space.xl, top: space.xl, bottom: space.lg }),
             presentationDetents(["medium"], { selection: "medium" }),
-            interactiveDismissDisabled(),
+            // While recording, Stop is the way out; otherwise swipe down to close.
+            interactiveDismissDisabled(live || saving),
           ]}
         >
-          <HStack alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
-            <ConfirmationDialog
-              title={t("compose.discardTitle")}
-              isPresented={confirmDiscard}
-              onIsPresentedChange={setConfirmDiscard}
-              titleVisibility="visible"
-            >
-              <ConfirmationDialog.Trigger>
-                <Button
-                  onPress={() => {
-                    tapLight();
-                    close();
-                  }}
-                  modifiers={[...secondaryGlass, accessibilityLabel(live ? t("compose.discard") : t("actions.close"))]}
-                >
-                  <Image systemName="xmark" size={symbolsSize.close} />
-                </Button>
-              </ConfirmationDialog.Trigger>
-              <ConfirmationDialog.Actions>
-                <Button role="destructive" label={t("compose.discardConfirm")} onPress={() => void discard()} />
-                <Button role="cancel" label={t("compose.keepRecording")} onPress={() => setConfirmDiscard(false)} />
-              </ConfirmationDialog.Actions>
-              <ConfirmationDialog.Message>
-                <Text>{t("compose.discardMessage")}</Text>
-              </ConfirmationDialog.Message>
-            </ConfirmationDialog>
-            <Spacer />
-            <Text modifiers={[fontStyle("headline"), fg.primary]}>{t("compose.title")}</Text>
-            <Spacer />
-            {/* Balances the close button so the title stays centered. */}
-            <Circle modifiers={[frame({ width: recordControl.icon * 2, height: recordControl.icon * 2 }), opacity(0)]} />
-          </HStack>
+          <Text modifiers={[fontStyle("headline"), fg.primary]}>{t("compose.title")}</Text>
 
           <Spacer />
           {gate.kind === "ready" || live ? (
-            <Recording
-              paused={paused}
-              saving={saving}
-              interrupted={recording.interrupted}
-              anchor={timerAnchor(recording)}
-            />
+            <Recording paused={paused} saving={saving} anchor={timerAnchor(recording)} />
           ) : gate.kind === "checking" ? (
             <VStack spacing={space.md} alignment="center">
               <ProgressView />
@@ -302,7 +242,7 @@ export function RecordSheet({
             />
           ) : (
             <ContentUnavailableView
-              title={t("compose.startFailed")}
+              title={gate.kind === "saveFailed" ? t("compose.saveFailed") : t("compose.startFailed")}
               systemImage="exclamationmark.triangle.fill"
               description={notice ?? undefined}
             />
@@ -332,13 +272,19 @@ export function RecordSheet({
                 onPress={() => void done()}
                 modifiers={[...recordGlass, disabled(saving), accessibilityLabel(t("compose.stop"))]}
               >
-                <Image systemName="stop.fill" size={recordControl.icon} color={color.destructive} />
+                {saving ? (
+                  <ProgressView />
+                ) : (
+                  <Image systemName="stop.fill" size={recordControl.icon} color={color.destructive} />
+                )}
               </Button>
             </HStack>
           ) : gate.kind === "ask" ? (
             <PrimaryAction title={t("compose.permissionAllow")} systemImage="mic.fill" onPress={() => void allow()} />
           ) : gate.kind === "denied" ? (
             <PrimaryAction title={t("compose.openSettings")} systemImage="gear" onPress={() => void Linking.openSettings()} />
+          ) : gate.kind === "saveFailed" ? (
+            <PrimaryAction title={t("compose.done")} systemImage="checkmark" onPress={dismiss} />
           ) : gate.kind === "failed" ? (
             <PrimaryAction title={t("compose.tryAgain")} systemImage="arrow.clockwise" onPress={() => void begin()} />
           ) : (
@@ -350,9 +296,6 @@ export function RecordSheet({
   );
 }
 
-const symbolsSize = {
-  close: space.lg,
-} as const;
 
 function PrimaryAction({
   title,
@@ -360,7 +303,7 @@ function PrimaryAction({
   onPress,
 }: {
   title: string;
-  systemImage: "mic.fill" | "gear" | "arrow.clockwise";
+  systemImage: "mic.fill" | "gear" | "arrow.clockwise" | "checkmark";
   onPress: () => void;
 }) {
   return (
@@ -379,20 +322,18 @@ function PrimaryAction({
 function Recording({
   paused,
   saving,
-  interrupted,
   anchor,
 }: {
   paused: boolean;
   saving: boolean;
-  interrupted: boolean;
   anchor: { lower: number; pausedAt: number | null };
 }) {
-  const { t } = useTranslation();
+  const dimmed = paused || saving;
   const lower = new Date(anchor.lower);
   const upper = new Date(anchor.lower + 24 * 60 * 60 * 1000);
 
   return (
-    <VStack spacing={space.lg} alignment="center">
+    <VStack spacing={space.xxl} alignment="center">
       <Text
         timerInterval={{ lower, upper }}
         countsDown={false}
@@ -400,37 +341,11 @@ function Recording({
         modifiers={[
           fontStyle("largeTitle", { weight: "semibold", design: "rounded" }),
           monospacedDigit(),
-          paused || saving ? fg.secondary : fg.primary,
-          animation(Animation.easeInOut({ duration: 0.25 }), paused || saving),
+          dimmed ? fg.secondary : fg.primary,
+          animation(Animation.easeInOut({ duration: 0.25 }), dimmed),
         ]}
       />
-      <Waveform paused={paused || saving} />
-      <HStack spacing={space.sm} alignment="center">
-        {saving ? (
-          <Image
-            systemName="arrow.down.circle.fill"
-            color={color.tint}
-            modifiers={[symbolEffect({ effect: "pulse", scope: "wholeSymbol" })]}
-          />
-        ) : paused ? (
-          <Image systemName="pause.circle.fill" color={color.warning} />
-        ) : (
-          <Image
-            systemName="record.circle"
-            color={color.destructive}
-            modifiers={[symbolEffect({ effect: "pulse", scope: "wholeSymbol" })]}
-          />
-        )}
-        <Text modifiers={[fontStyle("subheadline"), fg.secondary, contentTransition("opacity")]}>
-          {saving
-            ? t("compose.saving")
-            : interrupted
-              ? t("compose.interrupted")
-              : paused
-                ? t("compose.paused")
-                : t("compose.recording")}
-        </Text>
-      </HStack>
+      <Waveform paused={dimmed} />
     </VStack>
   );
 }

@@ -1,6 +1,4 @@
-import { Asset } from "expo-asset";
-import { File } from "expo-file-system";
-import { after, type LiveActivity, widgetsDirectory } from "expo-widgets";
+import { after, type LiveActivity } from "expo-widgets";
 
 import i18n from "@/i18n";
 
@@ -11,8 +9,6 @@ import { loadPersisted } from "./persist";
 import type { JobStatus, PersistedJob } from "./types";
 import { isTerminalStatus } from "./types";
 
-const ICON_NAME = "app-icon-light.png";
-const COMPACT_ICON_NAME = "logo-light-activity.png";
 const DEEP_LINK = "basalt://";
 const STALE_MS = 15 * 60 * 1000;
 /** How long a finished job stays on the Lock Screen. */
@@ -35,8 +31,6 @@ const GENERATE_PROGRESS: Record<JobStatus, number> = {
 };
 
 let started = false;
-let iconUri: string | null = null;
-let compactIconUri: string | null = null;
 let instance: LiveActivity<JobActivityProps> | null = null;
 let lastKey = "";
 let syncing = false;
@@ -73,8 +67,6 @@ export async function concludeActivity(outcome: "done" | "failed", title?: strin
   concluded.add(id);
   const props: JobActivityProps = {
     state: outcome,
-    iconUri: iconUri ?? "",
-    compactIconUri: compactIconUri ?? "",
     title: title?.trim() || noteTitle || i18n.t("liveActivity.title"),
     subtitle: i18n.t(outcome === "done" ? "liveActivity.done" : "liveActivity.failed"),
     progress: 1,
@@ -103,7 +95,6 @@ export function startActivityRuntime() {
 }
 
 async function prepareAndSync() {
-  await ensureIcons();
   await syncActivity();
 }
 
@@ -125,13 +116,6 @@ async function syncActivity() {
 
 async function publishActivity() {
   const generation = publishEpoch;
-  if (!iconUri || !compactIconUri) {
-    await ensureIcons();
-  }
-  if (generation !== publishEpoch) {
-    return;
-  }
-
   const stored = loadPersisted();
   const snapshot = stored.ok ? stored.data : null;
   const active = snapshot != null && !isTerminalStatus(snapshot.status);
@@ -142,8 +126,7 @@ async function publishActivity() {
     return;
   }
 
-  // Empty icons fall back to a symbol in the widget.
-  const props = propsFrom(snapshot, iconUri ?? "", compactIconUri ?? "");
+  const props = propsFrom(snapshot);
   const key = `${props.title}:${props.subtitle}:${Math.round(props.progress * 100)}:${props.spinning}`;
   const staleDate = new Date(Date.now() + STALE_MS);
 
@@ -206,11 +189,7 @@ async function endActivity() {
   );
 }
 
-function propsFrom(
-  snapshot: PersistedJob,
-  uri: string,
-  compactUri: string,
-): JobActivityProps {
+function propsFrom(snapshot: PersistedJob): JobActivityProps {
   const phase = phaseOf(snapshot.status);
   const uploadRatio = snapshot.byteSize > 0 ? snapshot.upload?.offset ?? 0 : 0;
   const uploadPercent = Math.min(100, Math.max(0, Math.round((uploadRatio / snapshot.byteSize) * 100)));
@@ -231,8 +210,6 @@ function propsFrom(
 
   return {
     state: "active",
-    iconUri: uri,
-    compactIconUri: compactUri,
     title: noteTitle ?? i18n.t("liveActivity.title"),
     subtitle,
     progress,
@@ -254,55 +231,4 @@ function phaseOf(status: JobStatus): "queue" | "upload" | "generate" {
     return "queue";
   }
   return "generate";
-}
-
-/** Icons copied into the shared widgets folder, for any Live Activity. */
-export async function activityIcons(): Promise<{ iconUri: string; compactIconUri: string }> {
-  if (!iconUri || !compactIconUri) {
-    await ensureIcons();
-  }
-  // Empty when there is no shared container; the widgets then draw a symbol.
-  return { iconUri: iconUri ?? "", compactIconUri: compactIconUri ?? "" };
-}
-
-async function ensureIcons() {
-  iconUri = await copyIcon(
-    ICON_NAME,
-    require("@/assets/images/app-icon/app-icon-light-activity.png"),
-  );
-  compactIconUri = await copyIcon(
-    COMPACT_ICON_NAME,
-    require("@/assets/images/app-icon/logo-light-activity.png"),
-  );
-}
-
-async function copyIcon(name: string, moduleId: number): Promise<string | null> {
-  if (!widgetsDirectory) {
-    return null;
-  }
-
-  try {
-    const dest = new File(widgetsDirectory, name);
-    if (!dest.parentDirectory.exists) {
-      dest.parentDirectory.create({ intermediates: true, idempotent: true });
-    }
-    const asset = Asset.fromModule(moduleId);
-    await asset.downloadAsync();
-    if (!asset.localUri) {
-      return dest.exists ? dest.uri : null;
-    }
-
-    const source = new File(asset.localUri);
-    if (!source.exists) {
-      return dest.exists ? dest.uri : null;
-    }
-
-    if (dest.exists) {
-      dest.delete();
-    }
-    source.copySync(dest);
-    return dest.uri;
-  } catch {
-    return null;
-  }
 }

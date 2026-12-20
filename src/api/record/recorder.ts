@@ -41,8 +41,17 @@ export const RECORDING_FILE_NAME = "recording.m4a";
 export const LEVEL_HISTORY = 48;
 const FOREGROUND_TICK_MS = 80;
 const BACKGROUND_TICK_MS = 1000;
-/** dBFS treated as silence. */
-const FLOOR_DB = -55;
+/** dBFS mapped to an empty bar; speech usually sits between -35 and -15. */
+const FLOOR_DB = -50;
+/** Input below this share of the range (about -41 dBFS) is room noise and draws flat. */
+const NOISE_GATE = 0.18;
+/** Auto-gain never amplifies more than this, so near-silence stays small. */
+const MIN_PEAK = 0.45;
+/** Per-tick decay of the remembered peak (about 6% a second at 80 ms ticks). */
+const PEAK_DECAY = 0.995;
+/** Smoothing: rise quickly with the voice, fall back gently. */
+const ATTACK = 0.65;
+const RELEASE = 0.3;
 
 export type RecordingPhase = "idle" | "starting" | "recording" | "paused" | "stopping";
 
@@ -146,12 +155,25 @@ export function isRecording(): boolean {
   return snapshot.phase === "recording" || snapshot.phase === "paused";
 }
 
+let peak = MIN_PEAK;
+let smoothed = 0;
+
+function resetLevels() {
+  levels = new Array(LEVEL_HISTORY).fill(0);
+  peak = MIN_PEAK;
+  smoothed = 0;
+}
+
+/** Metering dBFS to a 0…1 bar height: gated, auto-gained and smoothed. */
 function normalize(db: number | undefined): number {
-  if (db == null || !Number.isFinite(db)) return 0;
-  const clamped = Math.min(0, Math.max(FLOOR_DB, db));
-  const linear = (clamped - FLOOR_DB) / -FLOOR_DB;
-  // Ease so quiet speech still moves the bars.
-  return Math.pow(linear, 1.6);
+  const raw =
+    db == null || !Number.isFinite(db) ? 0 : (Math.min(0, Math.max(FLOOR_DB, db)) - FLOOR_DB) / -FLOOR_DB;
+  peak = Math.max(raw, peak * PEAK_DECAY, MIN_PEAK);
+  const gated = raw < NOISE_GATE ? 0 : (raw - NOISE_GATE) / (peak - NOISE_GATE);
+  const target = Math.min(1, Math.max(0, gated));
+  const rate = target > smoothed ? ATTACK : RELEASE;
+  smoothed += (target - smoothed) * rate;
+  return smoothed;
 }
 
 function pushLevel(value: number) {
@@ -281,7 +303,7 @@ async function startLocked(): Promise<RecordResult<MicrophonePermission>> {
   }
 
   set({ ...IDLE, phase: "starting" });
-  levels = new Array(LEVEL_HISTORY).fill(0);
+  resetLevels();
 
   if (recorder) await teardown();
 
@@ -365,16 +387,12 @@ async function finishLocked(): Promise<RecordResult<FinishedRecording | null>> {
     return ok(null);
   }
   const startedAt = new Date(snapshot.startedAt ?? Date.now());
-  let durationMs = elapsedMs();
-  try {
-    const status = current.getStatus();
-    if (status.durationMillis > 0) durationMs = status.durationMillis;
-  } catch {
-    // Fall back to wall-clock time.
-  }
+  // Wall-clock time minus pauses; the native duration resets while paused.
+  const durationMs = elapsedMs();
+  // Read the file location before teardown releases the native recorder.
+  const uri = readUri(current);
   set({ phase: "stopping", segmentStartedAt: null, elapsedBefore: durationMs });
   const error = await teardown();
-  const uri = current.uri;
   set(IDLE);
 
   if (!uri) {
@@ -387,15 +405,24 @@ async function finishLocked(): Promise<RecordResult<FinishedRecording | null>> {
   return ok({ uri: file.uri, durationMs, startedAt });
 }
 
+function readUri(current: { uri: string | null }): string | null {
+  try {
+    return current.uri || null;
+  } catch {
+    return null;
+  }
+}
+
 async function discardLocked(): Promise<RecordResult<undefined>> {
   const current = recorder;
   if (!current) {
     set(IDLE);
     return ok(undefined);
   }
+  const uri = readUri(current);
   set({ phase: "stopping" });
   await teardown();
-  removeQuietly(current.uri);
+  removeQuietly(uri);
   set(IDLE);
   return ok(undefined);
 }

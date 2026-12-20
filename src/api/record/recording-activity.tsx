@@ -1,15 +1,6 @@
+import { Button, HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
-    Button,
-    Circle,
-    HStack,
-    Image,
-    Spacer,
-    Text,
-    VStack,
-    ZStack,
-} from "@expo/ui/swift-ui";
-import {
-    aspectRatio,
+    buttonBorderShape,
     buttonStyle,
     font,
     foregroundStyle,
@@ -18,24 +9,28 @@ import {
     lineLimit,
     monospacedDigit,
     padding,
-    resizable,
-    truncationMode,
+    tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 export type RecordingActivityProps = {
-  iconUri: string;
-  compactIconUri: string;
-  title: string;
   /** "Recording" or "Paused". */
   subtitle: string;
+  /** "Pause" or "Resume", for the expanded Dynamic Island. */
+  toggleLabel: string;
+  stopLabel: string;
   /** Epoch ms the timer counts from (now minus time already recorded). */
   timerStart: number;
   /** Epoch ms the timer is frozen at, or 0 while recording. */
   pausedAt: number;
 };
 
-/** Must match `RECORDING_*_TARGET` in `recording-live.ts`. */
+/**
+ * Built only from system pieces, like Voice Memos: a red waveform glyph, a
+ * self-running timer and bordered buttons. Widget code runs in the extension,
+ * so it cannot read app tokens; the colors are SwiftUI's named system colors.
+ * Button targets must match `RECORDING_*_TARGET` in `recording-live.ts`.
+ */
 const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActivityEnvironment) => {
   "widget";
 
@@ -43,35 +38,24 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
   const lower = new Date(props.timerStart);
   const upper = new Date(props.timerStart + 24 * 60 * 60 * 1000);
   const pauseTime = paused ? new Date(props.pausedAt) : undefined;
-  const controlSize = frame({ width: 44, height: 44 });
-  const compactSize = frame({ width: 24, height: 24 });
-  const iconStyle = [resizable(), aspectRatio({ ratio: 1, contentMode: "fit" }), frame({ width: 44, height: 44 })];
-  const compactIconStyle = [resizable(), aspectRatio({ ratio: 1, contentMode: "fit" }), compactSize];
-  const fillHeight = frame({ maxHeight: Infinity, alignment: "center" });
   const accent = paused ? "orange" : "red";
-  // Without the shared container (e.g. an unsigned build) there are no icon files: use a symbol.
-  const appIcon = () =>
-    props.iconUri ? (
-      <Image uiImage={props.iconUri} modifiers={iconStyle} />
+
+  const glyph = (size: number) =>
+    paused ? (
+      <Image systemName="pause.fill" size={size} color={accent} />
     ) : (
-      <Image systemName="waveform" size={26} color={accent} />
-    );
-  const compactIcon = () =>
-    props.compactIconUri ? (
-      <Image uiImage={props.compactIconUri} modifiers={compactIconStyle} />
-    ) : (
-      <Image systemName="waveform" size={14} color={accent} />
+      <Image systemName="waveform" size={size} color={accent} />
     );
 
-  const timer = (style: "title" | "headline" | "caption") => (
+  const timer = (textStyle: "largeTitle" | "title2" | "caption", tinted: boolean) => (
     <Text
       timerInterval={{ lower, upper }}
       countsDown={false}
       pauseTime={pauseTime}
       modifiers={[
-        font({ textStyle: style, weight: "semibold" }),
+        font({ textStyle, weight: "semibold", design: "rounded" }),
         monospacedDigit(),
-        foregroundStyle(paused ? { type: "hierarchical", style: "secondary" } : "primary"),
+        foregroundStyle(tinted ? accent : "primary"),
         lineLimit(1),
       ]}
     />
@@ -79,83 +63,88 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
 
   const status = () => (
     <HStack alignment="center" spacing={6}>
-      <Circle modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(accent)]} />
-      <Text
-        modifiers={[
-          font({ textStyle: "subheadline" }),
-          foregroundStyle({ type: "hierarchical", style: "secondary" }),
-          lineLimit(1),
-          truncationMode("tail"),
-        ]}
-      >
+      {glyph(13)}
+      <Text modifiers={[font({ textStyle: "subheadline", weight: "semibold" }), foregroundStyle(accent), lineLimit(1)]}>
         {props.subtitle}
       </Text>
     </HStack>
   );
 
-  const control = (target: string, symbol: "play.fill" | "pause.fill" | "stop.fill") => (
+  const toggleButton = (withTitle: boolean) => (
     <Button
-      target={target}
+      target="recording-toggle"
       onPress={() => props}
-      modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), controlSize]}
+      modifiers={[
+        buttonStyle("bordered"),
+        buttonBorderShape(withTitle ? "capsule" : "circle"),
+        labelStyle(withTitle ? "titleAndIcon" : "iconOnly"),
+        tint("gray"),
+      ]}
     >
-      <ZStack alignment="center" modifiers={[controlSize]}>
-        <Circle modifiers={[controlSize, foregroundStyle({ type: "hierarchical", style: "quaternary" })]} />
-        <Image systemName={symbol} size={18} color={target === "recording-stop" ? "red" : "white"} />
-      </ZStack>
+      <HStack alignment="center" spacing={6}>
+        <Image systemName={paused ? "play.fill" : "pause.fill"} size={17} color="white" />
+        {withTitle ? (
+          <Text modifiers={[font({ textStyle: "body", weight: "semibold" }), foregroundStyle("white")]}>
+            {props.toggleLabel}
+          </Text>
+        ) : null}
+      </HStack>
     </Button>
   );
 
-  const controls = () => (
-    <HStack alignment="center" spacing={10}>
-      {control("recording-toggle", paused ? "play.fill" : "pause.fill")}
-      {control("recording-stop", "stop.fill")}
-    </HStack>
+  const stopButton = (withTitle: boolean) => (
+    <Button
+      target="recording-stop"
+      onPress={() => props}
+      modifiers={[
+        buttonStyle("borderedProminent"),
+        buttonBorderShape(withTitle ? "capsule" : "circle"),
+        labelStyle(withTitle ? "titleAndIcon" : "iconOnly"),
+        tint("red"),
+      ]}
+    >
+      <HStack alignment="center" spacing={6}>
+        <Image systemName="stop.fill" size={17} color="white" />
+        {withTitle ? (
+          <Text modifiers={[font({ textStyle: "body", weight: "semibold" }), foregroundStyle("white")]}>
+            {props.stopLabel}
+          </Text>
+        ) : null}
+      </HStack>
+    </Button>
   );
 
   const banner = (
-    <HStack alignment="center" spacing={12} modifiers={[padding({ all: 14 })]}>
-      {appIcon()}
+    <HStack alignment="center" spacing={12} modifiers={[padding({ all: 16 })]}>
       <VStack alignment="leading" spacing={2}>
-        {timer("title")}
         {status()}
+        {timer("largeTitle", false)}
       </VStack>
       <Spacer />
-      {controls()}
+      <HStack alignment="center" spacing={10}>
+        {toggleButton(false)}
+        {stopButton(false)}
+      </HStack>
     </HStack>
   );
 
   return {
     banner,
     bannerSmall: banner,
-    expandedLeading: (
-      <ZStack alignment="center" modifiers={[fillHeight]}>
-        {appIcon()}
-      </ZStack>
-    ),
-    expandedCenter: (
-      <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 12 })]}>
-        {timer("title")}
-        {status()}
-      </VStack>
-    ),
-    expandedTrailing: (
-      <ZStack alignment="center" modifiers={[fillHeight]}>
-        {controls()}
-      </ZStack>
-    ),
-    compactLeading: (
-      <HStack alignment="center" spacing={4}>
-        <Circle modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(accent)]} />
-        {compactIcon()}
+    expandedLeading: <HStack modifiers={[padding({ leading: 6, top: 4 })]}>{status()}</HStack>,
+    expandedTrailing: <HStack modifiers={[padding({ trailing: 6 })]}>{timer("title2", false)}</HStack>,
+    expandedBottom: (
+      <HStack alignment="center" spacing={10} modifiers={[padding({ top: 8 })]}>
+        {toggleButton(true)}
+        <Spacer />
+        {stopButton(true)}
       </HStack>
     ),
+    compactLeading: glyph(14),
     compactTrailing: (
-      <HStack alignment="center" modifiers={[frame({ maxWidth: 56 })]}>
-        {timer("caption")}
-      </HStack>
+      <HStack modifiers={[frame({ maxWidth: 52, alignment: "trailing" })]}>{timer("caption", true)}</HStack>
     ),
-    minimal: <Circle modifiers={[frame({ width: 10, height: 10 }), foregroundStyle(accent)]} />,
+    minimal: glyph(12),
   };
 };
 

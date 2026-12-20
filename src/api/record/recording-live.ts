@@ -1,6 +1,5 @@
 import { addUserInteractionListener, type LiveActivity } from "expo-widgets";
 
-import { activityIcons } from "@/api/basalt-api/activity";
 import i18n from "@/i18n";
 
 import RecordingActivity, { type RecordingActivityProps } from "./recording-activity";
@@ -51,14 +50,12 @@ async function sync(state: RecordingSnapshot) {
     return;
   }
 
-  const icons = await activityIcons();
-
   const paused = state.phase === "paused";
   const anchor = timerAnchor(state);
   const props: RecordingActivityProps = {
-    ...icons,
-    title: i18n.t("compose.title"),
     subtitle: i18n.t(paused ? "compose.paused" : "compose.recording"),
+    toggleLabel: i18n.t(paused ? "compose.resume" : "compose.pause"),
+    stopLabel: i18n.t("compose.stop"),
     timerStart: anchor.lower,
     pausedAt: anchor.pausedAt ?? 0,
   };
