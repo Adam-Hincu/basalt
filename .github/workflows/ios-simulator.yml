@@ -96,8 +96,9 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            maestro --device "$UDID" test -e OUT="$OUT" -e THEME="$theme" .maestro/screenshots.yaml \
+            maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" .maestro/screenshots.yaml \
               || xcrun simctl io "$UDID" screenshot "$OUT/$theme-failure.png"
+            find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           done
           ls -la "$OUT"
 
