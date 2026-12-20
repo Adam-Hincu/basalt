@@ -134,9 +134,10 @@ appId: com.adamhincu.basalt
     clearState: false
     stopApp: false
 - waitForAnimationToEnd
-- tapOn:
-    text: "Pause"
-    optional: true
+- tapOn: "Pause"
+- extendedWaitUntil:
+    visible: "Paused"
+    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-15-paused
 - tapOn: "Stop"
