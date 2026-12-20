@@ -92,23 +92,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 200
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          # Ad hoc sign with the real entitlements, so the app group (shared with the
-          # Live Activity extension) exists in the simulator as it does on a device.
-          GROUP_ENTITLEMENTS="$RUNNER_TEMP/app-group.entitlements"
-          /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups array" \
-            -c "Add :com.apple.security.application-groups:0 string group.com.adamhincu.basalt" "$GROUP_ENTITLEMENTS"
-          sign() { # bundle entitlements-file (falls back to the app group alone)
-            local file="$2"; [ -f "$file" ] || file="$GROUP_ENTITLEMENTS"
-            set -- "$1" "$file"
-            codesign --force --sign - --timestamp=none --entitlements "$2" "$1" \
-              && echo "Signed $(basename "$1") with $(basename "$2")" || echo "::warning::Could not sign $1"
-          }
-          for EXT in "$APP"/PlugIns/*.appex; do
-            [ -d "$EXT" ] || continue
-            NAME=$(basename "$EXT" .appex)
-            sign "$EXT" "$(find ios -name "$NAME.entitlements" -not -path "*/build/*" | head -1)"
-          done
-          sign "$APP" "$(find ios -maxdepth 2 -name "$SCHEME.entitlements" | head -1)"
           echo "Minimum iOS version: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
           cd "$(dirname "$APP")" && zip -qry "$RUNNER_TEMP/Basalt-simulator.zip" "$(basename "$APP")"
 
