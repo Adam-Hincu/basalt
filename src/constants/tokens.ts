@@ -121,6 +121,22 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     icon: space.xxl,
   } as const;
 
+  /**
+   * Record-sheet live waveform. Pill width equals the dot diameter, with a
+   * slightly wider gap (reference ratio ~0.4 fill per slot). Heights come
+   * from these fixed values, never from the sheet, so its stretch cannot
+   * distort them. `track` is opaque so the gray-to-tint fade blends exactly.
+   */
+  export const waveform = {
+    bar: space.xs,
+    gap: space.xs + space.xxs,
+    height: space.xxxl + space.xxl,
+    tint: color.tint,
+    track: Color.ios.systemGray3,
+    /** Gap between the waveform and the pause/stop controls. */
+    toControls: space.xxxl + space.lg,
+  } as const;
+
   /** Note playback bar — standard liquid-glass control diameter. */
   export const playbackControl = {
     size: space.xxxl + space.xl,
