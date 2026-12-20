@@ -34,13 +34,17 @@ Your environment's own rules may tell you to create a new branch (for example a 
 
 ## GitHub Actions
 
-This repository is public, so it uses GitHub's free Actions quota: unlimited minutes on the standard GitHub-hosted runners, macOS included. As long as that stays free and unlimited, use it without restriction. Build, test, and use the macOS runner freely; run preview builds, simulator builds, and anything else that helps verify the app. Use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. Builds on runners must not use EAS unless the user explicitly asks for it (see the EAS section). Existing workflows live in `.github/workflows/`; `eas-build.yml` uses EAS, so only run it when explicitly asked.
+Never start a build, workflow run, or any other GitHub Actions job on your own. This covers preview builds, simulator builds, screenshot runs, EAS builds, icon renders, and anything else on a runner. Start one only when the user explicitly asks for it in their message, and only the run they asked for. Permission is not carried over: asking for one build does not allow you to start another later, re-run it, or start follow-up runs after a code change. If you think a run would help, say so and wait for the user to ask.
+
+Do not add workflow triggers that start runs automatically (`push`, `pull_request`, `schedule`, and so on). Workflows run only through `workflow_dispatch`, started by hand.
+
+When the user asks for a run, use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. Builds on runners must not use EAS unless the user explicitly asks for it (see the EAS section). Existing workflows live in `.github/workflows/`: `ios-simulator.yml` builds the app for the iOS Simulator without EAS and captures screenshots (choose iOS 26, iOS 17, or both); `eas-build.yml` uses EAS, so only run it when the user explicitly asks for it.
 
 ## Testing and screenshots
 
-Always test the app before saying a feature is done. A feature is done only when it is polished and working, verified by actually running it, not just by compiling or reading the code.
+A feature is done only when it is polished and working. Because builds run only when the user asks, finish the change, check what you can without a build (types, lint, reading the code), then tell the user the feature is ready to build and verify. Do not call it verified until it has been run.
 
-Whenever we implement a feature, always provide up-to-date iOS screenshots of the app showing it. Build the app for the iOS Simulator on the macOS runner, run it, and capture screenshots of the affected screens (for example with `xcrun simctl io booted screenshot`). Never present old screenshots as current.
+When the user asks for a build or screenshots, use `ios-simulator.yml` to build for the iOS Simulator, run the app, and capture screenshots of the affected screens. Never present old screenshots as current.
 
 ## Machine context
 

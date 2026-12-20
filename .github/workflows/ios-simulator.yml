@@ -1,7 +1,7 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
 # then runs it on the chosen iOS version(s) and captures light and dark
 # screenshots of the main screens with Maestro. Defaults to the latest iOS;
-# pick an older one (or both, in parallel) when starting the run manually.
+# pick an older one (or both, in parallel). Runs only when started by hand.
 
 name: iOS Simulator Screenshots
 
@@ -17,11 +17,6 @@ on:
           - "26"
           - "17"
           - "26 and 17"
-  push:
-    branches: [master]
-    paths:
-      - .github/workflows/ios-simulator.yml
-      - .maestro/**
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
