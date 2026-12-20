@@ -1,11 +1,22 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
-# then runs it on several iOS versions in parallel and captures light and dark
-# screenshots of the main screens with Maestro.
+# then runs it on the chosen iOS version(s) and captures light and dark
+# screenshots of the main screens with Maestro. Defaults to the latest iOS;
+# pick an older one (or both, in parallel) when starting the run manually.
 
 name: iOS Simulator Screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      ios:
+        description: iOS version(s) to screenshot
+        required: true
+        type: choice
+        default: "26"
+        options:
+          - "26"
+          - "17"
+          - "26 and 17"
   push:
     branches: [master]
     paths:
@@ -23,8 +34,24 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
 
     steps:
+      - name: Choose iOS versions
+        id: matrix
+        env:
+          IOS: ${{ github.event.inputs.ios || '26' }}
+        run: |
+          ios26='{"ios":"26","runner":"macos-26","device":"iPhone 17 Pro"}'
+          ios17='{"ios":"17","runner":"macos-14","device":"iPhone 15 Pro"}'
+          case "$IOS" in
+            "26") list="$ios26" ;;
+            "17") list="$ios17" ;;
+            *) list="$ios26,$ios17" ;;
+          esac
+          echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -82,14 +109,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - ios: "26"
-            runner: macos-26
-            device: iPhone 17 Pro
-          - ios: "17"
-            runner: macos-14
-            device: iPhone 15 Pro
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     permissions:
       contents: read
 
