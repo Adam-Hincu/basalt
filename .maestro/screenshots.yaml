@@ -1,5 +1,7 @@
-# Walks the main screens and captures screenshots.
+# Walks every screen with sample data and captures screenshots, including the
+# recording sheet and its Live Activity in the Dynamic Island.
 # Run with: maestro test --test-output-dir <dir> -e THEME=light .maestro/screenshots.yaml
+# Needs a build with EXPO_PUBLIC_DEV_TOOLS=1 (sample data lives in dev tools).
 appId: com.adamhincu.basalt
 ---
 - launchApp:
@@ -8,19 +10,115 @@ appId: com.adamhincu.basalt
     visible: "Drafts"
     timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-01-notes
+- takeScreenshot: ${THEME}-01-notes-empty
+
+# Sample data
+- openLink: "basalt://dev-tools"
+- extendedWaitUntil:
+    visible: "Add Sample Notes"
+    timeout: 15000
+- tapOn: "Add Sample Notes"
+- extendedWaitUntil:
+    visible: "Add Sample Notes"
+    timeout: 15000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Launch sync: beta checklist and owners"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-02-notes
+
+# Note detail
+- tapOn: "Launch sync: beta checklist and owners"
+- extendedWaitUntil:
+    visible: "Key Points"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03-note
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-04-note-scrolled
+- tapOn: "More"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-05-note-menu
+- tapOn:
+    point: "50%,90%"
+- tapOn: "Back"
+- waitForAnimationToEnd
+
+# Drafts and a draft
 - tapOn: "Drafts"
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-02-drafts
+- takeScreenshot: ${THEME}-06-drafts
+- tapOn: "Morning Recording"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-07-draft
+- tapOn: "Back"
+- waitForAnimationToEnd
+
+# Trash
+- tapOn:
+    id: "trash"
+    optional: true
+- tapOn:
+    text: "Delete"
+    index: 0
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-08-trash
+- tapOn:
+    text: "Close"
+    optional: true
+- waitForAnimationToEnd
+
+# Settings
 - tapOn: "Settings"
 - extendedWaitUntil:
     visible: "Custom Rules"
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-03-settings
+- takeScreenshot: ${THEME}-09-settings
+- tapOn: "Custom Rules"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-10-custom-rules
+- tapOn: "Back"
+- tapOn: "Language"
+- tapOn: "AI Overview"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-11-ai-language
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-12-account
+- tapOn: "Back"
+- waitForAnimationToEnd
+
+# Recording, then the Live Activity
+- tapOn: "New Note"
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Recording"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ${THEME}-13-recording
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${THEME}-14-dynamic-island
+- launchApp:
+    clearState: false
+    stopApp: false
+- waitForAnimationToEnd
 - tapOn:
-    text: "New Note"
+    text: "Pause"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-15-paused
+- tapOn:
+    text: "Stop"
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: ${THEME}-04-compose
+- takeScreenshot: ${THEME}-16-saved

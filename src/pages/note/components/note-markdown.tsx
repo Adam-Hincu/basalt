@@ -16,6 +16,8 @@ type MarkdownRenderer = typeof Markdown;
 
 export type NoteMarkdownProps = {
   noteId: string;
+  /** Changes when the note's content does, to reload it. */
+  version?: string;
 };
 
 function NoteMarkdownLoader() {
@@ -58,7 +60,7 @@ function afterNextPaint(callback: () => void) {
   };
 }
 
-export function NoteMarkdown({ noteId }: NoteMarkdownProps) {
+export function NoteMarkdown({ noteId, version }: NoteMarkdownProps) {
   const [Renderer, setRenderer] = useState<MarkdownRenderer | null>(null);
   const [document, setDocument] = useState<MarkdownDocument | null>(null);
 
@@ -97,7 +99,7 @@ export function NoteMarkdown({ noteId }: NoteMarkdownProps) {
       cancelled = true;
       cancelPaint();
     };
-  }, [noteId]);
+  }, [noteId, version]);
 
   if (!Renderer || !document) {
     return <NoteMarkdownLoader />;

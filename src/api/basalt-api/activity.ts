@@ -1,6 +1,6 @@
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
-import { type LiveActivity, widgetsDirectory } from "expo-widgets";
+import { after, type LiveActivity, widgetsDirectory } from "expo-widgets";
 
 import i18n from "@/i18n";
 
@@ -15,6 +15,8 @@ const ICON_NAME = "app-icon-light.png";
 const COMPACT_ICON_NAME = "logo-light-activity.png";
 const DEEP_LINK = "basalt://";
 const STALE_MS = 15 * 60 * 1000;
+/** How long a finished job stays on the Lock Screen. */
+const CONCLUDED_MS = 10 * 60 * 1000;
 
 const GENERATE_PROGRESS: Record<JobStatus, number> = {
   CREATED: 0,
@@ -40,6 +42,52 @@ let lastKey = "";
 let syncing = false;
 let queued = false;
 let publishEpoch = 0;
+let noteTitle: string | null = null;
+/** Activities showing a final state: left alone until the system removes them. */
+const concluded = new Set<string>();
+
+/** Names the note being generated, shown as the activity's title. */
+export function setActivityNoteTitle(title: string | null) {
+  const next = title?.trim() || null;
+  if (next === noteTitle) {
+    return;
+  }
+  noteTitle = next;
+  lastKey = "";
+  void syncActivity();
+}
+
+/**
+ * Shows the job's outcome on the running activity and lets it linger on the
+ * Lock Screen, instead of vanishing the moment the job ends.
+ */
+export async function concludeActivity(outcome: "done" | "failed", title?: string | null) {
+  publishEpoch += 1;
+  lastKey = "";
+  const activity = instance ?? JobActivity.getInstances().find((item) => !concluded.has(item.getId())) ?? null;
+  instance = null;
+  if (!activity || !iconUri || !compactIconUri) {
+    return;
+  }
+  const id = activity.getId();
+  concluded.add(id);
+  const props: JobActivityProps = {
+    state: outcome,
+    iconUri,
+    compactIconUri,
+    title: title?.trim() || noteTitle || i18n.t("liveActivity.title"),
+    subtitle: i18n.t(outcome === "done" ? "liveActivity.done" : "liveActivity.failed"),
+    progress: 1,
+    spinning: false,
+    stopLabel: i18n.t("liveActivity.stop"),
+  };
+  noteTitle = null;
+  try {
+    await activity.end(after(new Date(Date.now() + CONCLUDED_MS)), props);
+  } catch {
+    // The system may already have removed it.
+  }
+}
 
 export function startActivityRuntime() {
   if (started) {
@@ -95,11 +143,11 @@ async function publishActivity() {
   }
 
   const props = propsFrom(snapshot, iconUri, compactIconUri);
-  const key = `${props.subtitle}:${Math.round(props.progress * 100)}:${props.spinning}`;
+  const key = `${props.title}:${props.subtitle}:${Math.round(props.progress * 100)}:${props.spinning}`;
   const staleDate = new Date(Date.now() + STALE_MS);
 
   if (!instance) {
-    instance = JobActivity.getInstances()[0] ?? null;
+    instance = JobActivity.getInstances().find((item) => !concluded.has(item.getId())) ?? null;
   }
 
   if (generation !== publishEpoch) {
@@ -114,6 +162,13 @@ async function publishActivity() {
     return;
   }
 
+  // A new job replaces the previous job's lingering outcome.
+  for (const previous of JobActivity.getInstances()) {
+    if (concluded.has(previous.getId())) {
+      concluded.delete(previous.getId());
+      void previous.end("immediate").catch(() => {});
+    }
+  }
   lastKey = key;
   instance = JobActivity.start(props, DEEP_LINK, staleDate);
 }
@@ -132,7 +187,7 @@ async function endActivity() {
       continue;
     }
     const id = activity.getId();
-    if (seen.has(id)) {
+    if (seen.has(id) || concluded.has(id)) {
       continue;
     }
     seen.add(id);
@@ -174,9 +229,10 @@ function propsFrom(
   }
 
   return {
+    state: "active",
     iconUri: uri,
     compactIconUri: compactUri,
-    title: i18n.t("liveActivity.title"),
+    title: noteTitle ?? i18n.t("liveActivity.title"),
     subtitle,
     progress,
     spinning,
@@ -197,6 +253,14 @@ function phaseOf(status: JobStatus): "queue" | "upload" | "generate" {
     return "queue";
   }
   return "generate";
+}
+
+/** Icons copied into the shared widgets folder, for any Live Activity. */
+export async function activityIcons(): Promise<{ iconUri: string; compactIconUri: string } | null> {
+  if (!iconUri || !compactIconUri) {
+    await ensureIcons();
+  }
+  return iconUri && compactIconUri ? { iconUri, compactIconUri } : null;
 }
 
 async function ensureIcons() {

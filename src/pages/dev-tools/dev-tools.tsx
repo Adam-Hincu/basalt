@@ -3,6 +3,7 @@ import { onJobChange } from "@/api/basalt-api/notify";
 import { loadPersisted } from "@/api/basalt-api/persist";
 import type { PersistedJob } from "@/api/basalt-api/types";
 import { FormRow } from "@/components/ui/form-row";
+import { addSampleNotes, removeAllNotes } from "@/pages/dev-tools/seed";
 import {
   color,
   fg,
@@ -10,6 +11,7 @@ import {
   fontStyle,
   hostStyle,
   wrapText,
+  keepHostView,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
@@ -59,6 +61,7 @@ export function DevToolsPage() {
   const [sending, setSending] = useState(false);
   const [snapshot, setSnapshot] = useState<PersistedJob | null>(readSnapshot);
   const [response, setResponse] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     return onJobChange(() => {
@@ -131,8 +134,24 @@ export function DevToolsPage() {
         style={{ backgroundColor: "transparent" }}
         largeStyle={{ backgroundColor: "transparent" }}
       />
-      <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
+      <Host style={hostStyle.screen} seedColor={color.tint} {...keepHostView}>
         <Form>
+          <Section title={t("devTools.samples.section")}>
+            <Button
+              label={seeding ? t("devTools.samples.adding") : t("devTools.samples.add")}
+              onPress={() => {
+                setSeeding(true);
+                void addSampleNotes().finally(() => setSeeding(false));
+              }}
+              modifiers={[disabled(seeding)]}
+            />
+            <Button
+              label={t("devTools.samples.removeAll")}
+              role="destructive"
+              onPress={() => removeAllNotes()}
+              modifiers={[fg.destructive]}
+            />
+          </Section>
           <Section title={t("devTools.basaltApi.section")}>
             <FormRow onPress={() => void pickFile()}>
               <Text modifiers={[flexLeading]}>

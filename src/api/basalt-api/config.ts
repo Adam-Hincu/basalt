@@ -1,3 +1,5 @@
+import { apiKey as storedApiKey, baseUrl as serverBaseUrl } from "@/api/account";
+
 import { error, fail, ok } from "./error";
 import type { BasaltResult } from "./types";
 
@@ -57,14 +59,14 @@ export type BasaltConfig = {
 };
 
 export function readConfig(): BasaltResult<BasaltConfig> {
-  const baseUrl = normalizeBaseUrl(env("EXPO_PUBLIC_BASALT_BASE_URL"));
-  const apiKey = env("EXPO_PUBLIC_BASALT_API_KEY");
+  const baseUrl = serverBaseUrl();
+  const apiKey = storedApiKey();
 
   if (!baseUrl) {
-    return fail(error("CONFIG", "EXPO_PUBLIC_BASALT_BASE_URL is not set"));
+    return fail(error("CONFIG", "The Basalt server address is not set"));
   }
   if (!apiKey) {
-    return fail(error("CONFIG", "EXPO_PUBLIC_BASALT_API_KEY is not set"));
+    return fail(error("SIGNED_OUT", "Sign in to your Basalt account to generate notes"));
   }
 
   return ok({ baseUrl, apiKey });
@@ -120,11 +122,4 @@ function isGenericMime(mimeType: string): boolean {
   );
 }
 
-function env(name: string): string {
-  const value = process.env[name];
-  return typeof value === "string" ? value.trim() : "";
-}
 
-function normalizeBaseUrl(value: string): string {
-  return value.replace(/\/+$/, "");
-}

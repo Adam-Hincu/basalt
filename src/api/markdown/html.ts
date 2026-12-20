@@ -41,7 +41,7 @@ export function foldInlineHtml(
     }
 
     if (hasInlineChildren(node)) {
-      out.push({ ...node, children: foldInlineHtml(node.children, source) });
+      out.push({ ...node, children: foldInlineHtml(node.children, source) } as MarkdownInline);
     } else {
       out.push(node);
     }

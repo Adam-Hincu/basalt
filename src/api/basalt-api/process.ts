@@ -1,5 +1,7 @@
 import { File } from "expo-file-system";
 
+import { jobOptions } from "@/api/preferences";
+
 import { beginWork, bindJob, isCancelled, isHalted, isJobHalted } from "./cancel-state";
 import { isAllowedMimeType, MAX_BYTES, preferredMimeType, readConfig } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
@@ -145,7 +147,7 @@ function track(
 }
 
 async function createAndAdvance(input: ProcessInput, token: number): Promise<BasaltResult<Job>> {
-  const created = await createJob();
+  const created = await createJob(jobOptions());
   if (!created.ok) {
     return created;
   }

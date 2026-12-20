@@ -1,16 +1,19 @@
 import { useTranslation } from "@/i18n";
-import { NotesList } from "@/pages/shared/notes-list";
-import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
+import { NotesList, noteActions, useNoteItems } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
+
+const actions = noteActions("drafts");
 
 export function DraftsPage() {
   const { t } = useTranslation();
+  const items = useNoteItems("drafts");
 
   return (
     <>
       <Toolbar />
       <NotesList
-        items={drafts}
+        items={items}
+        {...actions}
         showDescription={false}
         empty={{
           title: t("drafts.empty.title"),

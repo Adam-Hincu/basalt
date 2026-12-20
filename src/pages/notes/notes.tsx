@@ -1,17 +1,20 @@
 import { useTranslation } from "@/i18n";
-import { NotesList } from "@/pages/shared/notes-list";
-import notes from "@/pages/shared/placeholder-data/notes/index.json";
+import { NotesList, noteActions, useNoteItems } from "@/pages/shared/notes-list";
 import { Toolbar } from "@/pages/shared/toolbar";
 import * as SplashScreen from "expo-splash-screen";
 
+const actions = noteActions("notes");
+
 export function NotesPage() {
   const { t } = useTranslation();
+  const items = useNoteItems("notes");
 
   return (
     <>
       <Toolbar />
       <NotesList
-        items={notes}
+        items={items}
+        {...actions}
         empty={{
           title: t("notes.empty.title"),
           description: t("notes.empty.description"),

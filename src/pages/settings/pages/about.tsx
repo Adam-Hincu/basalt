@@ -10,13 +10,16 @@ import {
   fontStyle,
   hostStyle,
   space,
+  keepHostView,
 } from "@/constants/tokens";
+import { links, openLink } from "@/constants/links";
 import { useTranslation } from "@/i18n";
 import {
   Form,
   Host,
   Image,
   Section,
+  Spacer,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
@@ -75,7 +78,7 @@ function AboutHero() {
             />
           </VStack>
         ) : (
-          <VStack modifiers={[iconFrame]} />
+          <Spacer modifiers={[iconFrame]} />
         )}
         <Text
           modifiers={[
@@ -113,9 +116,10 @@ function AboutHero() {
   );
 }
 
-function LegalRow({ title }: { title: string }) {
+function LegalRow({ title, url }: { title: string; url?: string }) {
+  if (!url) return null;
   return (
-    <FormRow onPress={() => {}}>
+    <FormRow onPress={() => void openLink(url)}>
       <Text modifiers={[flexLeading]}>{title}</Text>
       <Image
         systemName="arrow.up.right"
@@ -132,14 +136,14 @@ export function AboutPage() {
   return (
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
-      <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
+      <Host style={hostStyle.screen} seedColor={color.tint} {...keepHostView}>
         <Form>
           <Section>
             <AboutHero />
           </Section>
           <Section>
-            <LegalRow title={t("settings.about.termsOfService")} />
-            <LegalRow title={t("settings.about.privacyPolicy")} />
+            <LegalRow title={t("settings.about.termsOfService")} url={links.terms} />
+            <LegalRow title={t("settings.about.privacyPolicy")} url={links.privacy} />
           </Section>
         </Form>
       </Host>

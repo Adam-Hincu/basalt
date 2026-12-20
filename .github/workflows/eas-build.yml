@@ -152,6 +152,27 @@ jobs:
           fi
           eas "${ARGS[@]}"
 
+      # Hosting only: `eas upload` stores the IPA this runner built and returns
+      # an expo.dev page with an Install button / QR code for registered devices.
+      - name: Publish install link
+        if: steps.profile.outputs.value != 'production'
+        continue-on-error: true
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -o pipefail
+          eas upload --platform ios --build-path "$EAS_LOCAL_BUILD_ARTIFACTS_DIR/basalt.ipa" --json --non-interactive \
+            | tee "$RUNNER_TEMP/upload.json"
+          LINK=$(python3 -c 'import json,sys,re; t=open(sys.argv[1]).read(); m=re.findall(r"https://expo\.dev/[^\s\"]+", t); print(m[-1] if m else "")' "$RUNNER_TEMP/upload.json")
+          if [ -n "$LINK" ]; then
+            echo "Install link: $LINK"
+            {
+              echo "## Install on iPhone"
+              echo ""
+              echo "Open on your iPhone (registered devices only): $LINK"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:

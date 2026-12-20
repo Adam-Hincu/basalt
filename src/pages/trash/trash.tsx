@@ -2,23 +2,29 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { NotesListView } from "@/pages/shared/notes-list";
-import trash from "@/pages/shared/placeholder-data/trash/index.json";
-import { Button } from "@expo/ui/swift-ui";
+import { notes } from "@/api/notes";
+import { notifyWarning } from "@/haptics";
+import { NotesListView, noteActions, useNoteItems } from "@/pages/shared/notes-list";
+import { Button, ConfirmationDialog, Text } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
+  disabled,
   labelStyle,
   presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+const actions = noteActions("trash");
 
 /** Shared trash list — used inside the trash sheet. */
 export function TrashPage() {
   const { t } = useTranslation();
+  const items = useNoteItems("trash");
 
   return (
     <NotesListView
-      items={trash}
+      items={items}
+      {...actions}
       trashed
       empty={{
         title: t("trash.empty.title"),
@@ -42,6 +48,8 @@ export function TrashSheet({
   anchor,
 }: TrashSheetProps) {
   const { t } = useTranslation();
+  const items = useNoteItems("trash");
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <BottomSheet
@@ -54,17 +62,46 @@ export function TrashSheet({
       >
         <NavigationStack.Header title={t("trash.title")}>
           <NavigationStack.Toolbar placement="topBarLeading">
-            <Button
-              label={t("trash.deleteAll")}
-              systemImage="minus.circle"
-              role="destructive"
-              onPress={() => {}}
-              modifiers={[
-                labelStyle("iconOnly"),
-                buttonStyle("plain"),
-                fg.destructive,
-              ]}
-            />
+            <ConfirmationDialog
+              title={t("trash.deleteAllTitle")}
+              isPresented={confirming}
+              onIsPresentedChange={setConfirming}
+              titleVisibility="visible"
+            >
+              <ConfirmationDialog.Trigger>
+                <Button
+                  label={t("trash.deleteAll")}
+                  systemImage="minus.circle"
+                  role="destructive"
+                  onPress={() => {
+                    if (items.length > 0) {
+                      notifyWarning();
+                      setConfirming(true);
+                    }
+                  }}
+                  modifiers={[
+                    labelStyle("iconOnly"),
+                    buttonStyle("plain"),
+                    fg.destructive,
+                    disabled(items.length === 0),
+                  ]}
+                />
+              </ConfirmationDialog.Trigger>
+              <ConfirmationDialog.Actions>
+                <Button
+                  role="destructive"
+                  label={t("trash.deleteAllConfirm")}
+                  onPress={() => {
+                    setConfirming(false);
+                    notes.emptyTrash();
+                  }}
+                />
+                <Button role="cancel" label={t("actions.cancel")} onPress={() => setConfirming(false)} />
+              </ConfirmationDialog.Actions>
+              <ConfirmationDialog.Message>
+                <Text>{t("trash.deleteAllMessage")}</Text>
+              </ConfirmationDialog.Message>
+            </ConfirmationDialog>
           </NavigationStack.Toolbar>
           <NavigationStack.Toolbar placement="topBarTrailing">
             <NavigationStack.CloseButton

@@ -23,7 +23,7 @@ export function MarkdownImage({ node }: MarkdownImageProps) {
       >
         <VStack alignment="center" spacing={space.sm}>
           <Image
-            systemName="photo.slash"
+            systemName="photo.badge.exclamationmark"
             color={color.destructive}
             modifiers={[fontStyle("title2")]}
           />

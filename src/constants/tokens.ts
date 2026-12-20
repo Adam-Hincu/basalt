@@ -393,6 +393,13 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
    * break UIKit large-title scroll linking (Expo / react-native-screens). Use
    * Stack `contentStyle` for the screen background instead.
    */
+  /**
+   * Spread on a screen `Host` to keep its native view in the hierarchy, so
+   * UIKit large-title scroll linking finds the scroll view. `HostProps` does
+   * not declare it, but the Host forwards it to the native view.
+   */
+  export const keepHostView: object = { collapsable: false };
+
   export const hostStyle = {
     screen: {
       flex: 1,

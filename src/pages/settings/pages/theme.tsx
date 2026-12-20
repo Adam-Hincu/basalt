@@ -6,6 +6,7 @@ import {
   flexLeading,
   fontStyle,
   hostStyle,
+  keepHostView,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Form, Host, Image, Section, Text } from "@expo/ui/swift-ui";
@@ -25,7 +26,7 @@ export function ThemePage() {
   return (
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
-      <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
+      <Host style={hostStyle.screen} seedColor={color.tint} {...keepHostView}>
         <Form>
           <Section
             footer={

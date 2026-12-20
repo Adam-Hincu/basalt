@@ -8,6 +8,7 @@ import {
   fontStyle,
   hostStyle,
   space,
+  keepHostView,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
@@ -21,13 +22,16 @@ import {
 } from "@expo/ui/swift-ui";
 import { listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter, type Href } from "expo-router";
-import type { ComponentProps } from "react";
+import { useAccount } from "@/api/account";
+import { canRate, inviteFriend, links, openLink, rate } from "@/constants/links";
+import { useEffect, useState, type ComponentProps } from "react";
 
 type SystemImage = NonNullable<ComponentProps<typeof Label>["systemImage"]>;
 
 function AccountRow() {
   const { t } = useTranslation();
   const router = useRouter();
+  const account = useAccount();
 
   return (
     <FormRow
@@ -52,10 +56,10 @@ function AccountRow() {
         modifiers={[flexLeading]}
       >
         <Text modifiers={[fontStyle("title3", { weight: "bold" }), fg.primary]}>
-          {t("settings.account.signIn")}
+          {account.connected ? t("settings.account.title") : t("settings.account.signIn")}
         </Text>
         <Text modifiers={[fontStyle("subheadline"), fg.secondary]}>
-          {t("settings.account.title")}
+          {account.connected ? account.host : t("settings.account.signInHint")}
         </Text>
       </VStack>
       <Image
@@ -71,10 +75,12 @@ function SettingsLink({
   title,
   systemImage,
   href,
+  onPress,
 }: {
   title: string;
   systemImage: SystemImage;
   href?: Href;
+  onPress?: () => void;
 }) {
   const router = useRouter();
 
@@ -83,6 +89,8 @@ function SettingsLink({
       onPress={() => {
         if (href) {
           router.push(href);
+        } else {
+          onPress?.();
         }
       }}
     >
@@ -102,6 +110,11 @@ function SettingsLink({
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const [rateable, setRateable] = useState(false);
+
+  useEffect(() => {
+    void canRate().then(setRateable);
+  }, []);
 
   return (
     <>
@@ -109,7 +122,7 @@ export function SettingsPage() {
         style={{ backgroundColor: "transparent" }}
         largeStyle={{ backgroundColor: "transparent" }}
       />
-      <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
+      <Host style={hostStyle.screen} seedColor={color.tint} {...keepHostView}>
         <Form>
           <Section>
             <AccountRow />
@@ -137,20 +150,26 @@ export function SettingsPage() {
             <SettingsLink
               title={t("settings.invite.title")}
               systemImage="person.badge.plus"
+              onPress={() => void inviteFriend(t("settings.invite.message"))}
             />
-            <SettingsLink
-              title={t("settings.rate.title")}
-              systemImage="star"
-            />
+            {rateable ? (
+              <SettingsLink
+                title={t("settings.rate.title")}
+                systemImage="star"
+                onPress={() => void rate()}
+              />
+            ) : null}
           </Section>
           <Section>
             <SettingsLink
               title={t("settings.help.title")}
               systemImage="questionmark.circle"
+              onPress={() => void openLink(links.help)}
             />
             <SettingsLink
               title={t("settings.website.title")}
               systemImage="safari"
+              onPress={() => void openLink(links.website)}
             />
           </Section>
           <Section>

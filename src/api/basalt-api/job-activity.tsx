@@ -24,7 +24,11 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
+export type JobActivityState = "active" | "done" | "failed";
+
 export type JobActivityProps = {
+  /** `done` and `failed` are the final states shown after the job ends. */
+  state?: JobActivityState;
   iconUri: string;
   compactIconUri: string;
   title: string;
@@ -44,6 +48,10 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
   const subtitle = props.subtitle;
   const spinning = props.spinning;
   const knownProgress = spinning ? undefined : progress;
+  const state = props.state ?? "active";
+  const ended = state !== "active";
+  const symbol = state === "done" ? "checkmark.circle.fill" : "exclamationmark.circle.fill";
+  const symbolColor = state === "done" ? "green" : "orange";
   const iconTextGap = 12;
 
   const compactSize = frame({ width: 24, height: 24 });
@@ -94,6 +102,16 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     </HStack>
   );
 
+  const outcome = (size: ReturnType<typeof frame>) => (
+    <Image
+      systemName={symbol}
+      color={symbolColor}
+      modifiers={[resizable(), aspectRatio({ ratio: 1, contentMode: "fit" }), size]}
+    />
+  );
+
+  const trailing = () => (ended ? outcome(expandedSize) : progressControl());
+
   const progressControl = () => (
     <ZStack alignment="center" modifiers={[expandedSize]}>
       {circularProgress()}
@@ -114,7 +132,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     <HStack alignment="center" modifiers={[padding({ all: 14 })]}>
       {iconAndText()}
       <Spacer />
-      {progressControl()}
+      {trailing()}
     </HStack>
   );
 
@@ -134,12 +152,13 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     ),
     expandedTrailing: (
       <ZStack alignment="center" modifiers={[fillHeight]}>
-        {progressControl()}
+        {trailing()}
       </ZStack>
     ),
     compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
-    compactTrailing:
-      knownProgress == null ? (
+    compactTrailing: ended ? (
+      outcome(compactSize)
+    ) : knownProgress == null ? (
         <ProgressView modifiers={compactCircularStyle} />
       ) : (
         <ProgressView value={knownProgress} modifiers={compactCircularStyle} />

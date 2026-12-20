@@ -16,6 +16,12 @@
       "progress": "Progress",
       "percent": "{{percent}}%",
       "response": "Response"
+    },
+    "samples": {
+      "section": "Sample Data",
+      "add": "Add Sample Notes",
+      "adding": "Adding…",
+      "removeAll": "Remove All Notes"
     }
   },
   "actions": {
@@ -25,7 +31,15 @@
     "pin": "Pin",
     "unpin": "Unpin",
     "recover": "Recover",
-    "profile": "Profile"
+    "profile": "Profile",
+    "cancel": "Cancel",
+    "share": "Share",
+    "copy": "Copy",
+    "rename": "Rename",
+    "more": "More",
+    "retry": "Try Again",
+    "done": "Done",
+    "save": "Save"
   },
   "notes": {
     "title": "Notes",
@@ -47,7 +61,11 @@
     "empty": {
       "title": "No Trash",
       "description": "Deleted notes will appear here."
-    }
+    },
+    "deleteAllTitle": "Delete all notes in Trash?",
+    "deleteAllMessage": "This can’t be undone.",
+    "deleteAllConfirm": "Delete All",
+    "retention": "Notes are deleted forever after 30 days."
   },
   "note": {
     "title": "Note",
@@ -61,13 +79,24 @@
       "skipForward": "Skip forward 10 seconds",
       "loading": "Loading audio"
     },
-    "generateNotes": "Generate Notes"
+    "generateNotes": "Generate Notes",
+    "menu": "More",
+    "pinned": "Pinned",
+    "delete": "Move to Trash",
+    "copyText": "Copy Text",
+    "share": "Share",
+    "rename": "Rename",
+    "copied": "Copied",
+    "missing": "This note was deleted.",
+    "recorded": "Recorded {{date}}"
   },
   "liveActivity": {
     "title": "Basalt",
     "queue": "Waiting in queue",
     "uploading": "Uploading {{percent}}%",
     "generating": "Generating Notes",
+    "done": "Notes ready",
+    "failed": "Couldn’t generate notes",
     "stop": "Stop"
   },
   "markdown": {
@@ -85,10 +114,38 @@
     "title": "New Note",
     "pause": "Pause",
     "play": "Play",
-    "stop": "Stop"
+    "stop": "Stop",
+    "recording": "Recording",
+    "paused": "Paused",
+    "interrupted": "Paused by another app",
+    "resume": "Resume",
+    "done": "Done",
+    "discard": "Discard",
+    "discardTitle": "Discard this recording?",
+    "discardMessage": "The audio you recorded will be deleted.",
+    "discardConfirm": "Discard Recording",
+    "keepRecording": "Keep Recording",
+    "starting": "Getting the microphone ready…",
+    "tooShort": "Recording was too short to save.",
+    "saveFailed": "Couldn’t save the recording.",
+    "startFailed": "Couldn’t start recording.",
+    "tryAgain": "Try Again",
+    "permissionTitle": "Microphone Access",
+    "permissionMessage": "Basalt records your voice to turn it into notes. Audio stays on your iPhone until you generate notes.",
+    "permissionAllow": "Allow Microphone",
+    "permissionDeniedMessage": "Microphone access is turned off. Turn it on in Settings to record.",
+    "openSettings": "Open Settings",
+    "defaultTitle": {
+      "morning": "Morning Recording",
+      "afternoon": "Afternoon Recording",
+      "evening": "Evening Recording",
+      "night": "Night Recording"
+    }
   },
   "noteItem": {
-    "emptyDescription": "No additional text"
+    "emptyDescription": "No additional text",
+    "generating": "Generating notes…",
+    "failed": "Couldn’t generate notes"
   },
   "notesList": {
     "pinned": "Pinned",
@@ -101,18 +158,34 @@
   "settings": {
     "title": "Settings",
     "customRules": {
-      "title": "Custom Rules"
+      "title": "Custom Rules",
+      "placeholder": "For example: Write action items as a checklist. Keep summaries under five sentences.",
+      "footer": "Basalt follows these rules whenever it writes notes. Up to {{max}} characters.",
+      "count": "{{count}} / {{max}}"
     },
     "account": {
       "title": "Basalt Account",
-      "signIn": "Sign In"
+      "signIn": "Sign In",
+      "connected": "Connected",
+      "server": "Server",
+      "status": "Status",
+      "keyPlaceholder": "Access Key",
+      "keyFooter": "Paste the access key for your Basalt server. It’s stored in your iPhone’s Keychain and only sent to your server.",
+      "invalidKey": "That key wasn’t accepted. Check it and try again.",
+      "offline": "Couldn’t reach the server. Check your connection and try again.",
+      "signOut": "Sign Out",
+      "signOutTitle": "Sign out of Basalt?",
+      "signOutMessage": "Your notes stay on this iPhone. You’ll need your access key to generate new notes.",
+      "signInHint": "Connect to generate notes"
     },
     "language": {
       "title": "Language",
       "app": "App",
       "aiOverview": "AI Overview",
       "aiOverviewDescription": "This language is used for AI-generated overviews of your notes.",
-      "english": "English"
+      "english": "English",
+      "automatic": "Same as Recording",
+      "automaticDescription": "Notes are written in the language that was spoken."
     },
     "theme": {
       "title": "Theme",
@@ -141,6 +214,27 @@
     },
     "help": {
       "title": "Help"
+    }
+  },
+  "generate": {
+    "phase": {
+      "starting": "Starting…",
+      "queue": "Waiting in queue",
+      "upload": "Uploading {{percent}}%",
+      "process": "Writing your notes"
+    },
+    "background": "You can close Basalt. Generation keeps going, and progress shows on your Lock Screen.",
+    "cancel": "Cancel",
+    "failedTitle": "Couldn’t generate notes",
+    "signInToGenerate": "Sign In to Generate Notes",
+    "error": {
+      "signedOut": "Sign in to your Basalt account, then try again.",
+      "offline": "You’re offline or the connection dropped. Try again when you’re back online.",
+      "tooLarge": "This recording is too large to process.",
+      "badAudio": "The audio couldn’t be read. Try recording again.",
+      "busy": "Another note is generating. This one can start when it’s done.",
+      "missing": "This recording is no longer available.",
+      "generic": "Something went wrong on our side. Try again in a moment."
     }
   }
 }

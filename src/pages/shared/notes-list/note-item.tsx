@@ -1,8 +1,10 @@
 import { color, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, HStack, Image, SwipeActions, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, HStack, Image, ProgressView, SwipeActions, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  controlSize,
   lineLimit,
+  progressViewStyle,
   onTapGesture,
   tag,
   tint,
@@ -26,6 +28,16 @@ function formatNoteDate(date: Date, locale: string) {
   return `${datePart} ${timePart}`;
 }
 
+/** "4:05" or "1:02:09". */
+export function formatDuration(ms: number) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${ss}` : `${minutes}:${ss}`;
+}
+
 type NoteItemProps = {
   id: string;
   title: string;
@@ -34,6 +46,8 @@ type NoteItemProps = {
   pinned?: boolean;
   trashed?: boolean;
   showDescription?: boolean;
+  durationMs?: number;
+  status?: "generating" | "failed";
   onPress?: () => void;
   onPin?: () => void;
   onRecover?: () => void;
@@ -48,6 +62,8 @@ export function NoteItem({
   pinned = false,
   trashed = false,
   showDescription = true,
+  durationMs,
+  status,
   onPress,
   onPin,
   onRecover,
@@ -80,10 +96,41 @@ export function NoteItem({
             color={color.secondaryLabel}
             modifiers={[fontStyle("footnote")]}
           />
-          <Text modifiers={[fontStyle("footnote"), fg.secondary, ...ellipsis]}>
+          <Text modifiers={[fontStyle("footnote"), fg.secondary, lineLimit(1)]}>
             {formatNoteDate(date, i18n.language)}
           </Text>
+          {durationMs != null && !showDescription ? (
+            <>
+              <Image
+                systemName="waveform"
+                color={color.secondaryLabel}
+                modifiers={[fontStyle("footnote")]}
+              />
+              <Text modifiers={[fontStyle("footnote"), fg.secondary, lineLimit(1)]}>
+                {formatDuration(durationMs)}
+              </Text>
+            </>
+          ) : null}
         </HStack>
+        {status === "generating" ? (
+          <HStack spacing={space.xs} alignment="center" modifiers={[flexLeading]}>
+            <ProgressView modifiers={[progressViewStyle("circular"), controlSize("mini")]} />
+            <Text modifiers={[fontStyle("footnote"), fg.tint, ...ellipsis]}>
+              {t("noteItem.generating")}
+            </Text>
+          </HStack>
+        ) : status === "failed" ? (
+          <HStack spacing={space.xs} alignment="center" modifiers={[flexLeading]}>
+            <Image
+              systemName="exclamationmark.circle.fill"
+              color={color.warning}
+              modifiers={[fontStyle("footnote")]}
+            />
+            <Text modifiers={[fontStyle("footnote"), fg.secondary, ...ellipsis]}>
+              {t("noteItem.failed")}
+            </Text>
+          </HStack>
+        ) : null}
       </VStack>
       <SwipeActions.Actions edge="leading">
         {trashed ? (

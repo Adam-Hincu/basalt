@@ -41,11 +41,20 @@ export type NoteListItem = {
   date: string | Date;
   pinned?: boolean;
   trashed?: boolean;
+  /** Drafts show how long the recording is instead of a preview. */
+  durationMs?: number;
+  status?: "generating" | "failed";
 };
 
 export type NotesListEmpty = ContentUnavailableProps;
 
-type NotesListProps = {
+export type NotesListActions = {
+  onPin?: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onRecover?: (id: string) => void;
+};
+
+type NotesListProps = NotesListActions & {
   items: readonly NoteListItem[];
   empty: NotesListEmpty;
   trashed?: boolean;
@@ -88,11 +97,9 @@ function takeVisibleGroups<T>(
   return visible;
 }
 
-function isPinnedValue(
-  item: NoteListItem,
-  pinOverrides: ReadonlyMap<string, boolean>,
-) {
-  return pinOverrides.get(item.id) ?? Boolean(item.pinned);
+/** Identity and order of the rows, ignoring their text. */
+function signature(items: readonly NoteListItem[]) {
+  return items.map((item) => `${item.id}:${item.pinned ? 1 : 0}`).join(",");
 }
 
 function isTrashedValue(item: NoteListItem, listTrashed: boolean) {
@@ -106,57 +113,48 @@ export function NotesListView({
   trashed = false,
   showDescription = true,
   onAppear: onListAppear,
+  onPin,
+  onDelete,
+  onRecover,
 }: NotesListProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
-  const [deletedIds, setDeletedIds] = useState(() => new Set<string>());
-  const [pinOverrides, setPinOverrides] = useState(
-    () => new Map<string, boolean>(),
-  );
   const [layoutEpoch, setLayoutEpoch] = useState(0);
-  const [showEmpty, setShowEmpty] = useState(items.length === 0);
-  const deletedIdsRef = useRef(deletedIds);
-  const pinOverridesRef = useRef(pinOverrides);
-  deletedIdsRef.current = deletedIds;
-  pinOverridesRef.current = pinOverrides;
+  const [emptyRevealed, setEmptyRevealed] = useState(items.length === 0);
+  const previousIds = useRef(signature(items));
 
+  // Animate inserts, removals and pin moves, but not in-place text updates.
   useEffect(() => {
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
+    const next = signature(items);
+    if (next !== previousIds.current) {
+      previousIds.current = next;
+      setLayoutEpoch((epoch) => epoch + 1);
+    }
   }, [items]);
 
-  const remainingItems = useMemo(
-    () => items.filter((item) => !deletedIds.has(item.id)),
-    [items, deletedIds],
-  );
-  const remainingCount = remainingItems.length;
+  const count = items.length;
 
+  // Hold the empty state until the last row's removal animation finishes.
+  if (count > 0 && emptyRevealed) setEmptyRevealed(false);
   useEffect(() => {
-    if (remainingCount > 0) {
-      setShowEmpty(false);
-      return;
-    }
-
-    if (items.length === 0) {
-      setShowEmpty(true);
-      return;
-    }
-
-    const timeout = setTimeout(() => setShowEmpty(true), EMPTY_REVEAL_MS);
+    if (count > 0) return;
+    const timeout = setTimeout(() => setEmptyRevealed(true), EMPTY_REVEAL_MS);
     return () => clearTimeout(timeout);
-  }, [items.length, remainingCount]);
+  }, [count]);
+  const showEmpty = count === 0 && emptyRevealed;
 
   const resolvedItems = useMemo(
     () =>
-      remainingItems.map((item) => {
+      items.map((item) => {
         const itemTrashed = isTrashedValue(item, trashed);
         return {
           ...item,
           trashed: itemTrashed,
-          pinned: itemTrashed ? false : isPinnedValue(item, pinOverrides),
+          pinned: itemTrashed ? false : Boolean(item.pinned),
         };
       }),
-    [remainingItems, pinOverrides, trashed],
+    [items, trashed],
   );
   const groups = useMemo(
     () => groupNotesByDate(resolvedItems),
@@ -166,53 +164,15 @@ export function NotesListView({
     () => takeVisibleGroups(groups, visibleCount),
     [groups, visibleCount],
   );
-  const hasMore = visibleCount < remainingCount;
+  const hasMore = visibleCount < count;
   const listAnimation = animation(Animation.default, layoutEpoch);
   const appear = onListAppear ? [onAppear(onListAppear)] : [];
 
   const loadMore = useCallback(() => {
-    setVisibleCount((count) =>
-      Math.min(count + VISIBLE_PAGE_SIZE, remainingCount),
+    setVisibleCount((current) =>
+      Math.min(current + VISIBLE_PAGE_SIZE, count),
     );
-  }, [remainingCount]);
-
-  const togglePin = useCallback(
-    (id: string) => {
-      if (deletedIdsRef.current.has(id)) return;
-      const item = items.find((entry) => entry.id === id);
-      if (!item || isTrashedValue(item, trashed)) return;
-
-      const nextPinned = !isPinnedValue(item, pinOverridesRef.current);
-      const nextOverrides = new Map(pinOverridesRef.current);
-      if (nextPinned === Boolean(item.pinned)) nextOverrides.delete(id);
-      else nextOverrides.set(id, nextPinned);
-
-      pinOverridesRef.current = nextOverrides;
-      setLayoutEpoch((epoch) => epoch + 1);
-      setPinOverrides(nextOverrides);
-    },
-    [items, trashed],
-  );
-
-  const removeNote = useCallback(
-    (id: string) => {
-      if (deletedIdsRef.current.has(id)) return;
-      if (!items.some((item) => item.id === id)) return;
-
-      const nextDeleted = new Set(deletedIdsRef.current);
-      nextDeleted.add(id);
-      deletedIdsRef.current = nextDeleted;
-
-      const nextOverrides = new Map(pinOverridesRef.current);
-      nextOverrides.delete(id);
-      pinOverridesRef.current = nextOverrides;
-
-      setLayoutEpoch((epoch) => epoch + 1);
-      setDeletedIds(nextDeleted);
-      setPinOverrides(nextOverrides);
-    },
-    [items],
-  );
+  }, [count]);
 
   const labels = {
     pinned: t("notesList.pinned"),
@@ -263,6 +223,8 @@ export function NotesListView({
                 }
                 pinned={item.pinned}
                 trashed={item.trashed}
+                durationMs={item.durationMs}
+                status={item.status}
                 onPress={
                   item.trashed
                     ? undefined
@@ -272,9 +234,9 @@ export function NotesListView({
                           params: { id: item.id },
                         })
                 }
-                onPin={() => togglePin(item.id)}
-                onRecover={() => removeNote(item.id)}
-                onDelete={() => removeNote(item.id)}
+                onPin={() => onPin?.(item.id)}
+                onRecover={() => onRecover?.(item.id)}
+                onDelete={() => onDelete?.(item.id)}
               />
             ))}
           </Section>
