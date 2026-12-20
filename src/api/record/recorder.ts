@@ -222,6 +222,25 @@ async function enableSession(): Promise<RecordResult<undefined>> {
   }
 }
 
+/** Native audio calls can stall when the session is being torn down; never wait forever. */
+const TEARDOWN_TIMEOUT_MS = 4000;
+
+function withTimeout<T>(work: Promise<T>): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(undefined), TEARDOWN_TIMEOUT_MS);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (cause) => {
+        clearTimeout(timer);
+        reject(cause);
+      },
+    );
+  });
+}
+
 async function teardown(): Promise<RecordError | undefined> {
   stopTicker();
   const current = recorder;
@@ -231,7 +250,7 @@ async function teardown(): Promise<RecordError | undefined> {
   if (current) {
     try {
       if (current.isRecording || snapshot.phase === "paused") {
-        await current.stop();
+        await withTimeout(current.stop());
       }
     } catch (cause) {
       error = fromUnknown(cause);
@@ -244,7 +263,7 @@ async function teardown(): Promise<RecordError | undefined> {
   }
 
   try {
-    await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false });
+    await withTimeout(setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }));
   } catch (cause) {
     error ??= fromUnknown(cause);
   }

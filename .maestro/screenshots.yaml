@@ -139,9 +139,10 @@ appId: com.adamhincu.basalt
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-15-paused
-- tapOn:
-    text: "Stop"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 5000
+- tapOn: "Stop"
+# Stopping files the audio as a draft and opens it.
+- extendedWaitUntil:
+    visible: "Sign In to Generate Notes"
+    timeout: 20000
+- waitForAnimationToEnd
 - takeScreenshot: ${THEME}-16-saved

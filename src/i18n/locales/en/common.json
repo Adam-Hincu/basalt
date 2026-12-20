@@ -117,6 +117,7 @@
     "stop": "Stop",
     "recording": "Recording",
     "paused": "Paused",
+      "saving": "Saving…",
     "interrupted": "Paused by another app",
     "resume": "Resume",
     "done": "Done",

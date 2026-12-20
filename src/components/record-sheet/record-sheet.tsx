@@ -43,6 +43,7 @@ import {
   buttonStyle,
   contentTransition,
   controlSize,
+  disabled,
   foregroundStyle,
   frame,
   glassEffect,
@@ -113,6 +114,7 @@ export function RecordSheet({
 
   const live = recording.phase === "recording" || recording.phase === "paused";
   const paused = recording.phase === "paused";
+  const saving = recording.phase === "stopping";
 
   const begin = useCallback(async () => {
     setNotice(null);
@@ -275,7 +277,12 @@ export function RecordSheet({
 
           <Spacer />
           {gate.kind === "ready" || live ? (
-            <Recording paused={paused} interrupted={recording.interrupted} anchor={timerAnchor(recording)} />
+            <Recording
+              paused={paused}
+              saving={saving}
+              interrupted={recording.interrupted}
+              anchor={timerAnchor(recording)}
+            />
           ) : gate.kind === "checking" ? (
             <VStack spacing={space.md} alignment="center">
               <ProgressView />
@@ -311,6 +318,7 @@ export function RecordSheet({
                 }}
                 modifiers={[
                   ...recordGlass,
+                  disabled(saving),
                   accessibilityLabel(paused ? t("compose.resume") : t("compose.pause")),
                 ]}
               >
@@ -322,7 +330,7 @@ export function RecordSheet({
               </Button>
               <Button
                 onPress={() => void done()}
-                modifiers={[...recordGlass, accessibilityLabel(t("compose.stop"))]}
+                modifiers={[...recordGlass, disabled(saving), accessibilityLabel(t("compose.stop"))]}
               >
                 <Image systemName="stop.fill" size={recordControl.icon} color={color.destructive} />
               </Button>
@@ -370,10 +378,12 @@ function PrimaryAction({
 
 function Recording({
   paused,
+  saving,
   interrupted,
   anchor,
 }: {
   paused: boolean;
+  saving: boolean;
   interrupted: boolean;
   anchor: { lower: number; pausedAt: number | null };
 }) {
@@ -390,13 +400,19 @@ function Recording({
         modifiers={[
           fontStyle("largeTitle", { weight: "semibold", design: "rounded" }),
           monospacedDigit(),
-          paused ? fg.secondary : fg.primary,
-          animation(Animation.easeInOut({ duration: 0.25 }), paused),
+          paused || saving ? fg.secondary : fg.primary,
+          animation(Animation.easeInOut({ duration: 0.25 }), paused || saving),
         ]}
       />
-      <Waveform paused={paused} />
+      <Waveform paused={paused || saving} />
       <HStack spacing={space.sm} alignment="center">
-        {paused ? (
+        {saving ? (
+          <Image
+            systemName="arrow.down.circle.fill"
+            color={color.tint}
+            modifiers={[symbolEffect({ effect: "pulse", scope: "wholeSymbol" })]}
+          />
+        ) : paused ? (
           <Image systemName="pause.circle.fill" color={color.warning} />
         ) : (
           <Image
@@ -406,7 +422,13 @@ function Recording({
           />
         )}
         <Text modifiers={[fontStyle("subheadline"), fg.secondary, contentTransition("opacity")]}>
-          {interrupted ? t("compose.interrupted") : paused ? t("compose.paused") : t("compose.recording")}
+          {saving
+            ? t("compose.saving")
+            : interrupted
+              ? t("compose.interrupted")
+              : paused
+                ? t("compose.paused")
+                : t("compose.recording")}
         </Text>
       </HStack>
     </VStack>

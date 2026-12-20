@@ -210,6 +210,10 @@ jobs:
               || maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" .maestro/screenshots.yaml \
               || xcrun simctl io "$UDID" screenshot "$OUT/$theme-failure.png"
             find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
+            # App and Live Activity logs, to diagnose what the screenshots can't show.
+            xcrun simctl spawn "$UDID" log show --last 20m --style compact \
+              --predicate 'processImagePath CONTAINS "Basalt" OR subsystem CONTAINS "ActivityKit" OR process == "liveactivitiesd"' \
+              2>/dev/null | tail -n 4000 > "$OUT/$theme-app.log" || true
           done
           ls -la "$OUT"
 
