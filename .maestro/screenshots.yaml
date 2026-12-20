@@ -41,7 +41,7 @@ appId: com.adamhincu.basalt
 # Note detail
 - tapOn: "Launch sync: beta checklist and owners"
 - extendedWaitUntil:
-    visible: "Key Points"
+    visible: "The team agreed to ship.*"
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-03-note

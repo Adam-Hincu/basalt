@@ -61,6 +61,12 @@ describe("parseResult", () => {
     assert.ok(parsed.body.includes("# Key Points"));
   });
 
+  it("moves the transcript after the other sections", () => {
+    const body = parseResult(RESULT).body;
+    assert.ok(body.indexOf("# Key Points") < body.indexOf("# Transcript"));
+    assert.ok(body.trimEnd().endsWith("Hello."));
+  });
+
   it("works when headings are in another language", () => {
     const parsed = parseResult("# Titlu\nȘedință\n\n# Rezumat\nNe-am înțeles.\n\n# Transcriere\nText");
     assert.equal(parsed.title, "Ședință");

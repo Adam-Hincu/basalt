@@ -35,9 +35,19 @@ export function parseResult(markdown: string): ParsedResult {
   const summarySection = rest[0];
   const summary = summarySection ? clip(firstParagraph(summarySection.content), MAX_SUMMARY) : "";
   const preamble = first.preamble.trim();
-  const body = [preamble, ...rest.map((section) => section.raw.trim())].filter(Boolean).join("\n\n");
+  // The transcript is the longest and least skimmable section: read it last.
+  const ordered = [
+    ...rest.filter((section) => !isTranscript(section)),
+    ...rest.filter(isTranscript),
+  ];
+  const body = [preamble, ...ordered.map((section) => section.raw.trim())].filter(Boolean).join("\n\n");
 
   return { title, summary, body: body || text };
+}
+
+function isTranscript(section: Section): boolean {
+  // Also matches common translations (Transcripción, Transkript, Trascrizione, …).
+  return /^(transcri|transkri|trascri)/i.test(stripInline(section.heading).trim());
 }
 
 type Section = { heading: string; content: string; raw: string; preamble: string };
