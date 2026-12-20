@@ -130,11 +130,13 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   export const waveform = {
     bar: space.xs,
     gap: space.xs + space.xxs,
-    height: space.xxxl + space.xxl,
+    height: space.xxxl * 3,
     tint: color.tint,
     track: Color.ios.systemGray3,
-    /** Gap between the waveform and the pause/stop controls. */
-    toControls: space.xxxl + space.lg,
+    /** Gap between the elapsed time and the waveform. */
+    toTime: space.lg,
+    /** Space under the pause/stop controls, above the home indicator. */
+    controlsInset: space.xxl,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */

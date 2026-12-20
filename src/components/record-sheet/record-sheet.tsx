@@ -10,15 +10,29 @@ import {
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   color,
+  fontStyle,
   hostStyle,
   recordControl,
   space,
   waveform,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, Host, HStack, Image, Spacer, VStack } from "@expo/ui/swift-ui";
+import {
+  Button,
+  Host,
+  HStack,
+  Image,
+  Spacer,
+  Text,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
+  animation,
+  Animation,
+  contentTransition,
+  monospacedDigit,
+  padding,
   buttonStyle,
   frame,
   glassEffect,
@@ -29,6 +43,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { Waveform } from "../../../modules/waveform";
+import { formatElapsed, useElapsed } from "./use-elapsed";
 
 type RecordSheetProps = {
   isPresented: boolean;
@@ -53,6 +68,7 @@ export function RecordSheet({
   const { t } = useTranslation();
   const [paused, setPaused] = useState(false);
   const recorder = useActiveRecorder();
+  const elapsed = useElapsed(recorder, paused, isPresented);
 
   // Capture for as long as the sheet is up. The record queue runs start and
   // stop in order, so closing mid-start still ends with the mic released.
@@ -100,12 +116,22 @@ export function RecordSheet({
           alignment="center"
           modifiers={[
             frame({ maxWidth: Infinity, maxHeight: Infinity }),
-            presentationDetents(["medium"], { selection: "medium" }),
+            presentationDetents(["medium", "large"], { selection: "medium" }),
             interactiveDismissDisabled(),
           ]}
         >
           <Spacer />
-          <VStack spacing={waveform.toControls} alignment="center">
+          <VStack spacing={waveform.toTime} alignment="center">
+            <Text
+              modifiers={[
+                fontStyle("largeTitle", { weight: "light" }),
+                monospacedDigit(),
+                contentTransition("numericText"),
+                animation(Animation.default, elapsed),
+              ]}
+            >
+              {formatElapsed(elapsed)}
+            </Text>
             <Waveform
               recorder={recorder}
               paused={paused}
@@ -115,33 +141,37 @@ export function RecordSheet({
               tint={waveform.tint}
               track={waveform.track}
             />
-            <HStack spacing={space.xxl} alignment="center">
-              <Button
-                onPress={togglePaused}
-                modifiers={[
-                  ...recordGlass,
-                  accessibilityLabel(
-                    paused ? t("compose.play") : t("compose.pause"),
-                  ),
-                ]}
-              >
-                <Image
-                  systemName={paused ? "play.fill" : "pause.fill"}
-                  size={recordControl.icon}
-                />
-              </Button>
-              <Button
-                onPress={() => onIsPresentedChange(false)}
-                modifiers={[
-                  ...recordGlass,
-                  accessibilityLabel(t("compose.stop")),
-                ]}
-              >
-                <Image systemName="stop.fill" size={recordControl.icon} />
-              </Button>
-            </HStack>
           </VStack>
           <Spacer />
+          <HStack
+            spacing={space.xxl}
+            alignment="center"
+            modifiers={[padding({ bottom: waveform.controlsInset })]}
+          >
+            <Button
+              onPress={togglePaused}
+              modifiers={[
+                ...recordGlass,
+                accessibilityLabel(
+                  paused ? t("compose.play") : t("compose.pause"),
+                ),
+              ]}
+            >
+              <Image
+                systemName={paused ? "play.fill" : "pause.fill"}
+                size={recordControl.icon}
+              />
+            </Button>
+            <Button
+              onPress={() => onIsPresentedChange(false)}
+              modifiers={[
+                ...recordGlass,
+                accessibilityLabel(t("compose.stop")),
+              ]}
+            >
+              <Image systemName="stop.fill" size={recordControl.icon} />
+            </Button>
+          </HStack>
         </VStack>
       </BottomSheet>
     </Host>
