@@ -1,7 +1,0 @@
----
-description: i18n locales — languages, paths, usage
-alwaysApply: true
----
-
-# Locales
-Never hardcode user-facing strings; use `useTranslation` from `@/i18n`. Add keys to `src/i18n/locales/en/common.json` first (typed keys follow English). UI translations: `src/i18n/locales/{code}/common.json`. Native iOS metadata: `locales/{code}.json`. Supported: en.
