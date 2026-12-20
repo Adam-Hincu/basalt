@@ -46,6 +46,17 @@ A feature is done only when it is polished and working. Because builds run only 
 
 When the user asks for a build or screenshots, use `ios-simulator.yml` to build for the iOS Simulator, run the app, and capture screenshots of the affected screens. Never present old screenshots as current.
 
+## Keys and environment variables
+
+Before testing anything that needs a key or a service (the Basalt server, Gemini, Expo, Vercel, Apple), check which keys are already available instead of assuming none are:
+
+- The environment variables of the session you run in (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and the environment's saved network secrets, if your tools can list them.
+- Local env files in each repository (`.env`, `.env.local`), which git ignores.
+- The names of the GitHub Actions secrets and variables of each repository.
+- The names of the Vercel project's environment variables.
+
+Use what you find to test for real, for example calling the live server with its API key. Never print, log, commit, or paste a key's value; refer to keys by name only. If a key you need is missing, say which one and where it should go, then ask the user for it.
+
 ## Machine context
 
 Machine: Ryzen 9 5900HX, RTX 3070 Laptop 8GB, 32GB RAM, Windows 11 Pro, User cannot build the iOS app locally on this machine.
