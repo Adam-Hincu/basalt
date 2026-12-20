@@ -39,7 +39,7 @@ jobs:
           IOS: ${{ github.event.inputs.ios || '26' }}
         run: |
           ios26='{"ios":"26","runner":"macos-26","device":"iPhone 17 Pro"}'
-          ios17='{"ios":"17","runner":"macos-14","device":"iPhone 15 Pro"}'
+          ios17='{"ios":"17","runner":"macos-26","device":"iPhone 15 Pro","download":"17.5"}'
           case "$IOS" in
             "26") list="$ios26" ;;
             "17") list="$ios17" ;;
@@ -117,6 +117,20 @@ jobs:
         with:
           name: basalt-ios-simulator-app-${{ github.sha }}
           path: ${{ runner.temp }}/app
+
+      - name: Download iOS ${{ matrix.ios }} simulator runtime
+        if: matrix.download
+        env:
+          IOS: ${{ matrix.ios }}
+          VERSION: ${{ matrix.download }}
+        run: |
+          if xcrun simctl list runtimes | grep -q "iOS $IOS\."; then
+            echo "iOS $IOS runtime already installed"
+            exit 0
+          fi
+          sudo xcodebuild -downloadPlatform iOS -buildVersion "$VERSION" \
+            || xcodes runtimes install "iOS $VERSION"
+          xcrun simctl list runtimes
 
       - name: Create and boot simulator
         env:
