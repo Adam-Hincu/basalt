@@ -48,9 +48,7 @@ When the user asks for a build or screenshots, use `ios-simulator.yml` to build 
 
 ## Keys and environment variables
 
-Before testing anything that needs a key or a service (the Basalt server, Gemini, Expo, Vercel, Apple), check the environment variables saved in the environment this session runs in, for example with `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`. Use the keys you find there to test for real, for example calling the live server with its API key.
-
-Never print, log, commit, or paste a key's value; refer to keys by name only. If a key you need is not there, say which one is missing and ask the user to add it to the environment.
+Read the session's environment variables once to see which keys are available for testing (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and use them when testing. Never print, log, or commit a key's value.
 
 ## Machine context
 
