@@ -13,14 +13,10 @@ appId: com.adamhincu.basalt
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-02-drafts
 - tapOn: "Settings"
-- extendedWaitUntil:
-    visible: "Custom Rules"
-    timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-03-settings
 - tapOn:
     text: "New Note"
     optional: true
-- waitForAnimationToEnd:
-    timeout: 5000
+- waitForAnimationToEnd
 - takeScreenshot: ${THEME}-04-compose
