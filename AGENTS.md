@@ -48,14 +48,9 @@ When the user asks for a build or screenshots, use `ios-simulator.yml` to build 
 
 ## Keys and environment variables
 
-Before testing anything that needs a key or a service (the Basalt server, Gemini, Expo, Vercel, Apple), check which keys are already available instead of assuming none are:
+Before testing anything that needs a key or a service (the Basalt server, Gemini, Expo, Vercel, Apple), check the environment variables saved in the environment this session runs in, for example with `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`. Use the keys you find there to test for real, for example calling the live server with its API key.
 
-- The environment variables of the session you run in (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and the environment's saved network secrets, if your tools can list them.
-- Local env files in each repository (`.env`, `.env.local`), which git ignores.
-- The names of the GitHub Actions secrets and variables of each repository.
-- The names of the Vercel project's environment variables.
-
-Use what you find to test for real, for example calling the live server with its API key. Never print, log, commit, or paste a key's value; refer to keys by name only. If a key you need is missing, say which one and where it should go, then ask the user for it.
+Never print, log, commit, or paste a key's value; refer to keys by name only. If a key you need is not there, say which one is missing and ask the user to add it to the environment.
 
 ## Machine context
 
