@@ -66,15 +66,15 @@ export async function concludeActivity(outcome: "done" | "failed", title?: strin
   lastKey = "";
   const activity = instance ?? JobActivity.getInstances().find((item) => !concluded.has(item.getId())) ?? null;
   instance = null;
-  if (!activity || !iconUri || !compactIconUri) {
+  if (!activity) {
     return;
   }
   const id = activity.getId();
   concluded.add(id);
   const props: JobActivityProps = {
     state: outcome,
-    iconUri,
-    compactIconUri,
+    iconUri: iconUri ?? "",
+    compactIconUri: compactIconUri ?? "",
     title: title?.trim() || noteTitle || i18n.t("liveActivity.title"),
     subtitle: i18n.t(outcome === "done" ? "liveActivity.done" : "liveActivity.failed"),
     progress: 1,
@@ -136,13 +136,14 @@ async function publishActivity() {
   const snapshot = stored.ok ? stored.data : null;
   const active = snapshot != null && !isTerminalStatus(snapshot.status);
 
-  if (!active || !iconUri || !compactIconUri) {
+  if (!active) {
     lastKey = "";
     await endActivity();
     return;
   }
 
-  const props = propsFrom(snapshot, iconUri, compactIconUri);
+  // Empty icons fall back to a symbol in the widget.
+  const props = propsFrom(snapshot, iconUri ?? "", compactIconUri ?? "");
   const key = `${props.title}:${props.subtitle}:${Math.round(props.progress * 100)}:${props.spinning}`;
   const staleDate = new Date(Date.now() + STALE_MS);
 
@@ -256,11 +257,12 @@ function phaseOf(status: JobStatus): "queue" | "upload" | "generate" {
 }
 
 /** Icons copied into the shared widgets folder, for any Live Activity. */
-export async function activityIcons(): Promise<{ iconUri: string; compactIconUri: string } | null> {
+export async function activityIcons(): Promise<{ iconUri: string; compactIconUri: string }> {
   if (!iconUri || !compactIconUri) {
     await ensureIcons();
   }
-  return iconUri && compactIconUri ? { iconUri, compactIconUri } : null;
+  // Empty when there is no shared container; the widgets then draw a symbol.
+  return { iconUri: iconUri ?? "", compactIconUri: compactIconUri ?? "" };
 }
 
 async function ensureIcons() {

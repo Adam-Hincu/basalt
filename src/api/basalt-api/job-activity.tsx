@@ -66,6 +66,19 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     aspectRatio({ ratio: 1, contentMode: "fit" }),
     expandedSize,
   ];
+  // Without the shared container (e.g. an unsigned build) there are no icon files: use a symbol.
+  const appIcon = () =>
+    iconUri ? (
+      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+    ) : (
+      <Image systemName="sparkles" size={26} color="#5E5CE6" />
+    );
+  const compactIcon = () =>
+    compactIconUri ? (
+      <Image uiImage={compactIconUri} modifiers={compactIconStyle} />
+    ) : (
+      <Image systemName="sparkles" size={14} color="#5E5CE6" />
+    );
   const titleStyle = [
     font({ textStyle: "headline", weight: "semibold" }),
     lineLimit(1),
@@ -97,7 +110,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
 
   const iconAndText = () => (
     <HStack alignment="center" spacing={iconTextGap}>
-      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+      {appIcon()}
       {copy()}
     </HStack>
   );
@@ -141,7 +154,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
     bannerSmall: banner,
     expandedLeading: (
       <ZStack alignment="center" modifiers={[fillHeight]}>
-        <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+        {appIcon()}
       </ZStack>
     ),
     expandedCenter: (
@@ -155,7 +168,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
         {trailing()}
       </ZStack>
     ),
-    compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
+    compactLeading: compactIcon(),
     compactTrailing: ended ? (
       outcome(compactSize)
     ) : knownProgress == null ? (
@@ -163,7 +176,7 @@ const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironm
       ) : (
         <ProgressView value={knownProgress} modifiers={compactCircularStyle} />
       ),
-    minimal: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
+    minimal: compactIcon(),
   };
 };
 

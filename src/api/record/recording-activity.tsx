@@ -49,6 +49,19 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
   const compactIconStyle = [resizable(), aspectRatio({ ratio: 1, contentMode: "fit" }), compactSize];
   const fillHeight = frame({ maxHeight: Infinity, alignment: "center" });
   const accent = paused ? "orange" : "red";
+  // Without the shared container (e.g. an unsigned build) there are no icon files: use a symbol.
+  const appIcon = () =>
+    props.iconUri ? (
+      <Image uiImage={props.iconUri} modifiers={iconStyle} />
+    ) : (
+      <Image systemName="waveform" size={26} color={accent} />
+    );
+  const compactIcon = () =>
+    props.compactIconUri ? (
+      <Image uiImage={props.compactIconUri} modifiers={compactIconStyle} />
+    ) : (
+      <Image systemName="waveform" size={14} color={accent} />
+    );
 
   const timer = (style: "title" | "headline" | "caption") => (
     <Text
@@ -102,7 +115,7 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
 
   const banner = (
     <HStack alignment="center" spacing={12} modifiers={[padding({ all: 14 })]}>
-      <Image uiImage={props.iconUri} modifiers={iconStyle} />
+      {appIcon()}
       <VStack alignment="leading" spacing={2}>
         {timer("title")}
         {status()}
@@ -117,7 +130,7 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
     bannerSmall: banner,
     expandedLeading: (
       <ZStack alignment="center" modifiers={[fillHeight]}>
-        <Image uiImage={props.iconUri} modifiers={iconStyle} />
+        {appIcon()}
       </ZStack>
     ),
     expandedCenter: (
@@ -134,7 +147,7 @@ const RecordingActivity = (props: RecordingActivityProps, _environment: LiveActi
     compactLeading: (
       <HStack alignment="center" spacing={4}>
         <Circle modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(accent)]} />
-        <Image uiImage={props.compactIconUri} modifiers={compactIconStyle} />
+        {compactIcon()}
       </HStack>
     ),
     compactTrailing: (

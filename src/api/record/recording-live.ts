@@ -52,7 +52,6 @@ async function sync(state: RecordingSnapshot) {
   }
 
   const icons = await activityIcons();
-  if (!icons) return;
 
   const paused = state.phase === "paused";
   const anchor = timerAnchor(state);
