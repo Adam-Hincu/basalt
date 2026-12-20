@@ -133,10 +133,11 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     height: space.xxxl * 3,
     tint: color.tint,
     track: Color.ios.systemGray3,
-    /** Gap between the elapsed time and the waveform. */
-    toTime: space.lg,
-    /** Space under the pause/stop controls, above the home indicator. */
-    controlsInset: space.xxl,
+    /**
+     * Smallest of the four equal gaps in the record sheet (top, time to
+     * waveform, waveform to controls, bottom). They grow equally with the sheet.
+     */
+    minGap: space.xxl,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */

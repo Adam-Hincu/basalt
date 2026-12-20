@@ -32,9 +32,9 @@ import {
   Animation,
   contentTransition,
   monospacedDigit,
-  padding,
   buttonStyle,
   frame,
+  ignoreSafeArea,
   glassEffect,
   interactiveDismissDisabled,
   labelStyle,
@@ -114,40 +114,38 @@ export function RecordSheet({
       >
         <VStack
           alignment="center"
+          spacing={0}
           modifiers={[
             frame({ maxWidth: Infinity, maxHeight: Infinity }),
+            // Measure the bottom gap from the sheet's edge, like the top one.
+            ignoreSafeArea({ edges: "bottom" }),
             presentationDetents(["medium", "large"], { selection: "medium" }),
             interactiveDismissDisabled(),
           ]}
         >
-          <Spacer />
-          <VStack spacing={waveform.toTime} alignment="center">
-            <Text
-              modifiers={[
-                fontStyle("largeTitle", { weight: "light" }),
-                monospacedDigit(),
-                contentTransition("numericText"),
-                animation(Animation.default, elapsed),
-              ]}
-            >
-              {formatElapsed(elapsed)}
-            </Text>
-            <Waveform
-              recorder={recorder}
-              paused={paused}
-              bar={waveform.bar}
-              gap={waveform.gap}
-              height={waveform.height}
-              tint={waveform.tint}
-              track={waveform.track}
-            />
-          </VStack>
-          <Spacer />
-          <HStack
-            spacing={space.xxl}
-            alignment="center"
-            modifiers={[padding({ bottom: waveform.controlsInset })]}
+          <Spacer minLength={waveform.minGap} />
+          <Text
+            modifiers={[
+              fontStyle("largeTitle", { weight: "light" }),
+              monospacedDigit(),
+              contentTransition("numericText"),
+              animation(Animation.default, elapsed),
+            ]}
           >
+            {formatElapsed(elapsed)}
+          </Text>
+          <Spacer minLength={waveform.minGap} />
+          <Waveform
+            recorder={recorder}
+            paused={paused}
+            bar={waveform.bar}
+            gap={waveform.gap}
+            height={waveform.height}
+            tint={waveform.tint}
+            track={waveform.track}
+          />
+          <Spacer minLength={waveform.minGap} />
+          <HStack spacing={space.xxl} alignment="center">
             <Button
               onPress={togglePaused}
               modifiers={[
@@ -172,6 +170,7 @@ export function RecordSheet({
               <Image systemName="stop.fill" size={recordControl.icon} />
             </Button>
           </HStack>
+          <Spacer minLength={waveform.minGap} />
         </VStack>
       </BottomSheet>
     </Host>
