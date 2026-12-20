@@ -1,0 +1,22 @@
+# Walks the main screens and captures screenshots.
+# Run with: maestro test -e OUT=<dir> -e THEME=light .maestro/screenshots.yaml
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Drafts"
+    timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${THEME}-01-notes
+- tapOn: "Drafts"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${THEME}-02-drafts
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${THEME}-03-settings
+- tapOn:
+    text: "New Note"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${THEME}-04-compose
