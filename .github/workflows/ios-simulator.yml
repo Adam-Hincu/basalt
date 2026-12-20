@@ -1,5 +1,6 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
-# runs it, and captures light and dark screenshots of the main screens.
+# then runs it on several iOS versions in parallel and captures light and dark
+# screenshots of the main screens with Maestro.
 
 name: iOS Simulator Screenshots
 
@@ -9,14 +10,15 @@ on:
     branches: [master]
     paths:
       - .github/workflows/ios-simulator.yml
+      - .maestro/**
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  simulator:
-    name: Build, run and screenshot
+  build:
+    name: Build for simulator
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
@@ -63,25 +65,74 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 200
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          echo "APP_PATH=$APP" >> "$GITHUB_ENV"
+          echo "Minimum iOS version: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          cd "$(dirname "$APP")" && zip -qry "$RUNNER_TEMP/Basalt-simulator.zip" "$(basename "$APP")"
 
-      - name: Boot simulator
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: basalt-ios-simulator-app-${{ github.sha }}
+          path: ${{ runner.temp }}/Basalt-simulator.zip
+          retention-days: 14
+
+  screenshots:
+    name: Screenshots (iOS ${{ matrix.ios }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ios: "26"
+            runner: macos-26
+            device: iPhone 17 Pro
+          - ios: "17"
+            runner: macos-14
+            device: iPhone 15 Pro
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download simulator app
+        uses: actions/download-artifact@v4
+        with:
+          name: basalt-ios-simulator-app-${{ github.sha }}
+          path: ${{ runner.temp }}/app
+
+      - name: Create and boot simulator
+        env:
+          IOS: ${{ matrix.ios }}
+          DEVICE: ${{ matrix.device }}
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin)["devices"]
-          ios=[(k,v) for k,v in d.items() if "iOS" in k]
-          ios.sort(key=lambda kv: [int(x) for x in kv[0].split("iOS-")[-1].split("-")])
-          devs=ios[-1][1]
-          pick=[x for x in devs if x["name"].endswith("Pro")] or [x for x in devs if "iPhone" in x["name"]]
-          print(pick[-1]["udid"])')
+          set -euo pipefail
+          xcrun simctl list runtimes
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+          import json,os,sys
+          want=os.environ["IOS"]
+          rs=[r for r in json.load(sys.stdin)["runtimes"]
+              if r["platform"]=="iOS" and r["isAvailable"] and r["version"].split(".")[0]==want]
+          rs.sort(key=lambda r:[int(x) for x in r["version"].split(".")])
+          print(rs[-1]["identifier"] if rs else "")')
+          if [ -z "$RUNTIME" ]; then
+            echo "::error::No iOS $IOS simulator runtime on this runner"
+            exit 1
+          fi
+          echo "Using runtime $RUNTIME"
+          UDID=$(xcrun simctl create "Screenshots" "$DEVICE" "$RUNTIME")
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl list devices booted
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Install app
-        run: xcrun simctl install "$UDID" "$APP_PATH"
+        run: |
+          cd "$RUNNER_TEMP/app" && unzip -q Basalt-simulator.zip
+          APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)
+          xcrun simctl install "$UDID" "$APP"
 
       - name: Install Maestro
         run: |
@@ -92,7 +143,6 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
-          echo "OUT_DIR=$OUT" >> "$GITHUB_ENV"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
@@ -106,20 +156,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-simulator-screenshots-${{ github.sha }}
-          path: ${{ env.OUT_DIR }}
+          name: ios-${{ matrix.ios }}-screenshots-${{ github.sha }}
+          path: ${{ runner.temp }}/screenshots
           if-no-files-found: warn
-          retention-days: 14
-
-      - name: Upload simulator app
-        if: success()
-        run: |
-          cd "$(dirname "$APP_PATH")" && zip -qry "$RUNNER_TEMP/Basalt-simulator.zip" "$(basename "$APP_PATH")"
-
-      - name: Upload simulator app artifact
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: basalt-ios-simulator-app-${{ github.sha }}
-          path: ${{ runner.temp }}/Basalt-simulator.zip
           retention-days: 14
