@@ -196,6 +196,9 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Capture screenshots
+        env:
+          # Older runtimes on shared runners can take minutes to start the driver.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: |
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
