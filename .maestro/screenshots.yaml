@@ -50,6 +50,11 @@ appId: com.adamhincu.basalt
 - takeScreenshot: ${THEME}-04-note-scrolled
 - tapOn: "More"
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Move to Trash"
+    timeout: 5000
+    optional: true
+- waitForAnimationToEnd
 - takeScreenshot: ${THEME}-05-note-menu
 - tapOn:
     point: "50%,90%"
@@ -91,17 +96,24 @@ appId: com.adamhincu.basalt
 - tapOn: "Custom Rules"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-custom-rules
-- tapOn: "Back"
+- tapOn:
+    point: "9%,9.5%"
+- waitForAnimationToEnd
 - tapOn: "Language"
 - tapOn: "AI Overview"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-11-ai-language
-- tapOn: "Back"
-- tapOn: "Back"
+- tapOn:
+    point: "9%,9.5%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "9%,9.5%"
+- waitForAnimationToEnd
 - tapOn: "Sign In"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-12-account
-- tapOn: "Back"
+- tapOn:
+    point: "9%,9.5%"
 - waitForAnimationToEnd
 
 # Recording, then the Live Activity
