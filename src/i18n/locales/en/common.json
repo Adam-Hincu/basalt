@@ -235,6 +235,7 @@
       "badAudio": "The audio couldn’t be read. Try recording again.",
       "busy": "Another note is generating. This one can start when it’s done.",
       "missing": "This recording is no longer available.",
+      "server": "The AI service refused the request. Check the Gemini API key on your Basalt server, then try again.",
       "generic": "Something went wrong on our side. Try again in a moment."
     }
   }

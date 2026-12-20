@@ -127,6 +127,11 @@ function settle(noteId: string, result: BasaltResult<Job>) {
       scheduleRetry(RETRY_DELAY_MS);
       return;
     }
+    // A refusal that retrying won't fix (the server already ended the job, or
+    // rejected it). Drop the local job so the note doesn't hang mid-pipeline.
+    void stop("client-error");
+    fail(noteId, result.error);
+    return;
   }
   if (result.error.code === "CANCELLED") {
     notes.setGeneration(noteId, undefined);
@@ -245,7 +250,7 @@ const PHASE: Record<JobStatus, GenerationPhase> = {
   CREATED: "queue",
   QUEUED: "queue",
   ADMITTED: "queue",
-  UPLOAD_READY: "upload",
+  UPLOAD_READY: "queue",
   UPLOADING: "upload",
   FILE_VERIFYING: "process",
   FILE_PROCESSING: "process",

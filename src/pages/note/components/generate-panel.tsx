@@ -41,6 +41,7 @@ type FailureKey =
   | "generate.error.badAudio"
   | "generate.error.busy"
   | "generate.error.missing"
+  | "generate.error.server"
   | "generate.error.generic";
 
 function failureKey(code: string): FailureKey {
@@ -63,6 +64,8 @@ function failureKey(code: string): FailureKey {
       return "generate.error.busy";
     case "NOT_FOUND":
       return "generate.error.missing";
+    case "GEMINI_ERROR":
+      return "generate.error.server";
     default:
       return "generate.error.generic";
   }
