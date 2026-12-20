@@ -12,8 +12,18 @@ appId: com.adamhincu.basalt
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-01-notes-empty
 
-# Sample data
-- openLink: "basalt://dev-tools"
+# Sample data (the hammer button opens dev tools)
+- tapOn:
+    text: "Development Tools"
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Add Sample Notes"
+    commands:
+      - openLink: "basalt://dev-tools"
+      - tapOn:
+          text: "Open"
+          optional: true
 - extendedWaitUntil:
     visible: "Add Sample Notes"
     timeout: 15000
