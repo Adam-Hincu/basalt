@@ -1,5 +1,6 @@
 import { color, recordButton } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { useTabBarInset } from "@/navigation/sliding-tabs";
 import { Button, Host, Image } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
@@ -18,10 +19,11 @@ import { RecordSheet } from "./record-sheet";
 export function RecordButton() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const { height } = useTabBarInset();
 
   return (
     <>
-      <Host style={styles.host}>
+      <Host style={[styles.host, { bottom: height + recordButton.inset }]}>
         <Button
           onPress={() => setOpen(true)}
           modifiers={[
@@ -50,7 +52,6 @@ const styles = StyleSheet.create({
   host: {
     position: "absolute",
     right: recordButton.inset,
-    bottom: recordButton.inset,
     width: recordButton.size,
     height: recordButton.size,
   },

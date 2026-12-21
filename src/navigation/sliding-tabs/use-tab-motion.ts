@@ -4,18 +4,35 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Gesture } from "react-native-gesture-handler";
 import {
   cancelAnimation,
+  Easing,
   useAnimatedReaction,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-/** Quick, with a barely visible overshoot. */
-const SETTLE_SPRING = { mass: 1, stiffness: 380, damping: 34 } as const;
-const PRESS_SPRING = { mass: 1, stiffness: 420, damping: 30 } as const;
-const RELEASE_MS = 180;
+// Timings and distances below were measured frame by frame on the reference.
+
+/** Glides to its tab without overshooting. */
+const SETTLE_SPRING = { mass: 1, stiffness: 330, damping: 36 } as const;
+const PRESS_SPRING = { mass: 1, stiffness: 330, damping: 36 } as const;
+/** Follows a moving target a few frames late. */
+export const FOLLOW_SPRING = { mass: 1, stiffness: 1400, damping: 75 } as const;
+const RELEASE_MS = 220;
+/** Pill shrinking under a finger that has just touched it. */
+const DIP_MS = 130;
+/** Pill growing into place on a tapped tab. */
+const POP_MS = 200;
+const TOOLTIP_IN_MS = 200;
+const TOOLTIP_OUT_MS = 150;
+/** How long the tooltip stays after a tap. */
+const TOOLTIP_TAP_MS = 600;
+/** How far the tooltip leans from its tab's center toward the pill. */
+const TOOLTIP_LEAN = 0.4;
 /** Sideways travel that turns a touch into a slide. */
 const SLIDE_START = 4;
 /** A finger resting this long picks the pill up without moving. */
@@ -23,7 +40,7 @@ const HOLD_MS = 180;
 /** How far ahead, in seconds, a flick is projected to choose its tab. */
 const FLICK_PROJECTION = 0.12;
 /** Past the midpoint before the selection flips, so it cannot flicker there. */
-const FLIP_DISTANCE = 0.54;
+const FLIP_DISTANCE = 0.52;
 /** Furthest the pill can be pulled past the first or last tab, in tabs. */
 const OVERSCROLL = 0.16;
 
@@ -37,17 +54,24 @@ function resist(value: number, last: number) {
   "worklet";
   const inside = clamp(value, 0, last);
   const over = value - inside;
-  return (
-    inside +
-    (OVERSCROLL * over) / (Math.abs(over) + 1)
-  );
+  return inside + (OVERSCROLL * over) / (Math.abs(over) + 1);
 }
 
 export type TabMotion = {
   /** Where the pill is, in tabs: 0 is the first tab, 0.5 halfway to the second. */
   position: SharedValue<number>;
+  /** `position` a few frames ago. The gap between them is the pill's speed. */
+  trail: SharedValue<number>;
   /** 1 while a finger holds the pill, 0 at rest. */
   press: SharedValue<number>;
+  /** 1 while a finger has touched the pill but not picked it up yet. */
+  dip: SharedValue<number>;
+  /** Runs from 0 to 1 when the pill appears on a tapped tab. */
+  pop: SharedValue<number>;
+  /** 1 while the tooltip is shown. */
+  tooltip: SharedValue<number>;
+  /** Where the tooltip is, in tabs. Loosely tied to the pill, and late. */
+  tooltipPosition: SharedValue<number>;
   /** Tab under the pill. Flips around the midpoint while sliding. */
   active: SharedValue<number>;
 };
@@ -79,6 +103,11 @@ export function useTabMotion({
   const position = useSharedValue(index);
   const press = useSharedValue(0);
   const active = useSharedValue(index);
+  const trail = useSharedValue(index);
+  const dip = useSharedValue(0);
+  const pop = useSharedValue(1);
+  const tooltip = useSharedValue(0);
+  const tooltipPosition = useSharedValue(index);
 
   const dragging = useSharedValue(false);
   const finger = useSharedValue(index);
@@ -120,11 +149,44 @@ export function useTabMotion({
     },
   );
 
+  useAnimatedReaction(
+    () => position.get(),
+    (next) => {
+      trail.set(withSpring(next, FOLLOW_SPRING));
+    },
+  );
+
+  useAnimatedReaction(
+    () => active.get() + TOOLTIP_LEAN * (position.get() - active.get()),
+    (next) => {
+      tooltipPosition.set(withSpring(next, FOLLOW_SPRING));
+    },
+  );
+
+  /** A tap does not slide: the pill leaves one tab and grows on the other. */
+  const jump = useCallback(
+    (next: number) => {
+      "worklet";
+      cancelAnimation(position);
+      active.set(next);
+      position.set(next);
+      trail.set(next);
+      tooltipPosition.set(next);
+      pop.set(0);
+      pop.set(
+        withTiming(1, { duration: POP_MS, easing: Easing.out(Easing.quad) }),
+      );
+    },
+    [active, pop, position, tooltipPosition, trail],
+  );
+
   const gesture = useMemo(() => {
     const toTabs = (x: number) => {
       "worklet";
       return x / tabBar.slot - 0.5;
     };
+
+    const reach = tabBar.pillWidth / 2 / tabBar.slot;
 
     const slide = (pan: ReturnType<typeof Gesture.Pan>) =>
       pan
@@ -132,7 +194,6 @@ export function useTabMotion({
           cancelAnimation(position);
           const at = toTabs(event.x);
           const offset = position.get() - at;
-          const reach = tabBar.pillWidth / 2 / tabBar.slot;
 
           finger.set(at);
           grab.set(offset);
@@ -144,6 +205,12 @@ export function useTabMotion({
           }
           dragging.set(true);
           press.set(withSpring(1, PRESS_SPRING));
+          tooltip.set(
+            withTiming(1, {
+              duration: TOOLTIP_IN_MS,
+              easing: Easing.out(Easing.quad),
+            }),
+          );
         })
         .onUpdate((event) => {
           finger.set(toTabs(event.x));
@@ -167,12 +234,19 @@ export function useTabMotion({
             scheduleOnRN(tick);
           }
           press.set(withTiming(0, { duration: RELEASE_MS }));
+          tooltip.set(withTiming(0, { duration: TOOLTIP_OUT_MS }));
           position.set(withSpring(next, { ...SETTLE_SPRING, velocity }));
           scheduleOnRN(select, next);
         });
 
     const tap = Gesture.Tap()
       .maxDuration(HOLD_MS * 2)
+      .onBegin((event) => {
+        if (Math.abs(toTabs(event.x) - position.get()) > reach) return;
+        dip.set(
+          withTiming(1, { duration: DIP_MS, easing: Easing.out(Easing.quad) }),
+        );
+      })
       .onEnd((event, success) => {
         if (!success) return;
         const next = clamp(Math.floor(event.x / tabBar.slot), 0, last);
@@ -180,10 +254,24 @@ export function useTabMotion({
           scheduleOnRN(onReselect, next);
           return;
         }
-        active.set(next);
-        position.set(withSpring(next, SETTLE_SPRING));
+        jump(next);
+        tooltip.set(
+          withSequence(
+            withTiming(1, {
+              duration: TOOLTIP_IN_MS,
+              easing: Easing.out(Easing.quad),
+            }),
+            withDelay(
+              TOOLTIP_TAP_MS,
+              withTiming(0, { duration: TOOLTIP_OUT_MS }),
+            ),
+          ),
+        );
         scheduleOnRN(tick);
         scheduleOnRN(select, next);
+      })
+      .onFinalize(() => {
+        dip.set(withTiming(0, { duration: RELEASE_MS }));
       });
 
     return Gesture.Race(
@@ -193,20 +281,32 @@ export function useTabMotion({
     );
   }, [
     active,
+    dip,
     dragging,
     finger,
     grab,
     grabRest,
+    jump,
     last,
     onReselect,
     position,
     press,
     select,
+    tooltip,
   ]);
 
   const motion = useMemo<TabMotion>(
-    () => ({ position, press, active }),
-    [active, position, press],
+    () => ({
+      position,
+      trail,
+      press,
+      dip,
+      pop,
+      tooltip,
+      tooltipPosition,
+      active,
+    }),
+    [active, dip, pop, position, press, tooltip, tooltipPosition, trail],
   );
 
   /** For VoiceOver, which activates a tab without a touch. */
@@ -216,11 +316,10 @@ export function useTabMotion({
         onReselect(next);
         return;
       }
-      active.set(next);
-      position.set(withSpring(next, SETTLE_SPRING));
+      jump(next);
       select(next);
     },
-    [active, onReselect, position, select],
+    [jump, onReselect, select],
   );
 
   return { motion, gesture, activate };

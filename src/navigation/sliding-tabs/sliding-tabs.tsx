@@ -66,21 +66,27 @@ export function SlidingTabs({ tabs }: SlidingTabsProps) {
   return (
     <View style={styles.root}>
       <NavigationContent>
-        <TabSlot
-          detachInactiveScreens={false}
-          style={styles.pages}
-          renderFn={(descriptor, { isFocused }) => (
-            <TabPage
-              key={descriptor.route.key}
-              index={tabs.findIndex((tab) => tab.name === descriptor.route.name)}
-              count={tabs.length}
-              focused={isFocused}
-              motion={motion}
-            >
-              {descriptor.render()}
-            </TabPage>
-          )}
-        />
+        {/* Its own layer: the pages order themselves with `zIndex`, which
+            would otherwise put the first one over the bar's tooltip. */}
+        <View collapsable={false} style={styles.pages}>
+          <TabSlot
+            detachInactiveScreens={false}
+            style={styles.slot}
+            renderFn={(descriptor, { isFocused }) => (
+              <TabPage
+                key={descriptor.route.key}
+                index={tabs.findIndex(
+                  (tab) => tab.name === descriptor.route.name,
+                )}
+                count={tabs.length}
+                focused={isFocused}
+                motion={motion}
+              >
+                {descriptor.render()}
+              </TabPage>
+            )}
+          />
+        </View>
         <TabBar
           items={tabs}
           index={index}
@@ -99,6 +105,10 @@ const styles = StyleSheet.create({
     backgroundColor: color.groupedBackground,
   },
   pages: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 0,
+  },
+  slot: {
     flexBasis: 0,
     flexShrink: 1,
   },

@@ -12,6 +12,7 @@ import {
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { useTabBarInset } from "@/navigation/sliding-tabs";
 import type { ChatMessage } from "@/pages/note/use-note-chat";
 import {
   Background,
@@ -32,6 +33,8 @@ import {
 import {
   accessibilityHidden,
   accessibilityLabel,
+  animation,
+  Animation,
   aspectRatio,
   background,
   buttonStyle,
@@ -52,7 +55,8 @@ import {
   textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import { useAssets } from "expo-asset";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Keyboard } from "react-native";
 
 const logo = require("@/assets/splash-screen/basalt-light.png");
 
@@ -167,6 +171,24 @@ function Answer({ text }: { text: string }) {
   );
 }
 
+/** True from the moment the keyboard starts to come up. */
+function useKeyboardShown() {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardWillShow", () => setShown(true));
+    const hide = Keyboard.addListener("keyboardWillHide", () =>
+      setShown(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  return shown;
+}
+
 function Composer({
   busy,
   onSend,
@@ -177,6 +199,8 @@ function Composer({
   const { t } = useTranslation();
   const text = useNativeState("");
   const [canSend, setCanSend] = useState(false);
+  const { aboveSafeArea } = useTabBarInset();
+  const keyboardShown = useKeyboardShown();
 
   const send = () => {
     const message = text.get().trim();
@@ -197,7 +221,13 @@ function Composer({
           vertical: space.sm,
         }),
         fill(color.secondaryGroupedBackground, "section"),
-        padding({ horizontal: space.lg, top: space.sm, bottom: space.xs }),
+        padding({
+          horizontal: space.lg,
+          top: space.sm,
+          // The keyboard covers the tab bar, so only clear it while it shows.
+          bottom: keyboardShown ? space.sm : aboveSafeArea + space.md,
+        }),
+        animation(Animation.default, keyboardShown),
       ]}
     >
       <TextField

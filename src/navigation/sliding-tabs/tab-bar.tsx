@@ -1,4 +1,4 @@
-import { color, space, tabBar } from "@/constants/tokens";
+import { color, tabBar } from "@/constants/tokens";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -6,10 +6,16 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 
-import type { TabMotion } from "./use-tab-motion";
+import { ProgressiveBlur } from "../../../modules/progressive-blur";
+import { useTabBarInset } from "./use-tab-bar-inset";
+import { FOLLOW_SPRING, type TabMotion } from "./use-tab-motion";
 
 type SymbolName = Extract<SymbolViewProps["name"], string>;
 
@@ -38,11 +44,14 @@ function TabIcon({
   index: number;
   motion: TabMotion;
 }) {
-  const { position } = motion;
+  const { position, press } = motion;
 
   const iconStyle = useAnimatedStyle(() => {
     const near = Math.max(0, 1 - Math.abs(position.get() - index));
-    return { transform: [{ scale: 1 + (tabBar.iconScale - 1) * near }] };
+    const held = 1 + (tabBar.iconPressScale - 1) * press.get();
+    return {
+      transform: [{ scale: 1 + (tabBar.iconScale * held - 1) * near }],
+    };
   });
   const restStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.abs(position.get() - index)),
@@ -71,49 +80,106 @@ function TabIcon({
   );
 }
 
-/** Tab name above the pill. Only the one under the finger is shown. */
+/**
+ * Name of the tab under the finger, in one capsule above the bar. It leans
+ * toward the pill rather than sitting on top of it, and arrives a little late;
+ * on a new tab the name changes at once while the capsule is still on its way.
+ */
 function TabTooltip({
-  label,
-  index,
+  items,
   motion,
 }: {
-  label: string;
-  index: number;
+  items: readonly TabBarItem[];
   motion: TabMotion;
 }) {
-  const { active, position, press } = motion;
+  const { active, tooltip, tooltipPosition } = motion;
+  const widths = useSharedValue<readonly number[]>(items.map(() => 0));
+  const width = useSharedValue(0);
 
-  const style = useAnimatedStyle(() => {
-    const shown = active.get() === index ? press.get() : 0;
+  useAnimatedReaction(
+    () => widths.get()[active.get()] ?? 0,
+    (next, previous) => {
+      // Nothing to animate from while hidden or on the first measurement.
+      const still = !previous || tooltip.get() === 0;
+      width.set(still ? next : withSpring(next, FOLLOW_SPRING));
+    },
+  );
+
+  const slotStyle = useAnimatedStyle(() => {
+    const shown = tooltip.get();
     return {
-      opacity: Math.min(1, Math.max(0, shown)),
+      opacity: shown,
       transform: [
-        { translateX: position.get() * tabBar.slot },
-        { translateY: (1 - press.get()) * space.sm },
-        { scale: 0.85 + 0.15 * press.get() },
+        { translateX: tooltipPosition.get() * tabBar.slot },
+        { translateY: (1 - shown) * tabBar.tooltipRise },
+        {
+          scale: tabBar.tooltipMinScale + (1 - tabBar.tooltipMinScale) * shown,
+        },
       ],
     };
   });
+  const capsuleStyle = useAnimatedStyle(() => ({ width: width.get() }));
 
   return (
-    <Animated.View style={[styles.tooltipSlot, style]}>
-      <View style={styles.tooltip}>
-        <Text
-          dynamicTypeRamp="headline"
-          maxFontSizeMultiplier={1.5}
-          numberOfLines={1}
-          style={styles.tooltipLabel}
-        >
-          {label}
-        </Text>
-      </View>
+    <Animated.View
+      accessibilityElementsHidden
+      pointerEvents="none"
+      style={[styles.tooltipSlot, slotStyle]}
+    >
+      <Animated.View style={[styles.tooltip, capsuleStyle]}>
+        {items.map((item, index) => (
+          <TooltipLabel
+            key={item.name}
+            label={item.label}
+            index={index}
+            active={active}
+            onWidth={(next) => {
+              widths.set(
+                widths.get().map((value, at) => (at === index ? next : value)),
+              );
+            }}
+          />
+        ))}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+function TooltipLabel({
+  label,
+  index,
+  active,
+  onWidth,
+}: {
+  label: string;
+  index: number;
+  active: TabMotion["active"];
+  onWidth: (width: number) => void;
+}) {
+  const style = useAnimatedStyle(() => ({
+    opacity: active.get() === index ? 1 : 0,
+  }));
+
+  return (
+    // Wider than the capsule, so a name is never cut while it is measured.
+    <Animated.View style={[styles.tooltipLabelSlot, style]}>
+      <Text
+        dynamicTypeRamp="subheadline"
+        maxFontSizeMultiplier={1.5}
+        numberOfLines={1}
+        onLayout={(event) => onWidth(event.nativeEvent.layout.width)}
+        style={styles.tooltipLabel}
+      >
+        {label}
+      </Text>
     </Animated.View>
   );
 }
 
 /**
  * Flat, icon-only tab bar. Tap a tab, or put a finger on the bar and slide:
- * the pill, the icons and the screens follow it.
+ * the pill, the icons and the screens follow it. It floats: the screens run to
+ * the bottom edge and blur away behind it.
  *
  * Custom on purpose: the system tab bar has no finger-driven screen
  * transition. Do not replace it with `NativeTabs`.
@@ -125,28 +191,34 @@ export function TabBar({
   gesture,
   onActivate,
 }: TabBarProps) {
-  const insets = useSafeAreaInsets();
-  const { position, press } = motion;
+  const { height, paddingBottom } = useTabBarInset();
+  const { position, trail, press, dip, pop } = motion;
 
-  const pillStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: position.get() * tabBar.slot },
-      { scale: 1 + (tabBar.pressScale - 1) * press.get() },
-    ],
-  }));
+  const pillStyle = useAnimatedStyle(() => {
+    const size =
+      (1 + (tabBar.pressScale - 1) * press.get()) *
+      (1 - (1 - tabBar.dipScale) * dip.get() * (1 - press.get())) *
+      (tabBar.popScale + (1 - tabBar.popScale) * pop.get());
+    // Longer and flatter the faster it moves.
+    const stretch = Math.min(
+      tabBar.maxStretch,
+      Math.abs(position.get() - trail.get()) * tabBar.stretch,
+    );
+    return {
+      transform: [
+        { translateX: position.get() * tabBar.slot },
+        { scaleX: size * (1 + stretch) },
+        { scaleY: size * (1 - stretch * tabBar.flatten) },
+      ],
+    };
+  });
 
   return (
-    <GestureHandlerRootView
-      style={[
-        styles.bar,
-        {
-          paddingBottom: Math.max(
-            tabBar.minPaddingBottom,
-            insets.bottom - tabBar.bottomOverlap,
-          ),
-        },
-      ]}
-    >
+    <GestureHandlerRootView style={[styles.bar, { paddingBottom }]}>
+      <ProgressiveBlur
+        tint={color.groupedBackground}
+        style={[styles.blur, { height: height + tabBar.blurRise }]}
+      />
       <GestureDetector gesture={gesture}>
         <View
           accessibilityRole="tablist"
@@ -174,20 +246,7 @@ export function TabBar({
               <TabIcon item={item} index={itemIndex} motion={motion} />
             </View>
           ))}
-          <View
-            accessibilityElementsHidden
-            pointerEvents="none"
-            style={styles.tooltips}
-          >
-            {items.map((item, itemIndex) => (
-              <TabTooltip
-                key={item.name}
-                label={item.label}
-                index={itemIndex}
-                motion={motion}
-              />
-            ))}
-          </View>
+          <TabTooltip items={items} motion={motion} />
         </View>
       </GestureDetector>
     </GestureHandlerRootView>
@@ -196,11 +255,20 @@ export function TabBar({
 
 const styles = StyleSheet.create({
   bar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: "center",
     paddingTop: tabBar.paddingTop,
-    backgroundColor: color.groupedBackground,
     overflow: "visible",
     zIndex: 1,
+  },
+  blur: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   track: {
     flexDirection: "row",
@@ -230,25 +298,28 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     backgroundColor: tabBar.pill,
   },
-  tooltips: {
+  tooltipSlot: {
     position: "absolute",
     left: 0,
     bottom: tabBar.pillHeight + tabBar.tooltipGap,
-  },
-  tooltipSlot: {
-    position: "absolute",
-    bottom: 0,
     width: tabBar.slot,
     alignItems: "center",
   },
   tooltip: {
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: space.xxxl,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: tabBar.tooltipHeight,
+    borderRadius: tabBar.tooltipHeight / 2,
     borderCurve: "continuous",
     backgroundColor: tabBar.tooltip,
   },
+  tooltipLabelSlot: {
+    position: "absolute",
+    width: tabBar.slot * 2,
+    alignItems: "center",
+  },
   tooltipLabel: {
+    paddingHorizontal: tabBar.tooltipPadding,
     color: tabBar.tooltipLabel,
     fontSize: tabBar.tooltipFontSize,
     fontWeight: "600",

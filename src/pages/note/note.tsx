@@ -8,6 +8,7 @@ import {
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { useTabBarInset } from "@/navigation/sliding-tabs";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import { NoteChat } from "@/pages/note/components/note-chat";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
@@ -98,6 +99,7 @@ export type NotePageProps = {
  */
 export function NotePage({ id }: NotePageProps) {
   const { i18n } = useTranslation();
+  const { aboveSafeArea } = useTabBarInset();
   const note = getNote(id);
   const title = note?.meta.title ?? "";
   const [view, setView] = useState<NoteView>("note");
@@ -146,7 +148,7 @@ export function NotePage({ id }: NotePageProps) {
                 padding({
                   top: space.xs,
                   horizontal: space.xl,
-                  bottom: space.xxxl,
+                  bottom: aboveSafeArea + space.xxxl,
                 }),
               ]}
             >

@@ -154,8 +154,19 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     icon: space.xxl,
     /** Selected icon, relative to the others. */
     iconScale: 1.12,
-    /** Pill while a finger is on the bar. */
-    pressScale: 1.1,
+    /** Selected icon while the pill is held, on top of `iconScale`. */
+    iconPressScale: 1.12,
+    /** Pill while a finger holds it. */
+    pressScale: 1.09,
+    /** Pill under a finger that has just touched it. */
+    dipScale: 0.92,
+    /** Pill size it grows from when a tab is tapped. */
+    popScale: 0.8,
+    /** Extra pill length per tab of distance it is ahead of itself. */
+    stretch: 0.45,
+    maxStretch: 0.12,
+    /** Height lost, relative to the length gained. */
+    flatten: 0.65,
     paddingTop: space.sm,
     /** The pill sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
@@ -163,12 +174,19 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     pill: color.secondaryFill,
     active: color.label,
     inactive: color.secondaryLabel,
+    /** How far the blur behind the bar starts above it. */
+    blurRise: space.lg,
     /** Tab-name capsule: inverted, so it reads on any content behind it. */
     tooltip: color.label,
     tooltipLabel: color.background,
-    tooltipGap: space.md,
-    /** Headline metrics; scales with Dynamic Type through `dynamicTypeRamp`. */
-    tooltipFontSize: 17,
+    tooltipGap: space.md + space.xxs,
+    tooltipHeight: space.xxxl - space.xxs,
+    tooltipPadding: space.md + space.xxs,
+    /** The capsule grows from this size and rises this far as it appears. */
+    tooltipMinScale: 0.6,
+    tooltipRise: space.md,
+    /** Subheadline metrics; scales with Dynamic Type through `dynamicTypeRamp`. */
+    tooltipFontSize: 15,
   } as const;
 
   /** Round record button floating over the note lists. */
