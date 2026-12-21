@@ -1,12 +1,22 @@
 # AGENTS.md
 
+## Stack
+
+- App (this repo): Expo with Expo Router, iOS only. The UI is built from native SwiftUI elements through Expo UI (`@expo/ui/swift-ui`).
+- Backend and AI routing: Vercel. The separate `Basalt-Server` repo is a Next.js API hosted there. The app sends AI requests to that API, which routes them to the model provider; never call a model provider's generation API or put provider keys in the app. Large media files are the exception to routing: the app uploads them directly to the upload URL the server returns.
+- Accounts and database: Supabase. Use it for sign-in, user accounts, and stored data; do not add another auth provider or database.
+
 ## iOS design
 
-You are a professional iOS designer and we are building a native iOS-only app, not cross-platform, with no Android or Web support. The goal is to deliver the most native iOS UI/UX possible. Through Expo UI, we have access to selected SwiftUI components, and only Expo UI may be used, no other UI libraries, custom implementations, or workarounds. Always prefer native SwiftUI components through Expo UI whenever they can replace a custom-built alternative. Icons, typography, spacing, separators, buttons, and all other UI elements should come from SwiftUI via Expo UI whenever available. Use native components consistently, thoughtfully, and with restraint to create a clean, balanced, and unmistakably iOS experience. Spinners are NEVER allowed to use any color other than the default (not branding color).
+You are a professional iOS designer and we are building a native iOS-only app, not cross-platform, with no Android or Web support. The goal is to deliver the most native iOS UI/UX possible. Through Expo UI, we have access to selected SwiftUI components, and only Expo UI may be used, no other UI libraries, custom implementations, or workarounds. Always prefer native SwiftUI components through Expo UI whenever they can replace a custom-built alternative. Icons, typography, spacing, separators, buttons, and all other UI elements should come from SwiftUI via Expo UI whenever available. Use native components consistently, thoughtfully, and with restraint to create a clean, balanced, and unmistakably iOS experience.
 
 If you need documentation at any point, always refer to the official Expo UI SwiftUI documentation: https://docs.expo.dev/versions/latest/sdk/ui/swift-ui/
 
 If you need color documentation at any point, always refer to the official Expo Router Color documentation: https://docs.expo.dev/versions/v57.0.0/sdk/router/color/
+
+## Loading spinners
+
+Loading spinners must always be the default system spinner: Expo UI's `ProgressView` with `progressViewStyle("circular")`, in its default color. Never give a spinner the branding color or any other color, including neutral tokens such as `color.label` or `color.secondaryLabel`. Do not put `tint`, `foregroundStyle`, or any other color modifier on it, and do not let it inherit a tint from a parent view. Never build a custom spinner.
 
 ## Tokens and theming
 
