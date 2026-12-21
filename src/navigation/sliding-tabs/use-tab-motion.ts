@@ -7,8 +7,6 @@ import {
   Easing,
   useAnimatedReaction,
   useSharedValue,
-  withDelay,
-  withSequence,
   withSpring,
   withTiming,
   type SharedValue,
@@ -25,18 +23,17 @@ export const FOLLOW_SPRING = { mass: 1, stiffness: 1400, damping: 75 } as const;
 const RELEASE_MS = 220;
 /** Pill shrinking under a finger that has just touched it. */
 const DIP_MS = 130;
-/** Pill growing into place on a tapped tab. */
-const POP_MS = 200;
 const TOOLTIP_IN_MS = 200;
 const TOOLTIP_OUT_MS = 150;
-/** How long the tooltip stays after a tap. */
-const TOOLTIP_TAP_MS = 600;
 /** How far the tooltip leans from its tab's center toward the pill. */
 const TOOLTIP_LEAN = 0.4;
 /** Sideways travel that turns a touch into a slide. */
-const SLIDE_START = 4;
-/** A finger resting this long picks the pill up without moving. */
-const HOLD_MS = 180;
+const SLIDE_START = 6;
+/**
+ * A finger resting this long picks the pill up without moving. Long enough
+ * that an ordinary press stays a tap, which shows no tooltip.
+ */
+const HOLD_MS = 350;
 /** How far ahead, in seconds, a flick is projected to choose its tab. */
 const FLICK_PROJECTION = 0.12;
 /** Past the midpoint before the selection flips, so it cannot flicker there. */
@@ -66,8 +63,6 @@ export type TabMotion = {
   press: SharedValue<number>;
   /** 1 while a finger has touched the pill but not picked it up yet. */
   dip: SharedValue<number>;
-  /** Runs from 0 to 1 when the pill appears on a tapped tab. */
-  pop: SharedValue<number>;
   /** 1 while the tooltip is shown. */
   tooltip: SharedValue<number>;
   /** Where the tooltip is, in tabs. Loosely tied to the pill, and late. */
@@ -105,7 +100,6 @@ export function useTabMotion({
   const active = useSharedValue(index);
   const trail = useSharedValue(index);
   const dip = useSharedValue(0);
-  const pop = useSharedValue(1);
   const tooltip = useSharedValue(0);
   const tooltipPosition = useSharedValue(index);
 
@@ -163,21 +157,14 @@ export function useTabMotion({
     },
   );
 
-  /** A tap does not slide: the pill leaves one tab and grows on the other. */
-  const jump = useCallback(
+  /** Tapped rather than dragged: the pill and the screens glide over. */
+  const glide = useCallback(
     (next: number) => {
       "worklet";
-      cancelAnimation(position);
       active.set(next);
-      position.set(next);
-      trail.set(next);
-      tooltipPosition.set(next);
-      pop.set(0);
-      pop.set(
-        withTiming(1, { duration: POP_MS, easing: Easing.out(Easing.quad) }),
-      );
+      position.set(withSpring(next, SETTLE_SPRING));
     },
-    [active, pop, position, tooltipPosition, trail],
+    [active, position],
   );
 
   const gesture = useMemo(() => {
@@ -240,7 +227,7 @@ export function useTabMotion({
         });
 
     const tap = Gesture.Tap()
-      .maxDuration(HOLD_MS * 2)
+      .maxDuration(HOLD_MS)
       .onBegin((event) => {
         if (Math.abs(toTabs(event.x) - position.get()) > reach) return;
         dip.set(
@@ -254,19 +241,7 @@ export function useTabMotion({
           scheduleOnRN(onReselect, next);
           return;
         }
-        jump(next);
-        tooltip.set(
-          withSequence(
-            withTiming(1, {
-              duration: TOOLTIP_IN_MS,
-              easing: Easing.out(Easing.quad),
-            }),
-            withDelay(
-              TOOLTIP_TAP_MS,
-              withTiming(0, { duration: TOOLTIP_OUT_MS }),
-            ),
-          ),
-        );
+        glide(next);
         scheduleOnRN(tick);
         scheduleOnRN(select, next);
       })
@@ -286,7 +261,7 @@ export function useTabMotion({
     finger,
     grab,
     grabRest,
-    jump,
+    glide,
     last,
     onReselect,
     position,
@@ -301,12 +276,11 @@ export function useTabMotion({
       trail,
       press,
       dip,
-      pop,
       tooltip,
       tooltipPosition,
       active,
     }),
-    [active, dip, pop, position, press, tooltip, tooltipPosition, trail],
+    [active, dip, position, press, tooltip, tooltipPosition, trail],
   );
 
   /** For VoiceOver, which activates a tab without a touch. */
@@ -316,10 +290,10 @@ export function useTabMotion({
         onReselect(next);
         return;
       }
-      jump(next);
+      glide(next);
       select(next);
     },
-    [jump, onReselect, select],
+    [glide, onReselect, select],
   );
 
   return { motion, gesture, activate };

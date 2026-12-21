@@ -160,8 +160,6 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     pressScale: 1.09,
     /** Pill under a finger that has just touched it. */
     dipScale: 0.92,
-    /** Pill size it grows from when a tab is tapped. */
-    popScale: 0.8,
     /** Extra pill length per tab of distance it is ahead of itself. */
     stretch: 0.45,
     maxStretch: 0.12,

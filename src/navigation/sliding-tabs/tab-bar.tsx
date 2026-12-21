@@ -192,13 +192,12 @@ export function TabBar({
   onActivate,
 }: TabBarProps) {
   const { height, paddingBottom } = useTabBarInset();
-  const { position, trail, press, dip, pop } = motion;
+  const { position, trail, press, dip } = motion;
 
   const pillStyle = useAnimatedStyle(() => {
     const size =
       (1 + (tabBar.pressScale - 1) * press.get()) *
-      (1 - (1 - tabBar.dipScale) * dip.get() * (1 - press.get())) *
-      (tabBar.popScale + (1 - tabBar.popScale) * pop.get());
+      (1 - (1 - tabBar.dipScale) * dip.get() * (1 - press.get()));
     // Longer and flatter the faster it moves.
     const stretch = Math.min(
       tabBar.maxStretch,
