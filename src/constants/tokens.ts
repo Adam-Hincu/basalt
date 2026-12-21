@@ -57,6 +57,8 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     opaqueSeparator: Color.ios.opaqueSeparator,
   
     tint: Color.ios.systemIndigo,
+    /** Glyphs on a solid `tint` fill. White in both appearances, like system prominent buttons. */
+    onTint: "white",
     destructive: Color.ios.systemRed,
     success: Color.ios.systemGreen,
     warning: Color.ios.systemOrange,
@@ -119,6 +121,80 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   export const recordControl = {
     size: space.xxxl * 2 + space.sm,
     icon: space.xxl,
+  } as const;
+
+  /**
+   * Record-sheet live waveform. Pill width equals the dot diameter, with a
+   * slightly wider gap (reference ratio ~0.4 fill per slot). Heights come
+   * from these fixed values, never from the sheet, so its stretch cannot
+   * distort them. `track` is opaque so the gray-to-tint fade blends exactly.
+   */
+  export const waveform = {
+    bar: space.xs,
+    gap: space.xs + space.xxs,
+    height: space.xxxl * 3,
+    tint: color.tint,
+    track: Color.ios.systemGray3,
+    /**
+     * Smallest of the four equal gaps in the record sheet (top, time to
+     * waveform, waveform to controls, bottom). They grow equally with the sheet.
+     */
+    minGap: space.xxl,
+  } as const;
+
+  /**
+   * Bottom tab bar. Flat and icon-only: a pill marks the selected tab and
+   * follows the finger, with the tab name in a small capsule above it.
+   */
+  export const tabBar = {
+    pillWidth: space.xxxl * 2 + space.xxs,
+    pillHeight: space.xxxl + space.md,
+    /** Distance between two tab centers. */
+    slot: space.xxxl * 2 + space.xxs + space.xxxl + space.xxl,
+    icon: space.xxl,
+    /** Selected icon, relative to the others. */
+    iconScale: 1.12,
+    /** Pill while a finger is on the bar. */
+    pressScale: 1.1,
+    paddingTop: space.sm,
+    /** The pill sits this much into the home-indicator inset. */
+    bottomOverlap: space.sm,
+    minPaddingBottom: space.md,
+    pill: color.secondaryFill,
+    active: color.label,
+    inactive: color.secondaryLabel,
+    /** Tab-name capsule: inverted, so it reads on any content behind it. */
+    tooltip: color.label,
+    tooltipLabel: color.background,
+    tooltipGap: space.md,
+    /** Headline metrics; scales with Dynamic Type through `dynamicTypeRamp`. */
+    tooltipFontSize: 17,
+  } as const;
+
+  /** Round record button floating over the note lists. */
+  export const recordButton = {
+    size: space.xxxl * 2,
+    icon: space.xxl + space.xxs,
+    inset: space.lg,
+  } as const;
+
+  /** Note | Chat switch in the navigation bar. */
+  export const noteSwitch = {
+    width: space.xxxl * 6,
+    height: space.xxxl,
+  } as const;
+
+  /** Icon above a centered status message. */
+  export const statusIcon = space.xxxl + space.lg;
+
+  /** One conversation per note. */
+  export const chat = {
+    /** Tint behind the user's own messages; label text stays readable on it. */
+    bubbleOpacity: 0.4,
+    bubbleMinInset: space.xxxl + space.xl,
+    send: space.xxxl + space.xs,
+    sendIcon: space.lg,
+    logo: space.xxxl * 2,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */

@@ -6,7 +6,6 @@ import {
   accessibilityLabel,
   frame,
   progressViewStyle,
-  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { startTransition, useEffect, useState } from "react";
 import {
@@ -74,12 +73,7 @@ export function MarkdownBlocks({
           ]}
         >
           <Spacer />
-          <ProgressView
-            modifiers={[
-              progressViewStyle("circular"),
-              tint(color.secondaryLabel),
-            ]}
-          />
+          <ProgressView modifiers={[progressViewStyle("circular")]} />
           <Spacer />
         </HStack>
       ) : null}

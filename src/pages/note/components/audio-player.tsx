@@ -1,5 +1,4 @@
 import {
-  color,
   flexLeading,
   insetGroupedSurface,
   pad,
@@ -16,7 +15,6 @@ import {
   glassEffect,
   labelStyle,
   progressViewStyle,
-  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
   useAudioPlayer,
@@ -289,7 +287,6 @@ export function NoteAudioPlayer({
               <ProgressView
                 modifiers={[
                   progressViewStyle("circular"),
-                  tint(color.label),
                   frame({
                     width: playbackControl.icon,
                     height: playbackControl.icon,

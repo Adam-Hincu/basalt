@@ -1,0 +1,32 @@
+# The record sheet with the live waveform.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Prototype review"
+    timeout: 120000
+- waitForAnimationToEnd
+- tapOn: "New Note"
+- extendedWaitUntil:
+    visible: "Pause"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-17-record
+- tapOn: "Pause"
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-18-record-paused
+- tapOn: "Stop"
+- extendedWaitUntil:
+    visible: "Prototype review"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-19-record-closed

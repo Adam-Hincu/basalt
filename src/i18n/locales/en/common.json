@@ -1,8 +1,7 @@
 {
   "tabs": {
     "notes": "Notes",
-    "drafts": "Drafts",
-    "settings": "Settings"
+    "drafts": "Drafts"
   },
   "devTools": {
     "title": "Development Tools",
@@ -25,7 +24,7 @@
     "pin": "Pin",
     "unpin": "Unpin",
     "recover": "Recover",
-    "profile": "Profile"
+    "profile": "Profile and Settings"
   },
   "notes": {
     "title": "Notes",
@@ -51,9 +50,6 @@
   },
   "note": {
     "title": "Note",
-    "placeholder": {
-      "title": "Placeholder: Playback drops when this title wraps onto a second line"
-    },
     "markdownLoading": "Loading content",
     "audioPlayer": {
       "progressBar": "Playback position",
@@ -61,7 +57,27 @@
       "skipForward": "Skip forward 10 seconds",
       "loading": "Loading audio"
     },
-    "generateNotes": "Generate Notes"
+    "generateNotes": "Generate Notes",
+    "view": {
+      "label": "View",
+      "note": "Note",
+      "chat": "Chat"
+    },
+    "draft": {
+      "title": "Not analyzed yet",
+      "description": "Generate notes to get a summary and key points, and to chat about this recording."
+    },
+    "generating": {
+      "title": "Generating Notes",
+      "description": "Your summary, key points and chat will open here.",
+      "stop": "Stop"
+    },
+    "chat": {
+      "empty": "Ask anything about this note.",
+      "placeholder": "Ask about this note",
+      "send": "Send",
+      "answering": "Answering"
+    }
   },
   "liveActivity": {
     "title": "Basalt",

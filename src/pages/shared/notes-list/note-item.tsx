@@ -1,4 +1,4 @@
-import { color, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
+import { brandTint, color, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, HStack, Image, SwipeActions, Text, VStack } from "@expo/ui/swift-ui";
 import {
@@ -97,6 +97,7 @@ export function NoteItem({
           <Button
             label={pinned ? t("actions.unpin") : t("actions.pin")}
             systemImage={pinned ? "pin.slash" : "pin"}
+            modifiers={[brandTint]}
             onPress={() => onPin?.()}
           />
         )}

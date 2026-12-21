@@ -1,0 +1,37 @@
+# An analyzed note and its chat.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Prototype review"
+    timeout: 120000
+- waitForAnimationToEnd
+- tapOn: "Prototype review"
+- extendedWaitUntil:
+    visible: "Key Points"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-05-note
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "What did we decide about sign-in.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-06-chat
+- tapOn: "Ask about this note"
+- inputText: "And the microphone prompt?"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-07-chat-keyboard
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "This is a placeholder answer.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-08-chat-answer

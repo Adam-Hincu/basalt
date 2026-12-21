@@ -9,8 +9,25 @@ import { fail, fromUnknown, ok, permissionDenied } from "./error";
 import { getPermission } from "./permission";
 import type { MicrophonePermission, RecordError, RecordResult } from "./types";
 
+/** High quality, with metering on so the waveform can read live levels. */
+const options = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
+
 let recorder: AudioRecorder | null = null;
 let queue: Promise<unknown> = Promise.resolve();
+
+/** The recorder the UI may meter: set once capture starts, `null` otherwise. */
+let active: AudioRecorder | null = null;
+const listeners = new Set<() => void>();
+
+function setActive(next: AudioRecorder | null) {
+  if (active === next) {
+    return;
+  }
+  active = next;
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 function enqueue<T>(
   work: () => Promise<RecordResult<T>>,
@@ -52,6 +69,7 @@ async function enableSession(): Promise<RecordResult<undefined>> {
 async function teardown(): Promise<RecordResult<undefined>> {
   const current = recorder;
   recorder = null;
+  setActive(null);
   let error: RecordError | undefined;
 
   if (current?.isRecording) {
@@ -115,14 +133,14 @@ async function startLocked(): Promise<RecordResult<MicrophonePermission>> {
   }
 
   try {
-    const next = new AudioModule.AudioRecorder(RecordingPresets.HIGH_QUALITY);
+    const next = new AudioModule.AudioRecorder(options);
     recorder = next;
 
-    await next.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);
+    await next.prepareToRecordAsync(options);
 
     const status = next.getStatus();
     if (status.mediaServicesDidReset) {
-      await next.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);
+      await next.prepareToRecordAsync(options);
       const retry = next.getStatus();
       if (retry.mediaServicesDidReset || !retry.canRecord) {
         return failAfterTeardown({
@@ -131,7 +149,7 @@ async function startLocked(): Promise<RecordResult<MicrophonePermission>> {
         });
       }
     } else if (!status.canRecord) {
-      await next.prepareToRecordAsync(RecordingPresets.HIGH_QUALITY);
+      await next.prepareToRecordAsync(options);
       if (!next.getStatus().canRecord) {
         return failAfterTeardown({
           code: "unavailable",
@@ -149,6 +167,7 @@ async function startLocked(): Promise<RecordResult<MicrophonePermission>> {
       });
     }
 
+    setActive(next);
     return permission;
   } catch (cause) {
     return failAfterTeardown(fromUnknown(cause));
@@ -172,6 +191,59 @@ export function stop(): Promise<RecordResult<undefined>> {
   return enqueue(stopLocked);
 }
 
+async function pauseLocked(): Promise<RecordResult<undefined>> {
+  if (!recorder?.isRecording) {
+    return ok(undefined);
+  }
+  try {
+    recorder.pause();
+    return ok(undefined);
+  } catch (cause) {
+    return fail(fromUnknown(cause));
+  }
+}
+
+async function resumeLocked(): Promise<RecordResult<undefined>> {
+  if (!recorder || recorder.isRecording) {
+    return ok(undefined);
+  }
+  try {
+    recorder.record();
+    if (!recorder.isRecording) {
+      return fail({
+        code: "unavailable",
+        message: "Microphone recording did not resume.",
+      });
+    }
+    return ok(undefined);
+  } catch (cause) {
+    return fail(fromUnknown(cause));
+  }
+}
+
+/** Pauses capture. The file keeps what was recorded so far. */
+export function pause(): Promise<RecordResult<undefined>> {
+  return enqueue(pauseLocked);
+}
+
+/** Resumes a paused capture into the same file. */
+export function resume(): Promise<RecordResult<undefined>> {
+  return enqueue(resumeLocked);
+}
+
 export function isRecording(): boolean {
   return recorder?.isRecording === true;
+}
+
+/** Current recorder for metering, or `null` when not capturing. */
+export function getActiveRecorder(): AudioRecorder | null {
+  return active;
+}
+
+/** Notifies when the active recorder changes. Returns the unsubscribe. */
+export function subscribeActiveRecorder(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }

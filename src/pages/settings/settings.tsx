@@ -10,6 +10,7 @@ import {
   space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { TrashSheet } from "@/pages/trash/trash";
 import {
   Form,
   Host,
@@ -21,7 +22,7 @@ import {
 } from "@expo/ui/swift-ui";
 import { listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter, type Href } from "expo-router";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 
 type SystemImage = NonNullable<ComponentProps<typeof Label>["systemImage"]>;
 
@@ -71,10 +72,13 @@ function SettingsLink({
   title,
   systemImage,
   href,
+  onPress,
 }: {
   title: string;
   systemImage: SystemImage;
   href?: Href;
+  /** Opens something in place, such as a sheet. */
+  onPress?: () => void;
 }) {
   const router = useRouter();
 
@@ -84,6 +88,7 @@ function SettingsLink({
         if (href) {
           router.push(href);
         }
+        onPress?.();
       }}
     >
       <Label
@@ -92,7 +97,7 @@ function SettingsLink({
         modifiers={[flexLeading]}
       />
       <Image
-        systemName={href ? "chevron.right" : "arrow.up.right"}
+        systemName={href || onPress ? "chevron.right" : "arrow.up.right"}
         color={color.tertiaryLabel}
         modifiers={[fontStyle("footnote")]}
       />
@@ -102,6 +107,7 @@ function SettingsLink({
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const [trashOpen, setTrashOpen] = useState(false);
 
   return (
     <>
@@ -155,12 +161,22 @@ export function SettingsPage() {
           </Section>
           <Section>
             <SettingsLink
+              title={t("trash.title")}
+              systemImage="trash"
+              onPress={() => setTrashOpen(true)}
+            />
+          </Section>
+          <Section>
+            <SettingsLink
               title={t("settings.about.title")}
               systemImage="info.circle"
               href="/settings/about"
             />
           </Section>
         </Form>
+      </Host>
+      <Host style={hostStyle.presentation} seedColor={color.tint}>
+        <TrashSheet isPresented={trashOpen} onIsPresentedChange={setTrashOpen} />
       </Host>
     </>
   );

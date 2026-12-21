@@ -1,8 +1,49 @@
 [
   {
-    "id": "6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441",
+    "id": "0d1f7a52-3c8e-4b67-9a14-5e2b8c60d731",
     "title": "Prototype review",
-    "description": "Keep the first line short so the row preview stays readable.",
+    "description": "Sign-in moves after the first recording",
+    "date": "2026-12-18T10:30:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true,
+    "pinned": true
+  },
+  {
+    "id": "1e6b9c03-7d42-4f85-b1a9-60c3f7d8e214",
+    "title": "Kitchen quote, second visit",
+    "description": "Cabinets in March, worktop still open",
+    "date": "2026-12-17T15:05:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true
+  },
+  {
+    "id": "2a7c0d14-8e53-4096-82ba-71d408e9f325",
+    "title": "Plate boundaries lecture",
+    "description": "Three boundary types and what they build",
+    "date": "2026-12-15T09:00:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true
+  },
+  {
+    "id": "3b8d1e25-9f64-41a7-93cb-82e519fa0436",
+    "title": "Call with Mum",
+    "description": "Travel dates and what to bring",
+    "date": "2026-12-13T18:40:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true
+  },
+  {
+    "id": "4c9e2f36-a075-42b8-a4dc-93f62a0b1547",
+    "title": "App name ideas",
+    "description": "Seven names, two worth checking",
+    "date": "2026-12-09T12:20:00.000Z",
+    "audioDurationMs": 2000,
+    "hasMarkdown": true
+  },
+  {
+    "id": "6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441",
+    "title": "Markdown Preview",
+    "description": "Every kind of formatting a note can show.",
     "date": "2026-09-05T14:22:00.000Z",
     "audioDurationMs": 2000,
     "hasMarkdown": true

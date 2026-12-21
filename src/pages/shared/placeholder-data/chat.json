@@ -1,0 +1,27 @@
+{
+  "answer": "This is a placeholder answer. Real answers will use this note once chat is connected.",
+  "conversations": {
+    "0d1f7a52-3c8e-4b67-9a14-5e2b8c60d731": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "What did we decide about sign-in?"
+      },
+      {
+        "id": "2",
+        "role": "assistant",
+        "text": "It moves to after the first recording, so people can try the app before making an account."
+      },
+      {
+        "id": "3",
+        "role": "user",
+        "text": "Write that as a message to Priya"
+      },
+      {
+        "id": "4",
+        "role": "assistant",
+        "text": "Hi Priya, we’re moving sign-in to after the first recording. That takes onboarding from five screens down to two."
+      }
+    ]
+  }
+}

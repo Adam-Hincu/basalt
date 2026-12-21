@@ -1,3 +1,5 @@
+import { RecordButton } from "@/components/record-sheet/record-button";
+import { recordButton } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { NotesList } from "@/pages/shared/notes-list";
 import notes from "@/pages/shared/placeholder-data/notes/index.json";
@@ -12,6 +14,7 @@ export function NotesPage() {
       <Toolbar />
       <NotesList
         items={notes}
+        bottomInset={recordButton.size}
         empty={{
           title: t("notes.empty.title"),
           description: t("notes.empty.description"),
@@ -19,6 +22,7 @@ export function NotesPage() {
         }}
         onAppear={() => SplashScreen.hide()}
       />
+      <RecordButton />
     </>
   );
 }

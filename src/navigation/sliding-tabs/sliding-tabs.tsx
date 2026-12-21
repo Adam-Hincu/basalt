@@ -1,0 +1,105 @@
+import { color } from "@/constants/tokens";
+import type { Href } from "expo-router";
+import { TabSlot, useTabsWithTriggers } from "expo-router/ui";
+import { useCallback } from "react";
+import { StyleSheet, View } from "react-native";
+
+import { TabBar, type TabBarItem } from "./tab-bar";
+import { TabPage } from "./tab-page";
+import { useTabMotion } from "./use-tab-motion";
+
+export type SlidingTab = TabBarItem & {
+  /** Route name inside the `(tabs)` folder. */
+  name: string;
+  href: Href;
+};
+
+type SlidingTabsProps = {
+  tabs: readonly SlidingTab[];
+};
+
+/**
+ * Tab navigator with a finger-driven bar. Every tab stays mounted, so the next
+ * screen is ready to slide in the moment a finger moves.
+ */
+export function SlidingTabs({ tabs }: SlidingTabsProps) {
+  const { state, navigation, NavigationContent } = useTabsWithTriggers({
+    triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
+  });
+  const focusedName = state.routes[state.index]?.name;
+  const index = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.name === focusedName),
+  );
+
+  const select = useCallback(
+    (next: number) => {
+      navigation.dispatch({
+        type: "JUMP_TO",
+        payload: { name: tabs[next].name },
+      });
+    },
+    [navigation, tabs],
+  );
+
+  /** Same as a system tab bar: the tab's own stack goes back to its list. */
+  const reselect = useCallback(
+    (next: number) => {
+      const route = state.routes.find((item) => item.name === tabs[next].name);
+      if (!route) return;
+      navigation.emit({
+        type: "tabPress",
+        target: route.key,
+        canPreventDefault: true,
+      });
+    },
+    [navigation, state.routes, tabs],
+  );
+
+  const { motion, gesture, activate } = useTabMotion({
+    count: tabs.length,
+    index,
+    onSelect: select,
+    onReselect: reselect,
+  });
+
+  return (
+    <View style={styles.root}>
+      <NavigationContent>
+        <TabSlot
+          detachInactiveScreens={false}
+          style={styles.pages}
+          renderFn={(descriptor, { isFocused }) => (
+            <TabPage
+              key={descriptor.route.key}
+              index={tabs.findIndex((tab) => tab.name === descriptor.route.name)}
+              count={tabs.length}
+              focused={isFocused}
+              motion={motion}
+            >
+              {descriptor.render()}
+            </TabPage>
+          )}
+        />
+        <TabBar
+          items={tabs}
+          index={index}
+          motion={motion}
+          gesture={gesture}
+          onActivate={activate}
+        />
+      </NavigationContent>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: color.groupedBackground,
+  },
+  pages: {
+    flexBasis: 0,
+    flexShrink: 1,
+  },
+});
