@@ -57,18 +57,15 @@
       "skipForward": "Skip forward 10 seconds",
       "loading": "Loading audio"
     },
-    "generateNotes": "Generate Notes",
     "view": {
       "label": "View",
       "note": "Note",
       "chat": "Chat"
     },
     "draft": {
-      "subtitle": "{{date}} · Not analyzed yet"
-    },
-    "outline": {
-      "summary": "Summary",
-      "keyPoints": "Key Points"
+      "title": "No notes yet",
+      "description": "Turn this recording into notes you can chat with.",
+      "generate": "Generate"
     },
     "generating": {
       "title": "Generating Notes",

@@ -12,7 +12,7 @@ import { useTabBarInset } from "@/navigation/sliding-tabs";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import { NoteChat } from "@/pages/note/components/note-chat";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
-import { GenerateBar, NoteOutline } from "@/pages/note/components/note-status";
+import { GenerateCard } from "@/pages/note/components/note-status";
 import { useNoteChat } from "@/pages/note/use-note-chat";
 import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
 import notes from "@/pages/shared/placeholder-data/notes/index.json";
@@ -23,7 +23,6 @@ import {
   ScrollView,
   Text,
   VStack,
-  ZStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
@@ -95,16 +94,15 @@ export type NotePageProps = {
 };
 
 /**
- * A recording. Before it is analyzed the audio sits over an empty outline of
- * the notes, with the generate button within reach; after that, the notes are
- * on one side and their conversation on the other.
+ * A recording. Before it is analyzed there is the audio and a card to generate
+ * the notes from; after that, the notes are on one side and their conversation
+ * on the other.
  */
 export function NotePage({ id }: NotePageProps) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const { aboveSafeArea } = useTabBarInset();
   const note = getNote(id);
   const title = note?.meta.title ?? "";
-  const day = note ? formatDay(note.meta.date, i18n.language) : "";
   const [view, setView] = useState<NoteView>("note");
   const [analysis, setAnalysis] = useState<Analysis>(
     note?.meta.hasMarkdown ? "done" : "none",
@@ -138,74 +136,65 @@ export function NotePage({ id }: NotePageProps) {
             onSend={chat.send}
           />
         ) : (
-          <ZStack alignment="bottom">
-            <ScrollView
+          <ScrollView
+            modifiers={[
+              frame({ minWidth: 0, maxWidth: Infinity, maxHeight: Infinity }),
+            ]}
+          >
+            <VStack
+              alignment="leading"
+              spacing={space.xl}
               modifiers={[
-                frame({ minWidth: 0, maxWidth: Infinity, maxHeight: Infinity }),
+                flexLeading,
+                padding({
+                  top: space.xs,
+                  horizontal: space.xl,
+                  bottom: aboveSafeArea + space.xxxl,
+                }),
               ]}
             >
               <VStack
                 alignment="leading"
-                spacing={space.xl}
-                modifiers={[
-                  flexLeading,
-                  padding({
-                    top: space.xs,
-                    horizontal: space.xl,
-                    // Clears the bar at the bottom, and the button above it.
-                    bottom:
-                      aboveSafeArea +
-                      space.xxxl +
-                      (analysis === "done" ? 0 : space.xxxl * 2),
-                  }),
-                ]}
+                spacing={space.xs}
+                modifiers={[flexLeading]}
               >
-                <VStack
-                  alignment="leading"
-                  spacing={space.xs}
-                  modifiers={[flexLeading]}
+                <Text
+                  modifiers={[
+                    fontStyle("largeTitle", { weight: "bold" }),
+                    fg.primary,
+                    multilineTextAlignment("leading"),
+                    ...wrapText,
+                  ]}
                 >
-                  <Text
-                    modifiers={[
-                      fontStyle("largeTitle", { weight: "bold" }),
-                      fg.primary,
-                      multilineTextAlignment("leading"),
-                      ...wrapText,
-                    ]}
-                  >
-                    {title}
-                  </Text>
-                  {note ? (
-                    <Text modifiers={[fontStyle("body"), fg.secondary]}>
-                      {analysis === "none"
-                        ? t("note.draft.subtitle", { date: day })
-                        : day}
-                    </Text>
-                  ) : null}
-                </VStack>
+                  {title}
+                </Text>
                 {note ? (
-                  <NoteAudioPlayer
-                    source={note.audio}
-                    durationMs={note.meta.audioDurationMs}
-                  />
+                  <Text modifiers={[fontStyle("body"), fg.secondary]}>
+                    {formatDay(note.meta.date, i18n.language)}
+                  </Text>
                 ) : null}
-                {note && analysis === "done" ? (
-                  <>
-                    <Divider />
-                    <NoteMarkdown noteId={note.meta.id} />
-                  </>
-                ) : null}
-                {note && analysis !== "done" ? <NoteOutline /> : null}
               </VStack>
-            </ScrollView>
-            {note && analysis !== "done" ? (
-              <GenerateBar
-                generating={analysis === "generating"}
-                onGenerate={() => setAnalysis("generating")}
-                onStop={() => setAnalysis("none")}
-              />
-            ) : null}
-          </ZStack>
+              {note ? (
+                <NoteAudioPlayer
+                  source={note.audio}
+                  durationMs={note.meta.audioDurationMs}
+                />
+              ) : null}
+              {note && analysis === "done" ? (
+                <>
+                  <Divider />
+                  <NoteMarkdown noteId={note.meta.id} />
+                </>
+              ) : null}
+              {note && analysis !== "done" ? (
+                <GenerateCard
+                  generating={analysis === "generating"}
+                  onGenerate={() => setAnalysis("generating")}
+                  onStop={() => setAnalysis("none")}
+                />
+              ) : null}
+            </VStack>
+          </ScrollView>
         )}
       </Host>
     </>

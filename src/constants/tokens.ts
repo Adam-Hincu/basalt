@@ -202,21 +202,6 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     height: space.xxxl,
   } as const;
 
-  /**
-   * Faint outline of the notes on a recording that has none yet. Lines are
-   * about as tall as body text.
-   */
-  export const noteOutline = {
-    line: space.md,
-    lineSpacing: space.md,
-    bullet: space.sm,
-    fill: color.tertiaryFill,
-    /** Trailing gap of each line: summary first, then the key points. */
-    summaryInsets: [0, space.xl, space.xxxl * 4],
-    pointInsets: [space.xxxl * 2, space.xxxl, space.xxxl * 3],
-    /** The key points fade as they go down. */
-    pointOpacity: [0.8, 0.5, 0.25],
-  } as const;
 
   /** One conversation per note. */
   export const chat = {
