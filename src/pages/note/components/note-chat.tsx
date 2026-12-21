@@ -3,16 +3,17 @@ import {
   chat,
   color,
   fg,
-  fill,
   flexLeading,
   fontStyle,
+  glassCircle,
+  glassField,
   pad,
   radius,
   space,
-  wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { useTabBarInset } from "@/navigation/sliding-tabs";
+import { useMarkdownRenderer } from "@/pages/note/use-markdown-renderer";
 import type { ChatMessage } from "@/pages/note/use-note-chat";
 import {
   Background,
@@ -29,6 +30,8 @@ import {
   TextField,
   useNativeState,
   VStack,
+  ZStack,
+  type TextFieldRef,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
@@ -36,7 +39,6 @@ import {
   animation,
   Animation,
   aspectRatio,
-  background,
   buttonStyle,
   contentShape,
   defaultScrollAnchorForRole,
@@ -46,17 +48,23 @@ import {
   frame,
   lineLimit,
   multilineTextAlignment,
+  onGeometryChange,
+  onTapGesture,
   opacity,
   padding,
   progressViewStyle,
   resizable,
   scrollDismissesKeyboard,
   shapes,
-  textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import { useAssets } from "expo-asset";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
+
+import {
+  dismissKeyboardOnTap,
+  scrollToEnd,
+} from "../../../../modules/swiftui-extras";
 
 const logo = require("@/assets/splash-screen/basalt-light.png");
 
@@ -155,22 +163,6 @@ function UserMessage({ text }: { text: string }) {
   );
 }
 
-function Answer({ text }: { text: string }) {
-  return (
-    <Text
-      modifiers={[
-        fontStyle("body"),
-        fg.primary,
-        multilineTextAlignment("leading"),
-        textSelection(true),
-        ...wrapText,
-      ]}
-    >
-      {text}
-    </Text>
-  );
-}
-
 /** True from the moment the keyboard starts to come up. */
 function useKeyboardShown() {
   const [shown, setShown] = useState(false);
@@ -189,79 +181,115 @@ function useKeyboardShown() {
   return shown;
 }
 
+/**
+ * Glass field above the tab bar. At rest it is a single centered line; it
+ * opens to a taller field with the send button while it is in use.
+ */
 function Composer({
   busy,
   onSend,
+  onHeightChange,
 }: {
   busy: boolean;
   onSend: (text: string) => void;
+  onHeightChange: (height: number) => void;
 }) {
   const { t } = useTranslation();
   const text = useNativeState("");
-  const [canSend, setCanSend] = useState(false);
+  const field = useRef<TextFieldRef>(null);
+  const [focused, setFocused] = useState(false);
+  const [hasText, setHasText] = useState(false);
   const { aboveSafeArea } = useTabBarInset();
   const keyboardShown = useKeyboardShown();
+  const open = focused || hasText;
+  const canSend = hasText && !busy;
 
   const send = () => {
     const message = text.get().trim();
     if (!message || busy) return;
     text.set("");
-    setCanSend(false);
+    setHasText(false);
     onSend(message);
   };
 
   return (
-    <HStack
-      spacing={space.sm}
-      alignment="bottom"
+    <VStack
+      spacing={0}
       modifiers={[
-        padding({
-          leading: space.lg,
-          trailing: space.sm,
-          vertical: space.sm,
-        }),
-        fill(color.secondaryGroupedBackground, "section"),
+        contentShape(shapes.rectangle()),
+        onTapGesture(() => void field.current?.focus()),
+        ...glassField("section"),
         padding({
           horizontal: space.lg,
-          top: space.sm,
           // The keyboard covers the tab bar, so only clear it while it shows.
           bottom: keyboardShown ? space.sm : aboveSafeArea + space.md,
         }),
+        onGeometryChange(({ height }) => onHeightChange(height)),
+        animation(Animation.default, open),
         animation(Animation.default, keyboardShown),
       ]}
     >
       <TextField
+        ref={field}
         text={text}
         axis="vertical"
         placeholder={t("note.chat.placeholder")}
-        onTextChange={(value) => setCanSend(value.trim().length > 0)}
+        onFocusChange={setFocused}
+        onTextChange={(value) => setHasText(value.trim().length > 0)}
         modifiers={[
           fontStyle("body"),
           lineLimit(5),
           brandTint,
-          frame({ minHeight: chat.send }),
+          multilineTextAlignment(open ? "leading" : "center"),
+          pad.x("lg"),
+          // Same modifiers open and closed, only new values: swapping one would
+          // rebuild the field and drop its focus.
+          frame({ minHeight: open ? chat.send : chat.field }),
+          padding({ top: open ? space.sm : 0 }),
         ]}
       />
-      <Button
-        onPress={send}
-        modifiers={[
-          buttonStyle("plain"),
-          accessibilityLabel(t("note.chat.send")),
-          disabled(!canSend || busy),
-        ]}
-      >
-        <Image
-          systemName="arrow.up"
-          size={chat.sendIcon}
-          color={color.onTint}
-          modifiers={[
-            frame({ width: chat.send, height: chat.send }),
-            background(color.tint, shapes.circle()),
-            contentShape(shapes.circle()),
-          ]}
-        />
-      </Button>
-    </HStack>
+      {open ? (
+        <HStack spacing={0} modifiers={[pad.x("sm"), pad.bottom("sm")]}>
+          <Spacer />
+          <Button
+            onPress={send}
+            modifiers={[
+              buttonStyle("plain"),
+              accessibilityLabel(t("note.chat.send")),
+              disabled(!canSend),
+            ]}
+          >
+            <Image
+              systemName="arrow.up"
+              size={chat.sendIcon}
+              color={canSend ? color.onTint : color.secondaryLabel}
+              modifiers={glassCircle(chat.send, { tinted: canSend })}
+            />
+          </Button>
+        </HStack>
+      ) : null}
+    </VStack>
+  );
+}
+
+function ToEndButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <Button
+      onPress={onPress}
+      modifiers={[
+        buttonStyle("plain"),
+        accessibilityLabel(t("note.chat.toEnd")),
+      ]}
+    >
+      <Image
+        systemName="arrow.down"
+        size={chat.toEndIcon}
+        color={color.label}
+        modifiers={glassCircle(chat.toEnd)}
+      />
+    </Button>
   );
 }
 
@@ -272,14 +300,30 @@ type NoteChatProps = {
   onSend: (text: string) => void;
 };
 
-/** The note's one conversation, with the field right above the tab bar. */
+/** The note's one conversation, scrolling behind the field above the tab bar. */
 export function NoteChat({ title, messages, answering, onSend }: NoteChatProps) {
   const { t } = useTranslation();
+  const Markdown = useMarkdownRenderer();
+  const { aboveSafeArea } = useTabBarInset();
+  const [composerHeight, setComposerHeight] = useState(
+    chat.field + aboveSafeArea + space.md,
+  );
+  const [away, setAway] = useState(false);
+  const [toEnd, setToEnd] = useState(0);
+  const empty = messages.length === 0;
+  const showToEnd = away && !empty;
+  const clearComposer = padding({ bottom: composerHeight });
+
+  const scrollToLatest = () => setToEnd((count) => count + 1);
 
   return (
-    <VStack spacing={0} modifiers={[fillAll]}>
-      {messages.length === 0 ? (
-        <EmptyChat title={title} />
+    <ZStack alignment="bottom" modifiers={[fillAll]}>
+      {empty ? (
+        <VStack
+          modifiers={[clearComposer, fillAll, dismissKeyboardOnTap()]}
+        >
+          <EmptyChat title={title} />
+        </VStack>
       ) : (
         <ScrollView
           modifiers={[
@@ -287,19 +331,29 @@ export function NoteChat({ title, messages, answering, onSend }: NoteChatProps) 
             scrollDismissesKeyboard("interactively"),
             defaultScrollAnchorForRole("bottom", "initialOffset"),
             defaultScrollAnchorForRole("bottom", "sizeChanges"),
+            scrollToEnd({
+              trigger: toEnd,
+              threshold: chat.toEndThreshold,
+              onAwayChange: setAway,
+            }),
+            dismissKeyboardOnTap(),
           ]}
         >
           <VStack
             alignment="leading"
             spacing={space.xl}
-            modifiers={[flexLeading, pad.x("xl"), pad.y("lg")]}
+            modifiers={[flexLeading, pad.x("xl"), pad.y("lg"), clearComposer]}
           >
             {messages.map((message) =>
               message.role === "user" ? (
                 <UserMessage key={message.id} text={message.text} />
-              ) : (
-                <Answer key={message.id} text={message.text} />
-              ),
+              ) : Markdown ? (
+                <Markdown
+                  key={message.id}
+                  source={message.text}
+                  hosted={false}
+                />
+              ) : null,
             )}
             {answering ? (
               <ProgressView
@@ -312,7 +366,20 @@ export function NoteChat({ title, messages, answering, onSend }: NoteChatProps) 
           </VStack>
         </ScrollView>
       )}
-      <Composer busy={answering} onSend={onSend} />
-    </VStack>
+      <VStack
+        spacing={space.md}
+        modifiers={[animation(Animation.default, showToEnd)]}
+      >
+        {showToEnd ? <ToEndButton onPress={scrollToLatest} /> : null}
+        <Composer
+          busy={answering}
+          onHeightChange={setComposerHeight}
+          onSend={(text) => {
+            onSend(text);
+            scrollToLatest();
+          }}
+        />
+      </VStack>
+    </ZStack>
   );
 }

@@ -64,19 +64,22 @@
       "chat": "Chat"
     },
     "draft": {
-      "title": "Not analyzed yet",
-      "description": "Generate notes to get a summary and key points, and to chat about this recording."
+      "subtitle": "{{date}} · Not analyzed yet"
+    },
+    "outline": {
+      "summary": "Summary",
+      "keyPoints": "Key Points"
     },
     "generating": {
       "title": "Generating Notes",
-      "description": "Your summary, key points and chat will open here.",
       "stop": "Stop"
     },
     "chat": {
       "empty": "Ask anything about this note.",
       "placeholder": "Ask about this note",
       "send": "Send",
-      "answering": "Answering"
+      "answering": "Answering",
+      "toEnd": "Scroll to the latest message"
     }
   },
   "liveActivity": {

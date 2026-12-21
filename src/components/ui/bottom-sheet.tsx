@@ -2,17 +2,30 @@ import { presentationFill } from "@/constants/tokens";
 import {
   Group,
   BottomSheet as NativeBottomSheet,
-  type BottomSheetProps,
+  type BottomSheetProps as NativeBottomSheetProps,
 } from "@expo/ui/swift-ui";
 import { presentationDragIndicator } from "@expo/ui/swift-ui/modifiers";
 
-export type { BottomSheetProps };
+import { zoomTransition } from "../../../modules/swiftui-extras";
 
-export function BottomSheet({ children, ...props }: BottomSheetProps) {
+export type BottomSheetProps = NativeBottomSheetProps & {
+  /** Grow out of the view marked with this `zoomTransitionSource` scope. */
+  zoomScope?: string;
+};
+
+export function BottomSheet({
+  children,
+  zoomScope,
+  ...props
+}: BottomSheetProps) {
   return (
     <NativeBottomSheet {...props}>
       <Group
-        modifiers={[presentationDragIndicator("hidden"), presentationFill]}
+        modifiers={[
+          presentationDragIndicator("hidden"),
+          presentationFill,
+          ...(zoomScope ? [zoomTransition(zoomScope)] : []),
+        ]}
       >
         {children}
       </Group>

@@ -1,5 +1,5 @@
 {
-  "answer": "This is a placeholder answer. Real answers will use this note once chat is connected.",
+  "answer": "This is a **placeholder answer**. Real answers will use this note once chat is connected.\n\n- They can hold lists\n- Or `code`, tables and links",
   "conversations": {
     "0d1f7a52-3c8e-4b67-9a14-5e2b8c60d731": [
       {
@@ -10,7 +10,7 @@
       {
         "id": "2",
         "role": "assistant",
-        "text": "It moves to after the first recording, so people can try the app before making an account."
+        "text": "It moves to **after the first recording**, so people can try the app before making an account.\n\n1. Open the app and record\n2. Read the first note\n3. Sign in to keep it"
       },
       {
         "id": "3",
@@ -20,7 +20,17 @@
       {
         "id": "4",
         "role": "assistant",
-        "text": "Hi Priya, we’re moving sign-in to after the first recording. That takes onboarding from five screens down to two."
+        "text": "> Hi Priya, we’re moving sign-in to after the first recording. That takes onboarding from five screens down to two."
+      },
+      {
+        "id": "5",
+        "role": "user",
+        "text": "Compare the old and new onboarding"
+      },
+      {
+        "id": "6",
+        "role": "assistant",
+        "text": "### Onboarding\n\n| | Before | After |\n| --- | --- | --- |\n| Screens | 5 | 2 |\n| Sign-in | First | After recording |\n| Microphone | With sign-in | Its own screen |\n\nMost people left at the *sign-in screen*, so that is the step that moved."
       }
     ]
   }

@@ -1,143 +1,167 @@
 import {
-  brandTint,
-  buttonBorder,
-  color,
   fg,
+  flexLeading,
   fontStyle,
+  markdownHeading,
+  noteOutline,
   pad,
+  prominentButton,
+  secondaryButton,
   space,
-  statusIcon,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { useTabBarInset } from "@/navigation/sliding-tabs";
 import {
   Button,
-  Image,
+  Capsule,
+  Circle,
+  Divider,
+  HStack,
   ProgressView,
+  Spacer,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
-  buttonStyle,
+  animation,
+  Animation,
   controlSize,
-  fixedSize,
+  foregroundStyle,
   frame,
-  multilineTextAlignment,
+  opacity,
+  padding,
   progressViewStyle,
-  tint,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode } from "react";
 
-function Status({
-  icon,
-  title,
-  description,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  action: ReactNode;
-}) {
+const outlineFill = foregroundStyle({
+  type: "color",
+  color: noteOutline.fill,
+});
+
+function Heading({ children }: { children: string }) {
+  return (
+    <Text modifiers={[...markdownHeading[2], fg.tertiary, flexLeading]}>
+      {children}
+    </Text>
+  );
+}
+
+function Line({ inset }: { inset: number }) {
+  return (
+    <Capsule
+      modifiers={[
+        outlineFill,
+        frame({ height: noteOutline.line }),
+        padding({ trailing: inset }),
+      ]}
+    />
+  );
+}
+
+/**
+ * Where the notes will go, before there are any: the same headings they get,
+ * in the same place, over blank lines that fade out down the page.
+ */
+export function NoteOutline() {
+  const { t } = useTranslation();
+
   return (
     <VStack
-      alignment="center"
-      spacing={space.xxl}
-      modifiers={[
-        pad.x("xl"),
-        pad.y("xxxl"),
-        frame({ minWidth: 0, maxWidth: Infinity }),
-      ]}
+      alignment="leading"
+      spacing={space.xl}
+      modifiers={[flexLeading, accessibilityHidden(true)]}
     >
-      <VStack alignment="center" spacing={space.md}>
-        <VStack modifiers={[frame({ height: statusIcon })]}>{icon}</VStack>
-        <VStack alignment="center" spacing={space.xs}>
-          <Text
-            modifiers={[
-              fontStyle("title2", { weight: "bold" }),
-              fg.primary,
-              multilineTextAlignment("center"),
-            ]}
-          >
-            {title}
-          </Text>
-          <Text
-            modifiers={[
-              fontStyle("body"),
-              fg.secondary,
-              multilineTextAlignment("center"),
-              fixedSize({ horizontal: false, vertical: true }),
-            ]}
-          >
-            {description}
-          </Text>
-        </VStack>
+      <Divider />
+      <VStack
+        alignment="leading"
+        spacing={noteOutline.lineSpacing}
+        modifiers={[flexLeading]}
+      >
+        <Heading>{t("note.outline.summary")}</Heading>
+        {noteOutline.summaryInsets.map((inset) => (
+          <Line key={inset} inset={inset} />
+        ))}
       </VStack>
-      {action}
+      <VStack
+        alignment="leading"
+        spacing={noteOutline.lineSpacing}
+        modifiers={[flexLeading]}
+      >
+        <Heading>{t("note.outline.keyPoints")}</Heading>
+        {noteOutline.pointInsets.map((inset, index) => (
+          <HStack
+            key={inset}
+            spacing={space.sm}
+            modifiers={[opacity(noteOutline.pointOpacity[index])]}
+          >
+            <Circle
+              modifiers={[
+                outlineFill,
+                frame({
+                  width: noteOutline.bullet,
+                  height: noteOutline.bullet,
+                }),
+              ]}
+            />
+            <Line inset={inset} />
+          </HStack>
+        ))}
+      </VStack>
     </VStack>
   );
 }
 
-/** A recording without notes yet. */
-export function NotAnalyzed({ onGenerate }: { onGenerate: () => void }) {
+/** Generate button, or the progress it starts, held above the tab bar. */
+export function GenerateBar({
+  generating,
+  onGenerate,
+  onStop,
+}: {
+  generating: boolean;
+  onGenerate: () => void;
+  onStop: () => void;
+}) {
   const { t } = useTranslation();
+  const { aboveSafeArea } = useTabBarInset();
 
   return (
-    <Status
-      icon={
-        <Image
-          systemName="square.dashed"
-          size={statusIcon}
-          color={color.secondaryLabel}
-          modifiers={[accessibilityHidden(true)]}
-        />
-      }
-      title={t("note.draft.title")}
-      description={t("note.draft.description")}
-      action={
+    <HStack
+      spacing={space.md}
+      modifiers={[
+        pad.x("xl"),
+        padding({ bottom: aboveSafeArea + space.lg }),
+        animation(Animation.default, generating),
+      ]}
+    >
+      {generating ? (
+        <>
+          <ProgressView modifiers={[progressViewStyle("circular")]} />
+          <Text modifiers={[fontStyle("body"), fg.primary]}>
+            {t("note.generating.title")}
+          </Text>
+          <Spacer />
+          <Button
+            label={t("note.generating.stop")}
+            onPress={onStop}
+            modifiers={[...secondaryButton, controlSize("large")]}
+          />
+        </>
+      ) : (
         <Button
-          label={t("note.generateNotes")}
           onPress={onGenerate}
-          modifiers={[
-            buttonStyle("borderedProminent"),
-            controlSize("large"),
-            buttonBorder.capsule,
-            brandTint,
-          ]}
-        />
-      }
-    />
-  );
-}
-
-export function Generating({ onStop }: { onStop: () => void }) {
-  const { t } = useTranslation();
-
-  return (
-    <Status
-      icon={
-        <ProgressView
-          modifiers={[
-            progressViewStyle("circular"),
-            controlSize("large"),
-            frame({ height: statusIcon }),
-          ]}
-        />
-      }
-      title={t("note.generating.title")}
-      description={t("note.generating.description")}
-      action={
-        <Button
-          label={t("note.generating.stop")}
-          onPress={onStop}
-          modifiers={[
-            buttonStyle("bordered"),
-            controlSize("large"),
-            buttonBorder.capsule,
-            tint(color.label),
-          ]}
-        />
-      }
-    />
+          modifiers={[...prominentButton, controlSize("large")]}
+        >
+          <Text
+            modifiers={[
+              fontStyle("headline"),
+              frame({ minWidth: 0, maxWidth: Infinity }),
+            ]}
+          >
+            {t("note.generateNotes")}
+          </Text>
+        </Button>
+      )}
+    </HStack>
   );
 }

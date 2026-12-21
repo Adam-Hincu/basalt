@@ -13,7 +13,7 @@ appId: com.adamhincu.basalt
     id: "tab-drafts"
 - tapOn: "Morning recording"
 - extendedWaitUntil:
-    visible: "Not analyzed yet"
+    visible: ".*Not analyzed yet"
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 4000
@@ -21,7 +21,7 @@ appId: com.adamhincu.basalt
 - tapOn: "Generate Notes"
 - tapOn: "Stop"
 - extendedWaitUntil:
-    visible: "Not analyzed yet"
+    visible: ".*Not analyzed yet"
     timeout: 10000
 - tapOn: "Generate Notes"
 - takeScreenshot: ${THEME}-10-generating
