@@ -41,10 +41,13 @@ export function TabPage({
 
   const pageStyle = useAnimatedStyle(() => {
     const offset = index - position.get();
-    const visible = Math.abs(offset) < 0.5;
-    return {
-      transform: [{ translateX: visible ? offset * travel : width * 2 }],
-    };
+    if (Math.abs(offset) < 0.5) {
+      return { transform: [{ translateX: offset * travel }] };
+    }
+    // Earlier tabs are stacked on top, so they step aside. Later ones wait in
+    // place underneath: a navigation bar first laid out off screen loses its
+    // title margin and never gets it back.
+    return { transform: [{ translateX: offset < 0 ? -width * 2 : 0 }] };
   });
 
   const coverStyle = useAnimatedStyle(() => {
@@ -57,7 +60,7 @@ export function TabPage({
     <Animated.View
       accessibilityElementsHidden={!focused}
       pointerEvents={focused ? "auto" : "none"}
-      style={[StyleSheet.absoluteFill, pageStyle]}
+      style={[StyleSheet.absoluteFill, { zIndex: count - index }, pageStyle]}
     >
       <View style={styles.content}>{children}</View>
       <Animated.View

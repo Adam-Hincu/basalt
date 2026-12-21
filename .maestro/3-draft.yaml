@@ -19,15 +19,12 @@ appId: com.adamhincu.basalt
     timeout: 4000
 - takeScreenshot: ${THEME}-09-draft
 - tapOn: "Generate Notes"
-- extendedWaitUntil:
-    visible: "Stop"
-    timeout: 10000
-- takeScreenshot: ${THEME}-10-generating
 - tapOn: "Stop"
 - extendedWaitUntil:
     visible: "Not analyzed yet"
     timeout: 10000
 - tapOn: "Generate Notes"
+- takeScreenshot: ${THEME}-10-generating
 - extendedWaitUntil:
     visible: "Key Points"
     timeout: 10000
