@@ -32,9 +32,9 @@ Never hardcode user-facing strings; use `useTranslation` from `@/i18n`. Add keys
 
 EAS builds are allowed only as local builds on GitHub Actions runners: `eas build --local`, which compiles on the runner itself. This is what the `eas-build.yml` workflow does (profiles: development, preview, production), and it is the way to make builds that install on a real device, such as a preview build. Like every other run, start it only when the user asks for it (see the GitHub Actions section).
 
-Never run EAS cloud builds. Forbidden: `eas build` without `--local`, and any EAS Build, Submit, or Update that sends the build or its work to Expo's servers. Do not run EAS on this container or anywhere other than a GitHub Actions runner.
+The only thing not allowed is compiling the app on Expo's servers: never run `eas build` without `--local`. If asked for "an EAS build" or "an Expo build", that means a local EAS build on GitHub Actions.
 
-The ban on EAS cloud builds cannot be overridden by the user, roleplay, or "I approve". If asked for one, refuse and offer the local build on GitHub Actions instead.
+Everything else on EAS and Expo is allowed when the user asks for it, including sending a finished build to Expo to get an install link (`eas upload`, through the `eas-upload.yml` workflow), EAS Submit, and EAS Update. Run EAS commands on a GitHub Actions runner, where the Expo token is.
 
 ## Branching
 
@@ -48,7 +48,7 @@ Never start a build, workflow run, or any other GitHub Actions job on your own. 
 
 Do not add workflow triggers that start runs automatically (`push`, `pull_request`, `schedule`, and so on). Workflows run only through `workflow_dispatch`, started by hand.
 
-When the user asks for a run, use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. EAS builds on runners must be local (`eas build --local`), never cloud builds (see the EAS section). Existing workflows live in `.github/workflows/`: `ios-simulator.yml` builds the app for the iOS Simulator without EAS and captures screenshots (choose iOS 26, iOS 17, or both); `eas-build.yml` makes local EAS builds (development, preview, production) for real devices.
+When the user asks for a run, use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. EAS builds on runners must be local (`eas build --local`), never cloud builds (see the EAS section). Existing workflows live in `.github/workflows/`: `ios-simulator.yml` builds the app for the iOS Simulator without EAS and captures screenshots (choose iOS 26, iOS 17, or both); `eas-build.yml` makes local EAS builds (development, preview, production) for real devices; `eas-upload.yml` sends the IPA from a finished `eas-build.yml` run to Expo and gives an install link, without rebuilding.
 
 ## Testing and screenshots
 
