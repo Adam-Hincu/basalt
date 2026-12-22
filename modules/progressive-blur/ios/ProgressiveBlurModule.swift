@@ -9,6 +9,10 @@ public class ProgressiveBlurModule: Module {
       Prop("tint") { (view: ProgressiveBlurView, tint: UIColor) in
         view.setTint(tint)
       }
+
+      Prop("edge", BlurEdge.bottom) { (view: ProgressiveBlurView, edge: BlurEdge) in
+        view.setEdge(edge)
+      }
     }
   }
 }

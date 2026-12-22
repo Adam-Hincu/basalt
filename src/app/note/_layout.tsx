@@ -17,11 +17,9 @@ function noteBackButton(label: string, onPress: () => void) {
 }
 
 /**
- * Note detail stack — sibling of `(tabs)` so the tab dock slides away
- * with one native root push. First-route screens have no system back button,
+ * Note detail stack — sibling of `(drawer)`, so it covers the
+ * sidebar with one native root push. First-route screens have no system back button,
  * so the screen provides a left toolbar item that calls `router.back()`.
- *
- * @see https://reactnavigation.org/docs/hiding-tabbar-in-screens/
  */
 export default function NoteLayout() {
   const { t } = useTranslation();

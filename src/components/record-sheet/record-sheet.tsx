@@ -16,7 +16,14 @@ import {
   labelStyle,
   presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect, useState } from "react";
+import { createContext, use, useEffect, useState } from "react";
+
+/** Opens the record sheet, which the drawer layout presents. */
+export const RecordSheetContext = createContext<() => void>(() => {});
+
+export function useOpenRecordSheet() {
+  return use(RecordSheetContext);
+}
 
 type RecordSheetProps = {
   isPresented: boolean;
@@ -33,7 +40,7 @@ const recordGlass = [
   }),
 ] as const;
 
-/** Medium, non-dismissible sheet opened from the compose tab. */
+/** Medium, non-dismissible sheet opened by a record button. */
 export function RecordSheet({
   isPresented,
   onIsPresentedChange,

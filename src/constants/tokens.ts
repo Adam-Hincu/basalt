@@ -16,6 +16,7 @@ import {
     shadow,
     shapes,
     tint,
+    truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import {
     Color,
@@ -190,6 +191,49 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Critically damped, so it settles with the keyboard and never bounces. */
     spring: { response: 0.33, dampingFraction: 1 },
     controlFill: color.quaternaryFill,
+  } as const;
+
+  /**
+   * Sidebar beside the notes and drafts lists. Its content sits on the same
+   * background as the screen, which slides aside and fades.
+   */
+  export const sidebar = {
+    /** Leaves a strip of the screen visible to tap or drag back. */
+    width: "88%",
+    background: color.groupedBackground,
+    margin: space.xxl,
+
+    /** Title row, below the status bar, and the space it takes with its gap. */
+    titleHeight: space.xxxl + space.md,
+    headerHeight: space.xxxl + space.xxl,
+    logo: space.xxxl,
+    logoGap: space.sm,
+
+    row: space.xxxl + space.lg,
+    sectionGap: space.xl,
+    icon: space.xl,
+    iconSlot: space.xxl,
+    iconGap: space.lg,
+
+    /** Rows before "Show more", and how many more each tap adds. */
+    initialNotes: 10,
+    initialRecordings: 5,
+    moreCount: 10,
+
+    /** Settings, search, and record at the bottom. */
+    control: space.xxxl + space.lg,
+    barGap: space.md,
+    searchPadding: space.lg,
+    /** The bar sits this much into the home-indicator inset. */
+    bottomOverlap: space.sm,
+    minPaddingBottom: space.lg,
+    /** How far the blur behind the bar starts above it. */
+    blurRise: space.xxl,
+
+    /** The screen beside the sidebar: display-like corners, faded back. */
+    sceneRadius: space.xxxl + space.xxl,
+    sceneEdge: color.separator,
+    sceneFade: 0.6,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
@@ -387,6 +431,13 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     alignment: "leading",
   });
 
+  /** One line that fills its row and ends in "…". */
+  export const ellipsis = [
+    flexLeading,
+    lineLimit(1),
+    truncationMode("tail"),
+  ] as const;
+
   /**
    * Full-width Form/List row hit target. Apply to the row container so empty
    * space is tappable, not only `Text` / `Image`.
@@ -464,6 +515,16 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
           roundedCornerStyle: cornerStyle,
         }),
       );
+
+  /** Liquid Glass behind a floating control, or a plain fill before iOS 26. */
+  export function glassSurface(shape: "circle" | "capsule") {
+    return liquidGlass
+      ? glassEffect({ glass: { variant: "regular", interactive: true }, shape })
+      : background(
+          color.secondaryGroupedBackground,
+          shape === "circle" ? shapes.circle() : capsule,
+        );
+  }
 
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {

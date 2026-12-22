@@ -5,22 +5,30 @@ appId: com.adamhincu.basalt
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Drafts"
+    visible: "Open Sidebar"
     timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-01-notes
-- tapOn: "Drafts"
+- tapOn: "Open Sidebar"
+- extendedWaitUntil:
+    visible: "Recordings"
+    timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-02-drafts
+- takeScreenshot: ${THEME}-02-sidebar
+- tapOn: "Recordings"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03-drafts
+- tapOn: "Open Sidebar"
+- waitForAnimationToEnd
 - tapOn: "Settings"
 - extendedWaitUntil:
     visible: "Custom Rules"
     timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-03-settings
-- tapOn:
-    text: "New Note"
-    optional: true
+- takeScreenshot: ${THEME}-04-settings
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Record"
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: ${THEME}-04-compose
+- takeScreenshot: ${THEME}-05-record

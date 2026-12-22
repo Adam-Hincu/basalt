@@ -1,7 +1,14 @@
 import ExpoModulesCore
 import UIKit
 
-/// Blur that grows from nothing at the top edge to its strongest at the bottom.
+/// Edge of the view where its blur is strongest.
+enum BlurEdge: String, Enumerable {
+  case top
+  case bottom
+}
+
+/// Blur that grows from nothing at one edge to its strongest at the other.
+/// Described below as growing toward the bottom; `top` mirrors it.
 ///
 /// UIKit has no public variable-radius blur. This stacks a few blurs of rising
 /// strength, each fading in lower than the one before. Every layer also blurs
@@ -53,6 +60,11 @@ public final class ProgressiveBlurView: ExpoView {
 
   func setTint(_ tint: UIColor) {
     tintLayerView.backgroundColor = tint
+  }
+
+  func setEdge(_ edge: BlurEdge) {
+    blurs.forEach { $0.setEdge(edge) }
+    tintMask.setEdge(edge)
   }
 
   public override func layoutSubviews() {
@@ -135,6 +147,10 @@ private final class BlurLayerView: UIVisualEffectView {
     gradient.frame = bounds
   }
 
+  func setEdge(_ edge: BlurEdge) {
+    gradient.setEdge(edge)
+  }
+
   /// A blur animation paused part way is the public way to get a weaker blur.
   func refresh() {
     animator?.stopAnimation(true)
@@ -161,6 +177,15 @@ private final class GradientView: UIView {
     }
     gradient.colors = stops.map { UIColor.black.withAlphaComponent($0.alpha).cgColor }
     gradient.locations = stops.map { NSNumber(value: Double($0.location)) }
+  }
+
+  /// Runs the stops toward `edge`.
+  func setEdge(_ edge: BlurEdge) {
+    guard let gradient = layer as? CAGradientLayer else {
+      return
+    }
+    gradient.startPoint = CGPoint(x: 0.5, y: edge == .top ? 1 : 0)
+    gradient.endPoint = CGPoint(x: 0.5, y: edge == .top ? 0 : 1)
   }
 
   required init?(coder: NSCoder) {

@@ -11,16 +11,13 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true });
 
 export const unstable_settings = {
-  initialRouteName: "(tabs)",
+  initialRouteName: "(drawer)",
 };
 
 /**
- * Settings details live at `app/settings/`, note details at `app/note/`, and
- * dev tools at `app/dev-tools/`
- * so a root push slides the tab dock away — NativeTabs `hidden` uses
- * `setTabBarHidden:animated:NO`.
- *
- * @see https://reactnavigation.org/docs/hiding-tabbar-in-screens/
+ * `(drawer)` holds the sidebar with the notes and drafts lists. Settings, note
+ * details, and dev tools are pushed on this stack, so they cover the sidebar
+ * and a swipe from the edge goes back instead of opening it.
  */
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -35,7 +32,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen
-          name="(tabs)"
+          name="(drawer)"
           options={{ animation: "none", gestureEnabled: false }}
         />
         <Stack.Screen

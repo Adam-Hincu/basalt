@@ -1,15 +1,11 @@
-import { color, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
+import { color, ellipsis, fg, flexLeading, fontStyle, formRow, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, HStack, Image, SwipeActions, Text, VStack } from "@expo/ui/swift-ui";
 import {
-  lineLimit,
   onTapGesture,
   tag,
   tint,
-  truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
-
-const ellipsis = [flexLeading, lineLimit(1), truncationMode("tail")] as const;
 
 function formatNoteDate(date: Date, locale: string) {
   const isCurrentYear = date.getFullYear() === new Date().getFullYear();

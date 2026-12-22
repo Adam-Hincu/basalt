@@ -17,8 +17,8 @@ function devToolsBackButton(label: string, onPress: () => void) {
 }
 
 /**
- * Dev tools stack — sibling of `(tabs)` so the tab dock slides away
- * with one native root push.
+ * Dev tools stack — sibling of `(drawer)`, so it covers the
+ * sidebar with one native root push.
  */
 export default function DevToolsLayout() {
   const { t } = useTranslation();

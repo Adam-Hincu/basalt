@@ -9,7 +9,7 @@ import { TabPage } from "./tab-page";
 import { useTabMotion } from "./use-tab-motion";
 
 export type SlidingTab = TabBarItem & {
-  /** Route name inside the `(tabs)` folder. */
+  /** Route name inside the layout's folder. */
   name: string;
   href: Href;
 };

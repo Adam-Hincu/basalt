@@ -1,7 +1,7 @@
 import { useTranslation } from "@/i18n";
-import { TabStack } from "@/navigation/tab-stack";
+import { ListStack } from "@/navigation/list-stack";
 
 export default function DraftsLayout() {
   const { t } = useTranslation();
-  return <TabStack title={t("drafts.title")} />;
+  return <ListStack title={t("drafts.title")} />;
 }

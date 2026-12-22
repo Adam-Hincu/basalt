@@ -17,11 +17,9 @@ function settingsBackButton(label: string, onPress: () => void) {
 }
 
 /**
- * Settings detail stack — sibling of `(tabs)` so the tab dock slides away
- * with one native root push. First-route screens have no system back button,
+ * Settings stack — sibling of `(drawer)`, so it covers the sidebar with one
+ * native root push. First-route screens have no system back button,
  * so each screen provides a left toolbar item that calls `router.back()`.
- *
- * @see https://reactnavigation.org/docs/hiding-tabbar-in-screens/
  */
 export default function SettingsLayout() {
   const { t } = useTranslation();
@@ -39,6 +37,15 @@ export default function SettingsLayout() {
         animation: "ios_from_right",
       }}
     >
+      <Stack.Screen
+        name="index"
+        options={{
+          title: t("settings.title"),
+          headerLargeTitleEnabled: true,
+        }}
+      >
+        {settingsBackButton(t("actions.back"), goBack)}
+      </Stack.Screen>
       <Stack.Screen
         name="custom-rules"
         options={{ title: t("settings.customRules.title") }}

@@ -1,8 +1,14 @@
 {
-  "tabs": {
+  "sidebar": {
+    "title": "Basalt",
+    "open": "Open Sidebar",
+    "close": "Close Sidebar",
     "notes": "Notes",
-    "drafts": "Drafts",
-    "settings": "Settings"
+    "recordings": "Recordings",
+    "noRecordings": "No Recordings",
+    "showMore": "Show more",
+    "search": "Search",
+    "record": "Record"
   },
   "devTools": {
     "title": "Development Tools",
