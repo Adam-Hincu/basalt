@@ -22,7 +22,7 @@ and one that starts after a hard break.
 
 ---
 
-Escaped characters stay as typed: \\*not italic\\*, \\# not a heading.`; Raw HTML shows as its source: <kbd>Esc</kbd>.
+Escaped characters stay as typed: \\*not italic\\*, \\# not a heading. Raw HTML shows as its source: <kbd>Esc</kbd>.`;
 
 const lists = `Three kinds of lists, and how they nest.
 
