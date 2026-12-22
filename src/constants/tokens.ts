@@ -230,11 +230,17 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** How far the blur behind the bar starts above it. */
     blurRise: space.xxl,
 
-    /** The screen beside the sidebar: display-like corners, faded back. */
-    sceneRadius: space.xxxl + space.xxl,
-    sceneEdge: color.separator,
+    /** How far the screen beside the sidebar fades into the background. */
     sceneFade: 0.6,
+    /**
+     * Its corners before iOS 26. From iOS 26 they are concentric with the
+     * physical display, see `src/navigation/sidebar/display-corners.tsx`.
+     */
+    fallbackRadius: space.xxxl + space.xxl,
   } as const;
+
+  /** Mask values for `luminanceToAlpha`: not colors anyone sees. */
+  export const maskFill = { shown: "#FFFFFF", hidden: "#000000" } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
   export const playbackControl = {
@@ -498,11 +504,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   }
 
   /** Liquid Glass needs iOS 26; before that the modifier draws nothing. */
-  const liquidGlass =
+  export const supportsLiquidGlass =
     Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
 
   /** Liquid Glass behind the prompt input, or a plain fill before iOS 26. */
-  export const promptInputSurface = liquidGlass
+  export const promptInputSurface = supportsLiquidGlass
     ? glassEffect({
         glass: { variant: "regular", interactive: true },
         shape: "roundedRectangle",
@@ -518,7 +524,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
 
   /** Liquid Glass behind a floating control, or a plain fill before iOS 26. */
   export function glassSurface(shape: "circle" | "capsule") {
-    return liquidGlass
+    return supportsLiquidGlass
       ? glassEffect({ glass: { variant: "regular", interactive: true }, shape })
       : background(
           color.secondaryGroupedBackground,
