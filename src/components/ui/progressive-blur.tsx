@@ -1,3 +1,4 @@
+import { blur } from "@/constants/tokens";
 import type { ColorValue } from "react-native";
 
 import {
@@ -10,8 +11,15 @@ export type ProgressiveBlurProps = {
   edge: ProgressiveBlurViewProps["edge"];
   /** How far it reaches from that edge, in points. */
   height: number;
-  /** The background the content fades into. */
-  color: ColorValue;
+  /** Blur radius at the edge, in points. */
+  strength?: number;
+  /**
+   * Points it takes to reach full strength; the rest is evenly blurred.
+   * Defaults to `height`, so it grows all the way to the edge.
+   */
+  ramp?: number;
+  /** Background the content fades into. Leave it out to only blur. */
+  color?: ColorValue;
 };
 
 /**
@@ -24,11 +32,22 @@ export type ProgressiveBlurProps = {
  * <ProgressiveBlur edge="bottom" height={96} color={color.background} />
  * <FloatingBar />
  * ```
+ *
+ * In a SwiftUI tree, put it straight into an `RNHostView` in a frame of the
+ * same height.
  */
-export function ProgressiveBlur({ edge, height, color }: ProgressiveBlurProps) {
+export function ProgressiveBlur({
+  edge,
+  height,
+  strength = blur.strength,
+  ramp,
+  color,
+}: ProgressiveBlurProps) {
   return (
     <ProgressiveBlurView
       edge={edge}
+      radius={strength}
+      ramp={ramp}
       color={color}
       pointerEvents="none"
       style={{ position: "absolute", left: 0, right: 0, [edge]: 0, height }}

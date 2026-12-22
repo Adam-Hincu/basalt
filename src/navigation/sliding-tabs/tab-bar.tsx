@@ -1,5 +1,4 @@
-import { ProgressiveBlur } from "@/components/ui/progressive-blur";
-import { color, tabBar } from "@/constants/tokens";
+import { tabBar } from "@/constants/tokens";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -182,7 +181,7 @@ function TooltipLabel({
 /**
  * Flat, icon-only tab bar. Tap a tab, or put a finger on the bar and slide:
  * the pill, the icons and the screens follow it. It floats: the screens run to
- * the bottom edge and blur away behind it.
+ * the bottom edge and blur away behind it (see `TabPage`).
  *
  * Custom on purpose: the system tab bar has no finger-driven screen
  * transition. Do not replace it with `NativeTabs`.
@@ -194,7 +193,7 @@ export function TabBar({
   gesture,
   onActivate,
 }: TabBarProps) {
-  const { height, paddingBottom } = useTabBarInset();
+  const { paddingBottom } = useTabBarInset();
   const { position, trail, press, dip } = motion;
 
   const pillStyle = useAnimatedStyle(() => {
@@ -217,11 +216,6 @@ export function TabBar({
 
   return (
     <GestureHandlerRootView style={[styles.bar, { paddingBottom }]}>
-      <ProgressiveBlur
-        edge="bottom"
-        height={height + tabBar.blurRise}
-        color={color.groupedBackground}
-      />
       <GestureDetector gesture={gesture}>
         <View
           accessibilityRole="tablist"

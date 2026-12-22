@@ -27,6 +27,8 @@ export type MarkdownProps = MarkdownHandlers & {
   hosted?: boolean;
   /** `LazyVStack` plus sequential top-level block pages. */
   lazy?: boolean;
+  /** The same pages in a plain `VStack`, for a parent that needs the full height. */
+  paged?: boolean;
 };
 
 export function Markdown({
@@ -36,6 +38,7 @@ export function Markdown({
   flags,
   hosted = true,
   lazy = false,
+  paged = false,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
@@ -57,7 +60,7 @@ export function Markdown({
         <MarkdownBlocks
           key={resolved.source}
           blocks={resolved.tree.children}
-          windowed={lazy}
+          windowed={lazy || paged}
         />
       </Stack>
     </MarkdownRenderProvider>

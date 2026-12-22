@@ -13,6 +13,8 @@ export type SlidingTab = TabBarItem & {
   /** Route name inside the layout's folder. */
   name: string;
   href: Href;
+  /** The screen blurs its own bottom, for something that floats above the bar. */
+  ownBlur?: boolean;
 };
 
 type SlidingTabsProps = {
@@ -75,19 +77,23 @@ export function SlidingTabs({ tabs }: SlidingTabsProps) {
           <TabSlot
             detachInactiveScreens={false}
             style={styles.slot}
-            renderFn={(descriptor, { isFocused }) => (
-              <TabPage
-                key={descriptor.route.key}
-                index={tabs.findIndex(
-                  (tab) => tab.name === descriptor.route.name,
-                )}
-                count={tabs.length}
-                focused={isFocused}
-                motion={motion}
-              >
-                {descriptor.render()}
-              </TabPage>
-            )}
+            renderFn={(descriptor, { isFocused }) => {
+              const page = tabs.findIndex(
+                (tab) => tab.name === descriptor.route.name,
+              );
+              return (
+                <TabPage
+                  key={descriptor.route.key}
+                  index={page}
+                  count={tabs.length}
+                  blurred={!tabs[page]?.ownBlur}
+                  focused={isFocused}
+                  motion={motion}
+                >
+                  {descriptor.render()}
+                </TabPage>
+              );
+            }}
           />
         </View>
         <TabBar

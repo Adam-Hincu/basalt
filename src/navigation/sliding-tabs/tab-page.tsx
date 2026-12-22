@@ -1,4 +1,5 @@
-import { color } from "@/constants/tokens";
+import { ProgressiveBlur } from "@/components/ui/progressive-blur";
+import { color, tabBar } from "@/constants/tokens";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -9,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { useTabBarInset } from "./use-tab-bar-inset";
 import type { TabMotion } from "./use-tab-motion";
 
 /** How far a screen travels for one whole tab, as a fraction of its width. */
@@ -20,6 +22,8 @@ type TabPageProps = {
   index: number;
   count: number;
   focused: boolean;
+  /** Blur the content that runs under the bar. */
+  blurred: boolean;
   motion: TabMotion;
   children: ReactNode;
 };
@@ -52,10 +56,12 @@ export function TabPage({
   index,
   count,
   focused,
+  blurred,
   motion,
   children,
 }: TabPageProps) {
   const { width } = useWindowDimensions();
+  const { height: barHeight } = useTabBarInset();
   const reduceMotion = useReducedMotion();
   const distance = reduceMotion ? 0 : width * TRAVEL;
 
@@ -116,6 +122,13 @@ export function TabPage({
       <View collapsable={false} style={styles.content}>
         {loaded ? children : null}
       </View>
+      {blurred ? (
+        <ProgressiveBlur
+          edge="bottom"
+          height={barHeight + tabBar.blurRise}
+          color={color.groupedBackground}
+        />
+      ) : null}
       <Animated.View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}

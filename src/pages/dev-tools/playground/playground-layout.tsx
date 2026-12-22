@@ -19,6 +19,7 @@ export function PlaygroundLayout() {
         label: t("devTools.playground.ask"),
         icon: "bubble.left",
         selectedIcon: "bubble.left.fill",
+        ownBlur: true,
       },
       {
         name: "notes",

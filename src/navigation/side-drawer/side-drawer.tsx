@@ -190,16 +190,11 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
                   pointerEvents="none"
                   style={[styles.layer, styles.cover, cardCoverStyle]}
                 />
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.layer,
-                    styles.edge,
-                    { borderRadius },
-                    edgeStyle,
-                  ]}
-                />
               </View>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.layer, styles.edge, { borderRadius }, edgeStyle]}
+              />
               {isOpen ? (
                 <Pressable
                   accessibilityLabel={closeLabel}
@@ -246,5 +241,8 @@ const styles = StyleSheet.create({
     borderColor: drawer.edge,
     borderCurve: cornerStyle,
     borderWidth: StyleSheet.hairlineWidth,
+    // Nothing to clip, but only then does React Native draw a continuous curve.
+    // A circular one leaves the line outside the card at the corners.
+    overflow: "hidden",
   },
 });

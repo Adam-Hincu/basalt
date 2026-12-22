@@ -31,6 +31,8 @@ import Animated, {
 
 const TRACK_HEIGHT = space.sm;
 const TRACK_HEIGHT_ACTIVE = space.md;
+/** Fixed, so the touch area never decides how tall the player is. */
+const HITBOX_HEIGHT = space.xxxl;
 
 const PLAYBACK_SYNC_MS = 90;
 const INTERACTION_EASE_IN_MS = 160;
@@ -709,7 +711,7 @@ export function ProgressBar({
       </VStack>
 
       <Group
-        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
+        modifiers={[frame({ maxWidth: Infinity, height: HITBOX_HEIGHT })]}
       >
         <RNHostView>
           <GestureHandlerRootView style={styles.gestureRoot}>

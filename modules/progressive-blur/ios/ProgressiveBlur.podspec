@@ -2,7 +2,7 @@ Pod::Spec.new do |s|
   s.name           = 'ProgressiveBlur'
   s.version        = '1.0.0'
   s.summary        = 'Blur that grows toward the top or bottom edge'
-  s.description    = 'Stacked UIVisualEffectViews with gradient masks, for content that scrolls behind a floating bar.'
+  s.description    = 'Variable blur with a color fade, for content that scrolls behind a floating bar.'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = {

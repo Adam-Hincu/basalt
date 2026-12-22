@@ -90,12 +90,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     sizeAccessory: space.lg,
   } as const;
 
-  /** Circular profile photo — navigation-bar control size. */
+  /** Circular profile photo. */
   export const avatar = {
-    size: space.xxxl,
     /**
      * Apple Settings Apple Account / profile row photo diameter.
-     * Measured against system Settings; larger than the navigation-bar avatar.
+     * Measured against system Settings.
      */
     profile: 60,
     /**
@@ -195,6 +194,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     controlFill: color.quaternaryFill,
   } as const;
 
+  /** Blur radius of `ProgressiveBlur` at its edge. */
+  export const blur = {
+    strength: space.lg + space.xxs,
+  } as const;
+
   /**
    * Drawer: the screen slides off a panel that waits behind it. Measured frame
    * by frame on the reference.
@@ -266,6 +270,15 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Room left on the other side of a full-width bubble. */
     bubbleInset: space.xxxl + space.lg,
     gap: space.xl,
+    /** Blur behind the input: even all the way up to it, then gone within this. */
+    inputBlurRise: space.xxxl,
+    /** Button that scrolls to the newest message, above the input. */
+    scrollButton: space.xxxl + space.xs,
+    scrollButtonIcon: space.lg,
+    scrollButtonGap: space.md,
+    scrollButtonMinScale: 0.6,
+    /** Distance from the end at which it appears. */
+    scrollButtonAfter: space.xxxl * 5,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */

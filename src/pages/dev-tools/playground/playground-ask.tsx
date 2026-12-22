@@ -1,6 +1,7 @@
 import { Markdown } from "@/components/markdown";
 import { PromptInput } from "@/components/prompt-input";
 import { ContentUnavailable } from "@/components/ui/empty-state";
+import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 import {
   buttonBorder,
   chat,
@@ -11,23 +12,31 @@ import {
   fontStyle,
   hostStyle,
   promptInput,
+  shadows,
   space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { useTabBarInset } from "@/navigation/sliding-tabs";
 import {
   Button,
+  Group,
   Host,
   HStack,
+  Image,
+  RNHostView,
   ScrollView,
   Spacer,
   Text,
   useNativeState,
+  withAnimation,
   VStack,
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityHidden,
+  accessibilityLabel,
   animation,
+  background,
   Animation,
   buttonStyle,
   containerRelativeFrame,
@@ -35,13 +44,20 @@ import {
   frame,
   id,
   onTapGesture,
+  opacity,
   padding,
+  scaleEffect,
   scrollDismissesKeyboard,
   scrollPosition,
   scrollTargetLayout,
+  shadow,
   shapes,
+  useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { dismissKeyboard } from "../../../../modules/native-window";
 import { EXAMPLE_RESPONSES, type ExampleKey } from "./example-responses";
@@ -51,6 +67,9 @@ import { PlaygroundToolbar } from "./playground-toolbar";
 const LONG_RESPONSE = 4000;
 
 const spring = Animation.spring(promptInput.spring);
+
+/** Scroll target under the last answer. */
+const END = "end";
 
 type Exchange = { id: string; prompt: string; response: string };
 
@@ -66,12 +85,54 @@ function PromptBubble({ children }: { children: string }) {
             horizontal: chat.bubblePaddingX,
             vertical: chat.bubblePaddingY,
           }),
-          fill("secondaryGroupedBackground", "bubble"),
+          fill("fill", "bubble"),
         ]}
       >
         {children}
       </Text>
     </HStack>
+  );
+}
+
+/** Appears above the input once the newest message is out of sight. */
+function ScrollToEndButton({
+  shown,
+  onPress,
+}: {
+  shown: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <Button
+      onPress={onPress}
+      modifiers={[
+        buttonStyle("plain"),
+        accessibilityLabel(t("promptInput.scrollToEnd")),
+        accessibilityHidden(!shown),
+        scaleEffect(shown ? 1 : chat.scrollButtonMinScale),
+        // Fully transparent, it takes no touches either.
+        opacity(shown ? 1 : 0),
+        animation(spring, shown),
+      ]}
+    >
+      <Image
+        systemName="arrow.down"
+        size={chat.scrollButtonIcon}
+        color={color.label}
+        modifiers={[
+          frame({ width: chat.scrollButton, height: chat.scrollButton }),
+          background(color.secondaryGroupedBackground, shapes.circle()),
+          contentShape(shapes.circle()),
+          shadow({
+            radius: shadows.soft.radius,
+            y: shadows.soft.y,
+            color: `rgba(0, 0, 0, ${shadows.soft.opacity})`,
+          }),
+        ]}
+      />
+    </Button>
   );
 }
 
@@ -83,9 +144,42 @@ function PromptBubble({ children }: { children: string }) {
 export function PlaygroundAsk() {
   const { t } = useTranslation();
   const { aboveSafeArea } = useTabBarInset();
+  const insets = useSafeAreaInsets();
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [typing, setTyping] = useState(false);
   const position = useNativeState<string | null>(null);
+
+  // On the UI thread, and over to React only when the answer changes.
+  const [awayFromEnd, setAwayFromEnd] = useState(false);
+  const wasAway = useSharedValue(false);
+  const trackEnd = useScrollGeometryChange((geometry) => {
+    "worklet";
+    const left =
+      geometry.contentHeight -
+      geometry.contentOffsetY -
+      geometry.containerHeight;
+    const away = left > chat.scrollButtonAfter;
+    if (away === wasAway.get()) return;
+    wasAway.set(away);
+    scheduleOnRN(setAwayFromEnd, away);
+  });
+
+  const scrollTo = useCallback(
+    (target: string) => {
+      withAnimation(Animation.default, () => {
+        "worklet";
+        position.set(target);
+      });
+    },
+    [position],
+  );
+
+  const inputBlurHeight =
+    insets.bottom +
+    aboveSafeArea +
+    space.sm +
+    promptInput.height +
+    chat.inputBlurRise;
 
   const ask = (prompt: string, key?: ExampleKey) => {
     const example =
@@ -101,9 +195,9 @@ export function PlaygroundAsk() {
   const latest = exchanges.at(-1)?.id;
   useEffect(() => {
     if (latest === undefined) return;
-    const frameId = requestAnimationFrame(() => position.set(latest));
+    const frameId = requestAnimationFrame(() => scrollTo(latest));
     return () => cancelAnimationFrame(frameId);
-  }, [latest, position]);
+  }, [latest, scrollTo]);
 
   return (
     <>
@@ -119,6 +213,7 @@ export function PlaygroundAsk() {
               scrollPosition(position, { anchor: "top" }),
               contentShape(shapes.rectangle()),
               onTapGesture(dismissKeyboard),
+              ...(trackEnd ? [trackEnd] : []),
             ]}
           >
             {exchanges.length === 0 ? (
@@ -150,11 +245,7 @@ export function PlaygroundAsk() {
                 spacing={chat.gap}
                 modifiers={[
                   scrollTargetLayout(),
-                  padding({
-                    top: space.lg,
-                    horizontal: space.lg,
-                    bottom: aboveSafeArea + promptInput.height + space.xxxl,
-                  }),
+                  padding({ top: space.lg, horizontal: space.lg }),
                 ]}
               >
                 {exchanges.map((exchange) => (
@@ -172,15 +263,44 @@ export function PlaygroundAsk() {
                     />
                   </VStack>
                 ))}
+                {/* Room for the input, so the end of the chat clears it. */}
+                <Spacer
+                  modifiers={[
+                    frame({ height: aboveSafeArea + promptInput.height + space.md }),
+                    id(END),
+                  ]}
+                />
               </VStack>
             )}
           </ScrollView>
+          {/* Even behind the whole input, so it reads the same at any size. It
+              runs on into the safe area, and rides on the keyboard with it. */}
+          <Group
+            modifiers={[
+              frame({ maxWidth: Infinity, height: inputBlurHeight }),
+              padding({ bottom: -insets.bottom }),
+            ]}
+          >
+            <RNHostView>
+              <ProgressiveBlur
+                edge="bottom"
+                height={inputBlurHeight}
+                ramp={chat.inputBlurRise}
+                color={color.groupedBackground}
+              />
+            </RNHostView>
+          </Group>
           <VStack
+            spacing={chat.scrollButtonGap}
             modifiers={[
               padding({ bottom: typing ? 0 : aboveSafeArea }),
               animation(spring, typing),
             ]}
           >
+            <ScrollToEndButton
+              shown={awayFromEnd}
+              onPress={() => scrollTo(END)}
+            />
             <PromptInput
               onSend={(message) => ask(message)}
               onFocusChange={setTyping}

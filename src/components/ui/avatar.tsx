@@ -1,4 +1,4 @@
-import { avatar, color } from "@/constants/tokens";
+import { color } from "@/constants/tokens";
 import { Image } from "@expo/ui/swift-ui";
 import {
     aspectRatio,
@@ -10,11 +10,11 @@ import {
 type AvatarProps = {
   /** Local file URI of a profile photo. Falls back to a person icon when omitted. */
   image?: string;
-  /** Edge length. Defaults to the navigation-bar avatar size. */
-  size?: number;
+  /** Edge length. */
+  size: number;
 };
 
-export function Avatar({ image, size = avatar.size }: AvatarProps) {
+export function Avatar({ image, size }: AvatarProps) {
   const bounds = frame({ width: size, height: size });
 
   if (image) {

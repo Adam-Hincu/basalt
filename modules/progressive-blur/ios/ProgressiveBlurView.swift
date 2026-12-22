@@ -7,166 +7,185 @@ enum BlurEdge: String, Enumerable {
   case bottom
 }
 
-/// Blur that grows from nothing at one edge to its strongest at the other.
-/// Described below as growing toward the bottom; `top` mirrors it.
-///
-/// UIKit has no public variable-radius blur. This stacks a few blurs of rising
-/// strength, each fading in lower than the one before. Every layer also blurs
-/// the ones under it, so the strength adds up smoothly.
-///
-/// The blurs carry no color of their own, so the only one ever seen is `color`,
-/// which follows light and dark by itself.
+/// Blur that grows from nothing at one edge to its strongest at the other, and
+/// a color that fades in with it.
 public final class ProgressiveBlurView: ExpoView {
-  /// Share of a full system blur for each layer, from top to bottom.
-  private static let strengths: [CGFloat] = [0.04, 0.08, 0.16, 0.3, 0.5]
+  private let blur = VariableBlurView()
+  private let colorView = UIView()
+  private let colorMask = GradientView(stops: [(0, 0), (0.4, 0.35), (1, 0.85)])
 
-  private let blurs: [BlurLayerView]
-  private let tintLayerView = UIView()
-  private let tintMask = GradientView(stops: [(0, 0), (0.4, 0.35), (1, 0.85)])
-  private let watcher = AnimationWatcher()
+  private var edge = BlurEdge.bottom
+  private var radius: CGFloat = 0
+  private var ramp: CGFloat?
 
   public required init(appContext: AppContext? = nil) {
-    let count = CGFloat(ProgressiveBlurView.strengths.count)
-    blurs = ProgressiveBlurView.strengths.enumerated().map { index, strength in
-      BlurLayerView(
-        strength: strength,
-        from: CGFloat(index) / count,
-        to: CGFloat(index + 1) / count
-      )
-    }
     super.init(appContext: appContext)
-
     isUserInteractionEnabled = false
     clipsToBounds = true
-    blurs.forEach { addSubview($0) }
-    tintLayerView.mask = tintMask
-    addSubview(tintLayerView)
-
-    // Without its paused animation a blur jumps to full strength. The system
-    // drops them when a navigation push moves the screen to another parent,
-    // which no view callback reports.
-    watcher.onDrop = { [weak self] in
-      guard let self, self.window != nil else {
-        return
-      }
-      self.refresh()
-    }
-
-    // It also drops them in the background.
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(refresh),
-      name: UIApplication.willEnterForegroundNotification,
-      object: nil
-    )
+    addSubview(blur)
+    colorView.mask = colorMask
+    addSubview(colorView)
   }
 
-  func setColor(_ color: UIColor) {
-    tintLayerView.backgroundColor = color
+  func setColor(_ color: UIColor?) {
+    colorView.backgroundColor = color
   }
 
   func setEdge(_ edge: BlurEdge) {
-    blurs.forEach { $0.setEdge(edge) }
-    tintMask.setEdge(edge)
+    self.edge = edge
+    colorMask.setEdge(edge)
+    setNeedsLayout()
+  }
+
+  func setRadius(_ radius: CGFloat) {
+    self.radius = radius
+    setNeedsLayout()
+  }
+
+  func setRamp(_ ramp: CGFloat?) {
+    self.ramp = ramp
+    setNeedsLayout()
   }
 
   public override func layoutSubviews() {
     super.layoutSubviews()
-    blurs.forEach { $0.frame = bounds }
-    tintLayerView.frame = bounds
-    tintMask.frame = bounds
-  }
-
-  public override func didMoveToWindow() {
-    super.didMoveToWindow()
-    if window != nil {
-      refresh()
-    }
-  }
-
-  @objc private func refresh() {
-    blurs.forEach { $0.refresh() }
-    watcher.watch(tintLayerView.layer)
-  }
-}
-
-/// Tells when the system drops the animations of a layer tree, by keeping a
-/// paused animation of its own there that changes nothing.
-private final class AnimationWatcher: NSObject, CAAnimationDelegate {
-  private static let key = "progressiveBlurWatcher"
-
-  var onDrop: (() -> Void)?
-
-  func watch(_ layer: CALayer) {
-    // Replacing a live one would report a drop, and refresh forever.
-    guard layer.animation(forKey: AnimationWatcher.key) == nil else {
+    blur.frame = bounds
+    colorView.frame = bounds
+    colorMask.frame = bounds
+    guard bounds.height > 0 else {
       return
     }
-    let animation = CABasicAnimation(keyPath: "opacity")
-    animation.fromValue = 1
-    animation.toValue = 1
-    animation.duration = 1
-    animation.speed = 0
-    animation.delegate = self
-    layer.add(animation, forKey: AnimationWatcher.key)
+    blur.configure(
+      radius: radius,
+      edge: edge,
+      rampShare: min(1, max(0.01, (ramp ?? bounds.height) / bounds.height))
+    )
   }
 
-  func animationDidStop(_ animation: CAAnimation, finished: Bool) {
-    onDrop?()
+  /// Inside SwiftUI this sits in a container view of its own, which would take
+  /// the touches meant for what is behind the blur. React Native's own parents
+  /// already leave them alone.
+  public override func didMoveToSuperview() {
+    super.didMoveToSuperview()
+    let isReactView = NSSelectorFromString("mountChildComponentView:index:")
+    if let superview, !superview.responds(to: isReactView) {
+      superview.isUserInteractionEnabled = false
+    }
   }
 }
 
-/// One colorless blur of a fixed strength, faded in between two heights.
-private final class BlurLayerView: UIVisualEffectView {
-  private let strength: CGFloat
-  private let gradient: GradientView
-  private var animator: UIViewPropertyAnimator?
+/// A system blur with its fixed radius swapped for one that follows a mask.
+///
+/// UIKit has no public variable blur. The public substitute, an effect animation
+/// paused part way, does not last: the system finishes it when a screen moves to
+/// another parent, which leaves a full-strength blur. This is a plain layer
+/// property instead, so there is nothing to lose. The filter is the one the
+/// system's own bars use. Should it ever be missing, the system blur stays and
+/// fades out through the same mask.
+private final class VariableBlurView: UIVisualEffectView {
+  private struct Configuration: Equatable {
+    var radius: CGFloat
+    var edge: BlurEdge
+    var rampShare: CGFloat
+  }
 
-  init(strength: CGFloat, from: CGFloat, to: CGFloat) {
-    self.strength = strength
-    gradient = GradientView(stops: [(from, 0), (to, 1)])
-    super.init(effect: nil)
-    // On the effect view itself: a mask on a parent would switch the blur off.
-    mask = gradient
+  private var configuration: Configuration?
+  private var filter: NSObject?
+
+  init() {
+    super.init(effect: UIBlurEffect(style: .regular))
+    isUserInteractionEnabled = false
+    // UIKit puts its own filter back when it rebuilds the effect.
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(apply),
+      name: UIApplication.willEnterForegroundNotification,
+      object: nil
+    )
   }
 
   required init?(coder: NSCoder) {
     nil
   }
 
-  deinit {
-    animator?.stopAnimation(true)
+  func configure(radius: CGFloat, edge: BlurEdge, rampShare: CGFloat) {
+    let next = Configuration(radius: radius, edge: edge, rampShare: rampShare)
+    if next != configuration {
+      configuration = next
+      let image = Self.maskImage(edge: edge, rampShare: rampShare)
+      filter = image.flatMap { Self.variableBlur(radius: radius, mask: $0) }
+      if filter == nil {
+        let fallback = UIImageView(image: image.map { UIImage(cgImage: $0) })
+        mask = fallback
+      }
+    }
+    mask?.frame = bounds
+    apply()
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    gradient.frame = bounds
-    hideMaterial()
+    apply()
   }
 
-  func setEdge(_ edge: BlurEdge) {
-    gradient.setEdge(edge)
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    apply()
   }
 
-  /// Leaves only the blur. A system effect also lays a material color over it,
-  /// which made this area lighter than the screen around it.
-  private func hideMaterial() {
-    let layers = subviews.filter { $0 !== contentView }
-    layers.dropFirst().forEach { $0.isHidden = true }
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    apply()
   }
 
-  /// A blur animation paused part way is the public way to get a weaker blur.
-  func refresh() {
-    animator?.stopAnimation(true)
-    effect = nil
-    let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
-      // Not an adaptive style: those also shift the brightness behind them.
-      self?.effect = UIBlurEffect(style: .light)
+  @objc private func apply() {
+    guard let filter, let backdrop = subviews.first else {
+      return
     }
-    animator.pausesOnCompletion = true
-    animator.fractionComplete = strength
-    self.animator = animator
-    hideMaterial()
+    backdrop.layer.filters = [filter]
+    if let window {
+      // Full resolution: the barely blurred end would look pixelated otherwise.
+      backdrop.layer.setValue(window.traitCollection.displayScale, forKey: "scale")
+    }
+    // The rest is the material's own gray.
+    subviews.dropFirst().forEach { $0.alpha = 0 }
+  }
+
+  private static func variableBlur(radius: CGFloat, mask: CGImage) -> NSObject? {
+    let make = NSSelectorFromString("filterWithType:")
+    guard
+      let filterClass = NSClassFromString("CAFilter") as? NSObject.Type,
+      filterClass.responds(to: make),
+      let filter = filterClass.perform(make, with: "variableBlur")?
+        .takeUnretainedValue() as? NSObject
+    else {
+      return nil
+    }
+    filter.setValue(radius, forKey: "inputRadius")
+    filter.setValue(mask, forKey: "inputMaskImage")
+    filter.setValue(true, forKey: "inputNormalizeEdges")
+    return filter
+  }
+
+  /// The radius at each height, as opacity. It is stretched over the view.
+  private static func maskImage(edge: BlurEdge, rampShare: CGFloat) -> CGImage? {
+    let size = CGSize(width: 64, height: 256)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = false
+    format.preferredRange = .standard
+    let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+      let rows = Int(size.height)
+      for row in 0..<rows {
+        let position = CGFloat(row) / CGFloat(rows - 1)
+        let fromStart = edge == .bottom ? position : 1 - position
+        let progress = min(1, fromStart / rampShare)
+        // Squared, so there is no visible line where it starts.
+        UIColor.black.withAlphaComponent(progress * progress).setFill()
+        context.fill(CGRect(x: 0, y: CGFloat(row), width: size.width, height: 1))
+      }
+    }
+    return image.cgImage
   }
 }
 
@@ -185,6 +204,10 @@ private final class GradientView: UIView {
     gradient.locations = stops.map { NSNumber(value: Double($0.location)) }
   }
 
+  required init?(coder: NSCoder) {
+    nil
+  }
+
   /// Runs the stops toward `edge`.
   func setEdge(_ edge: BlurEdge) {
     guard let gradient = layer as? CAGradientLayer else {
@@ -192,9 +215,5 @@ private final class GradientView: UIView {
     }
     gradient.startPoint = CGPoint(x: 0.5, y: edge == .top ? 1 : 0)
     gradient.endPoint = CGPoint(x: 0.5, y: edge == .top ? 0 : 1)
-  }
-
-  required init?(coder: NSCoder) {
-    nil
   }
 }

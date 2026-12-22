@@ -42,8 +42,7 @@
     "delete": "Delete",
     "pin": "Pin",
     "unpin": "Unpin",
-    "recover": "Recover",
-    "profile": "Profile"
+    "recover": "Recover"
   },
   "notes": {
     "title": "Notes",
@@ -108,7 +107,8 @@
   "promptInput": {
     "placeholder": "Ask Basalt",
     "add": "Add",
-    "send": "Send"
+    "send": "Send",
+    "scrollToEnd": "Scroll to Latest"
   },
   "noteItem": {
     "emptyDescription": "No additional text"
