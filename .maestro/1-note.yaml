@@ -15,12 +15,15 @@ appId: com.adamhincu.basalt
 - tapOn: "Send"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-03-chat-sent
-- swipe:
-    start: 50%, 30%
-    end: 50%, 60%
+# A tap on the chat puts the keyboard away.
+- tapOn:
+    point: 50%, 25%
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03b-chat-answer
 - tapOn:
     id: "tab-note"
 - waitForAnimationToEnd
+- assertVisible: "Play"
 - takeScreenshot: ${THEME}-04-note
 - repeat:
     times: 12

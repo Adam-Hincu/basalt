@@ -1,11 +1,18 @@
 import { color } from "@/constants/tokens";
 import { Host } from "@expo/ui/swift-ui";
 import type { ReactNode } from "react";
-import { ScrollView, type StyleProp, type ViewStyle } from "react-native";
+import {
+  ScrollView,
+  type ColorValue,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 type HostScrollViewProps = {
   /** Padding around the content, the screen's insets included. */
   contentStyle?: StyleProp<ViewStyle>;
+  /** Tint of the controls and menus inside. */
+  seedColor?: ColorValue;
   /** SwiftUI content, as tall as it needs to be. All of it is laid out at once. */
   children: ReactNode;
 };
@@ -21,6 +28,7 @@ type HostScrollViewProps = {
  */
 export function HostScrollView({
   contentStyle,
+  seedColor = color.tint,
   children,
 }: HostScrollViewProps) {
   return (
@@ -32,7 +40,7 @@ export function HostScrollView({
       <Host
         ignoreSafeArea="all"
         matchContents={{ vertical: true }}
-        seedColor={color.tint}
+        seedColor={seedColor}
       >
         {children}
       </Host>

@@ -1,0 +1,12 @@
+# Holds the sidebar row called ROW until its menu is open.
+appId: com.adamhincu.basalt
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow: open-sidebar.yaml
+      - longPressOn: ${ROW}
+      - extendedWaitUntil:
+          visible: "Rename"
+          timeout: 5000
+- waitForAnimationToEnd

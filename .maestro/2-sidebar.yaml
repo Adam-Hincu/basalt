@@ -7,22 +7,25 @@ appId: com.adamhincu.basalt
     visible: "What did we decide about the prototype?"
     timeout: 120000
 - waitForAnimationToEnd
-- swipe:
-    start: 15%, 40%
-    end: 85%, 40%
-    duration: 1500
+- runFlow: shared/open-sidebar.yaml
 - extendedWaitUntil:
     visible: "Interview with Maya"
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-10-sidebar
-- longPressOn: "Interview with Maya"
+- runFlow:
+    file: shared/open-menu.yaml
+    env:
+      ROW: "Interview with Maya"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-11-menu
 - tapOn: "Pin"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-12-pinned
-- longPressOn: "Podcast ideas"
+- runFlow:
+    file: shared/open-menu.yaml
+    env:
+      ROW: "Podcast ideas"
 - tapOn: "Rename"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-13-rename
@@ -30,16 +33,17 @@ appId: com.adamhincu.basalt
 - inputText: "Renamed note"
 - tapOn: "Save"
 - waitForAnimationToEnd
-- longPressOn: "Renamed note"
+- runFlow:
+    file: shared/open-menu.yaml
+    env:
+      ROW: "Renamed note"
 - tapOn: "Delete"
 - waitForAnimationToEnd
 - assertNotVisible: "Renamed note"
 - tapOn: "Book club"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-14-empty-chat
-- swipe:
-    start: 15%, 40%
-    end: 85%, 40%
+- runFlow: shared/open-sidebar.yaml
 - waitForAnimationToEnd
 - scrollUntilVisible:
     element: "Walk to the office"

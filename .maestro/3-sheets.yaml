@@ -9,9 +9,7 @@ appId: com.adamhincu.basalt
     visible: "What did we decide about the prototype?"
     timeout: 120000
 - waitForAnimationToEnd
-- swipe:
-    start: 15%, 40%
-    end: 85%, 40%
+- runFlow: shared/open-sidebar.yaml
 - waitForAnimationToEnd
 - tapOn: "Trash"
 - extendedWaitUntil:

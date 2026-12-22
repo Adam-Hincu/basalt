@@ -28,6 +28,10 @@ type SlidingTabsProps = {
  * show, and stays mounted from then on.
  */
 export function SlidingTabs({ tabs, barHidden = false }: SlidingTabsProps) {
+  // Expo Router hands the focused tab down as `NavigationContent` renders, which
+  // React Compiler would skip: its props never change.
+  "use no memo";
+
   const { state, navigation, NavigationContent } = useTabsWithTriggers({
     triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
   });

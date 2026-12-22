@@ -1,0 +1,19 @@
+# Slides the sidebar open, unless it already is. Tries again if a slow
+# simulator drops the swipe.
+appId: com.adamhincu.basalt
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            notVisible: "Settings"
+          commands:
+            - swipe:
+                start: 15%, 40%
+                end: 85%, 40%
+                duration: 600
+      - extendedWaitUntil:
+          visible: "Settings"
+          timeout: 5000
+- waitForAnimationToEnd

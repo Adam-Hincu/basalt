@@ -15,6 +15,10 @@ type StackedTabsProps = {
  * laid out off screen loses its title margin for good.
  */
 export function StackedTabs({ tabs }: StackedTabsProps) {
+  // Expo Router hands the focused tab down as `NavigationContent` renders, which
+  // React Compiler would skip: its props never change.
+  "use no memo";
+
   const { NavigationContent } = useTabsWithTriggers({
     triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
   });

@@ -80,6 +80,7 @@ export function Sidebar() {
   return (
     <View style={styles.root}>
       <HostScrollView
+        seedColor={color.label}
         contentStyle={{
           paddingTop: headerHeight,
           paddingBottom: barHeight + sidebar.sectionGap,
