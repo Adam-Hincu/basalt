@@ -9,6 +9,7 @@ import {
     font,
     foregroundStyle,
     frame,
+    glassEffect,
     lineLimit,
     offset,
     padding,
@@ -21,7 +22,7 @@ import {
     DefaultTheme,
     type Theme,
 } from "expo-router";
-import type { ColorSchemeName, ViewStyle } from "react-native";
+import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   
   /**
    * Native iOS design tokens.
@@ -165,6 +166,30 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
     tooltipRise: space.md,
     /** Subheadline metrics; scales with Dynamic Type through `dynamicTypeRamp`. */
     tooltipFontSize: 15,
+  } as const;
+
+  /**
+   * Prompt input: a one-line capsule at rest that opens to a taller field.
+   * Only used by the saved `src/components/prompt-input`.
+   */
+  export const promptInput = {
+    /** Round buttons inside the field, and their distance from its edge. */
+    control: space.xxxl + space.xs,
+    inset: space.sm + space.xxs,
+    icon: space.lg,
+    /** One line at rest. Its half is the radius, so the closed field is a capsule. */
+    height: space.xxxl + space.xxl,
+    radius: (space.xxxl + space.xxl) / 2,
+    /** Text to the nearest button; text to the field's edge while open. */
+    gap: space.md,
+    openPaddingTop: space.sm,
+    maxLines: 5,
+    /** Distance to the screen's sides. The field widens as it opens. */
+    margin: space.lg,
+    openMargin: space.sm,
+    /** Critically damped, so it settles with the keyboard and never bounces. */
+    spring: { response: 0.33, dampingFraction: 1 },
+    controlFill: color.quaternaryFill,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
@@ -420,6 +445,25 @@ import type { ColorSchemeName, ViewStyle } from "react-native";
   ) {
     return background(fillColor, squircle(role));
   }
+
+  /** Liquid Glass needs iOS 26; before that the modifier draws nothing. */
+  const liquidGlass =
+    Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
+
+  /** Liquid Glass behind the prompt input, or a plain fill before iOS 26. */
+  export const promptInputSurface = liquidGlass
+    ? glassEffect({
+        glass: { variant: "regular", interactive: true },
+        shape: "roundedRectangle",
+        cornerRadius: promptInput.radius,
+      })
+    : background(
+        color.secondaryGroupedBackground,
+        shapes.roundedRectangle({
+          cornerRadius: promptInput.radius,
+          roundedCornerStyle: cornerStyle,
+        }),
+      );
 
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {

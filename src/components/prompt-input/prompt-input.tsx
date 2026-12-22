@@ -1,0 +1,155 @@
+import {
+  color,
+  fontStyle,
+  promptInput,
+  promptInputSurface,
+  space,
+} from "@/constants/tokens";
+import { useTranslation } from "@/i18n";
+import {
+  Button,
+  HStack,
+  Image,
+  Spacer,
+  TextField,
+  useNativeState,
+  ZStack,
+  type TextFieldRef,
+} from "@expo/ui/swift-ui";
+import {
+  accessibilityLabel,
+  animation,
+  Animation,
+  background,
+  buttonStyle,
+  contentShape,
+  disabled,
+  frame,
+  lineLimit,
+  onTapGesture,
+  padding,
+  shapes,
+  tint,
+} from "@expo/ui/swift-ui/modifiers";
+import { useRef, useState } from "react";
+
+/** Text inset that clears a button on either side of the closed field. */
+const besideControl =
+  promptInput.inset + promptInput.control + promptInput.gap;
+
+const spring = Animation.spring(promptInput.spring);
+
+const controlFrame = frame({
+  width: promptInput.control,
+  height: promptInput.control,
+});
+
+export type PromptInputProps = {
+  onSend: (text: string) => void;
+  onAdd?: () => void;
+  placeholder?: string;
+};
+
+/**
+ * Glass field with an add button and a send button. It is a compact capsule
+ * until it is focused, then it widens and the text moves above the buttons.
+ */
+export function PromptInput({ onSend, onAdd, placeholder }: PromptInputProps) {
+  const { t } = useTranslation();
+  const text = useNativeState("");
+  const field = useRef<TextFieldRef>(null);
+  const [open, setOpen] = useState(false);
+  const [canSend, setCanSend] = useState(false);
+
+  const send = () => {
+    const message = text.get().trim();
+    if (!message) return;
+    text.set("");
+    setCanSend(false);
+    onSend(message);
+  };
+
+  return (
+    <ZStack
+      alignment="bottom"
+      modifiers={[
+        contentShape(shapes.rectangle()),
+        onTapGesture(() => void field.current?.focus()),
+        promptInputSurface,
+        padding({
+          horizontal: open ? promptInput.openMargin : promptInput.margin,
+          bottom: space.sm,
+        }),
+        animation(spring, open),
+        animation(spring, canSend),
+      ]}
+    >
+      {/* Same modifiers open and closed, only new values: swapping one would
+          rebuild the field and drop its focus. */}
+      <TextField
+        ref={field}
+        text={text}
+        axis="vertical"
+        placeholder={placeholder ?? t("promptInput.placeholder")}
+        onFocusChange={setOpen}
+        onTextChange={(value) => setCanSend(value.trim().length > 0)}
+        modifiers={[
+          fontStyle("body"),
+          tint(color.label),
+          lineLimit(open ? promptInput.maxLines : 1),
+          frame({
+            minHeight: open ? promptInput.control : promptInput.height,
+          }),
+          padding({
+            top: open ? promptInput.openPaddingTop : 0,
+            bottom: open ? besideControl : 0,
+            horizontal: open ? promptInput.gap : besideControl,
+          }),
+        ]}
+      />
+      <HStack spacing={0} modifiers={[padding({ all: promptInput.inset })]}>
+        <Button
+          onPress={onAdd}
+          modifiers={[
+            buttonStyle("plain"),
+            accessibilityLabel(t("promptInput.add")),
+          ]}
+        >
+          <Image
+            systemName="plus"
+            size={promptInput.icon}
+            color={color.label}
+            modifiers={[
+              controlFrame,
+              background(promptInput.controlFill, shapes.circle()),
+              contentShape(shapes.circle()),
+            ]}
+          />
+        </Button>
+        <Spacer />
+        <Button
+          onPress={send}
+          modifiers={[
+            buttonStyle("plain"),
+            accessibilityLabel(t("promptInput.send")),
+            disabled(!canSend),
+          ]}
+        >
+          <Image
+            systemName="arrow.up"
+            size={promptInput.icon}
+            color={canSend ? color.background : color.secondaryLabel}
+            modifiers={[
+              controlFrame,
+              background(
+                canSend ? color.label : promptInput.controlFill,
+                shapes.circle(),
+              ),
+              contentShape(shapes.circle()),
+            ]}
+          />
+        </Button>
+      </HStack>
+    </ZStack>
+  );
+}
