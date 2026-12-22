@@ -1,0 +1,49 @@
+# What the sidebar opens: the record sheet, the trash, settings, and dev tools.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible: "What did we decide about the prototype?"
+    timeout: 120000
+- waitForAnimationToEnd
+- swipe:
+    start: 15%, 40%
+    end: 85%, 40%
+- waitForAnimationToEnd
+- tapOn: "Trash"
+- extendedWaitUntil:
+    visible: "Old grocery list"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-20-trash
+- tapOn: "Close"
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Custom Rules"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-21-settings
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Development Tools"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-22-dev-tools
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "0:0[2-9]"
+    timeout: 15000
+- takeScreenshot: ${THEME}-23-record
+- tapOn: "Pause"
+- takeScreenshot: ${THEME}-24-record-paused
+- tapOn: "Stop"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-25-record-closed

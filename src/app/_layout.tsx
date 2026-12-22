@@ -15,9 +15,9 @@ export const unstable_settings = {
 };
 
 /**
- * `(drawer)` holds the sidebar with the notes and drafts lists. Settings, note
- * details, and dev tools are pushed on this stack, so they cover the sidebar
- * and a swipe from the edge goes back instead of opening it.
+ * `(drawer)` holds the sidebar and the note or recording picked in it. Settings
+ * and dev tools are pushed on this stack, so they cover the sidebar and a swipe
+ * from the edge goes back instead of opening it.
  */
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -40,17 +40,8 @@ export default function RootLayout() {
           options={{ animation: "ios_from_right" }}
         />
         <Stack.Screen
-          name="note"
-          options={{ animation: "ios_from_right" }}
-        />
-        <Stack.Screen
           name="dev-tools"
           options={{ animation: "ios_from_right" }}
-        />
-        {/* No swipe back: a swipe from the edge opens its sidebar. */}
-        <Stack.Screen
-          name="playground"
-          options={{ animation: "ios_from_right", gestureEnabled: false }}
         />
       </Stack>
     </ThemeProvider>

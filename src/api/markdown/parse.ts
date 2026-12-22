@@ -2,8 +2,7 @@ import type { Root } from "mdast";
 import remarkBreaks from "remark-breaks";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkParse from "remark-parse";
-import { unified } from "unified";
-import { eventsFromTree } from "./events";
+import { unified, type Processor } from "unified";
 import { remarkMarks } from "./extras";
 import { fromMdast } from "./from-mdast";
 import { remarkGfm } from "./gfm";
@@ -33,7 +32,6 @@ export function parse(source: unknown, options: MarkdownParseOptions = {}): Mark
     flavor,
     flags,
     tree,
-    events: eventsFromTree(tree),
     engine: "remark",
   };
 }
@@ -43,6 +41,23 @@ function interpret(
   flavor: MarkdownFlavor,
   flags: ResolvedMarkdownFlags,
 ): Root {
+  const processor = processorFor(flavor, flags);
+  return processor.runSync(processor.parse(source)) as Root;
+}
+
+const processors = new Map<string, Processor<Root, Root, Root>>();
+
+/** Setting one up costs more than parsing a short message, so they are kept. */
+function processorFor(flavor: MarkdownFlavor, flags: ResolvedMarkdownFlags) {
+  const key = JSON.stringify([flavor, flags]);
+  const existing = processors.get(key);
+  if (existing) return existing;
+  const created = createProcessor(flavor, flags);
+  processors.set(key, created);
+  return created;
+}
+
+function createProcessor(flavor: MarkdownFlavor, flags: ResolvedMarkdownFlags) {
   const processor = unified().use(remarkParse);
   if (flavor === "github") {
     processor.use(remarkGfm);
@@ -52,5 +67,5 @@ function interpret(
     processor.use(remarkBreaks);
   }
   processor.use(remarkMarks, flags);
-  return processor.runSync(processor.parse(source)) as Root;
+  return processor.freeze() as unknown as Processor<Root, Root, Root>;
 }

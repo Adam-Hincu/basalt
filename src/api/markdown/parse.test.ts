@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applePresentation, expoTextMarkdownSupported, toExpoTextMarkdown } from "./native";
+import { eventsFromTree } from "./events";
 import { parse } from "./parse";
 import { toLinks, toOutline, toPlainText, toTasks } from "./query";
 
@@ -326,11 +327,19 @@ describe("markdown parse", () => {
     }
   });
 
+  it("keeps the words of marks nested in other text", () => {
+    const para = parse("**bold ==marked== and ||hidden||**").tree.children[0];
+    assert.equal(para.type, "Paragraph");
+    if (para.type !== "Paragraph") return;
+    assert.equal(toExpoTextMarkdown(para.children), "**bold marked and hidden**");
+  });
+
   it("emits MD4C-style events that wrap the document", () => {
     const doc = parse("# Hi");
-    assert.equal(doc.events[0]?.type, "enter_block");
-    if (doc.events[0].type === "enter_block") assert.equal(doc.events[0].name, "Document");
-    assert.equal(doc.events[doc.events.length - 1]?.type, "leave_block");
+    const events = eventsFromTree(doc.tree);
+    assert.equal(events[0]?.type, "enter_block");
+    if (events[0].type === "enter_block") assert.equal(events[0].name, "Document");
+    assert.equal(events[events.length - 1]?.type, "leave_block");
   });
 
   it("serializes inlines for Expo Text markdownEnabled", () => {

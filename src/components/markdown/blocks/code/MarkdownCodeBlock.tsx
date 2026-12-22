@@ -20,14 +20,13 @@ import {
   fixedSize,
   frame,
   labelStyle,
-  layoutPriority,
-  multilineTextAlignment,
   opacity,
   padding,
   scrollIndicators,
   symbolEffect,
   textSelection,
 } from "@expo/ui/swift-ui/modifiers";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { scheduleOnUI } from "react-native-worklets";
@@ -39,6 +38,22 @@ const copyIconFrame = frame({
   height: symbols.sizeAccessory,
 });
 
+const languageLabel = [
+  fontStyle("subheadline", { weight: "medium" }),
+  flexLeading,
+];
+const noLanguageLabel = [fontStyle("subheadline"), fg.secondary, flexLeading];
+const codeScroll = [
+  fixedSize({ horizontal: false, vertical: true }),
+  scrollIndicators("visible", "horizontal"),
+];
+const codeText = [
+  fontStyle("subheadline", { design: "monospaced" }),
+  fixedSize({ horizontal: true, vertical: true }),
+  padding({ bottom: space.md }),
+  textSelection(true),
+];
+
 type MarkdownCodeBlockProps = {
   node: CodeBlockNode;
 };
@@ -46,62 +61,32 @@ type MarkdownCodeBlockProps = {
 export function MarkdownCodeBlock({ node }: MarkdownCodeBlockProps) {
   const { t } = useTranslation();
   const language = node.language;
+  const code = node.content.replace(/\n$/, "");
 
   return (
     <MarkdownSurface
       spacing="lg"
       inset={{ x: "lg", top: "lg", bottom: "xs" }}
     >
-      <HStack
-        alignment="center"
-        spacing={space.sm}
-        modifiers={[
-          flexLeading,
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-        ]}
-      >
-        <Text
-          modifiers={[
-            fontStyle(
-              "subheadline",
-              language ? { weight: "medium" } : undefined,
-            ),
-            language ? fg.primary : fg.secondary,
-            flexLeading,
-            layoutPriority(1),
-          ]}
-        >
+      <HStack spacing={space.sm}>
+        <Text modifiers={language ? languageLabel : noLanguageLabel}>
           {language ?? t("markdown.codeNoLanguage")}
         </Text>
-        <CodeCopyButton />
+        <CodeCopyButton code={code} />
       </HStack>
       <Divider />
       <ScrollView
         axes="horizontal"
         showsIndicators
-        modifiers={[
-          frame({ maxWidth: Infinity }),
-          fixedSize({ horizontal: false, vertical: true }),
-          scrollIndicators("visible", "horizontal"),
-        ]}
+        modifiers={codeScroll}
       >
-        <Text
-          modifiers={[
-            fontStyle("subheadline", { design: "monospaced" }),
-            multilineTextAlignment("leading"),
-            fixedSize({ horizontal: true, vertical: true }),
-            padding({ bottom: space.md }),
-            textSelection(true),
-          ]}
-        >
-          {node.content.replace(/\n$/, "")}
-        </Text>
+        <Text modifiers={codeText}>{code}</Text>
       </ScrollView>
     </MarkdownSurface>
   );
 }
 
-function CodeCopyButton() {
+function CodeCopyButton({ code }: { code: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [copyOpacity, setCopyOpacity] = useState(1);
@@ -123,6 +108,7 @@ function CodeCopyButton() {
         copyIconFrame,
       ]}
       onPress={() => {
+        void Clipboard.setStringAsync(code);
         setCopied(true);
         scheduleOnUI(() => {
           "worklet";

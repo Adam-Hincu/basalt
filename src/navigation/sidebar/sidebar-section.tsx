@@ -1,34 +1,34 @@
-import { color, ellipsis, fg, fontStyle, sidebar } from "@/constants/tokens";
+import { color, fg, fontStyle, sidebar } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import type { LibraryItem } from "@/library";
 import { Button, HStack, Image, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityAddTraits,
+  accessibilityElement,
   buttonStyle,
   contentShape,
   frame,
+  padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useMemo, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 
-type SidebarItem = {
-  id: string;
-  title: string;
-  date: string;
-};
+import { SidebarRow } from "./sidebar-row";
 
 type SidebarSectionProps = {
   title: string;
+  systemImage: ComponentProps<typeof Image>["systemName"];
+  items: readonly LibraryItem[];
   /** Shown in place of the rows when there are none. */
-  empty: string;
-  items: readonly SidebarItem[];
-  /** Rows before "Show more". */
-  initialCount: number;
-  systemImage?: ComponentProps<typeof Image>["systemName"];
-  onPressTitle: () => void;
-  onPressItem: (id: string) => void;
+  empty?: string;
+  /** Rows before "Show more". All of them if left out. */
+  initialCount?: number;
+  activeId: string | null;
+  onOpen: (id: string) => void;
 };
 
-const row = [
+const line = [
+  padding({ horizontal: sidebar.rowInset }),
   frame({
     minWidth: 0,
     maxWidth: Infinity,
@@ -38,71 +38,62 @@ const row = [
   contentShape(shapes.rectangle()),
 ] as const;
 
-/** One category: a title that opens the full list, then its newest items. */
+/** One category: its icon and title, then its items. */
 export function SidebarSection({
   title,
-  empty,
-  items,
-  initialCount,
   systemImage,
-  onPressTitle,
-  onPressItem,
+  items,
+  empty,
+  initialCount = Infinity,
+  activeId,
+  onOpen,
 }: SidebarSectionProps) {
   const { t } = useTranslation();
   const [count, setCount] = useState(initialCount);
-  const newest = useMemo(
-    () => [...items].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
-    [items],
-  );
 
   return (
     <VStack alignment="leading" spacing={0}>
-      <Button
-        onPress={onPressTitle}
-        modifiers={[buttonStyle("plain"), accessibilityAddTraits(["isHeader"])]}
+      <HStack
+        spacing={sidebar.sectionIconGap}
+        modifiers={[
+          ...line,
+          accessibilityElement("combine"),
+          accessibilityAddTraits(["isHeader"]),
+        ]}
       >
+        <Image
+          systemName={systemImage}
+          color={color.secondaryLabel}
+          modifiers={[fontStyle("subheadline", { weight: "semibold" })]}
+        />
         <Text
           modifiers={[
             fontStyle("subheadline", { weight: "semibold" }),
             fg.secondary,
-            ...row,
           ]}
         >
           {title}
         </Text>
-      </Button>
-      {newest.length === 0 ? (
-        <Text modifiers={[fontStyle("body"), fg.tertiary, ...row]}>
+      </HStack>
+      {items.length === 0 && empty ? (
+        <Text modifiers={[fontStyle("body"), fg.tertiary, ...line]}>
           {empty}
         </Text>
       ) : null}
-      {newest.slice(0, count).map((item) => (
-        <Button
+      {items.slice(0, count).map((item) => (
+        <SidebarRow
           key={item.id}
-          onPress={() => onPressItem(item.id)}
-          modifiers={[buttonStyle("plain")]}
-        >
-          <HStack spacing={sidebar.iconGap} modifiers={[...row]}>
-            {systemImage ? (
-              <Image
-                systemName={systemImage}
-                size={sidebar.icon}
-                color={color.label}
-                modifiers={[frame({ width: sidebar.iconSlot })]}
-              />
-            ) : null}
-            <Text modifiers={[fontStyle("body"), fg.primary, ...ellipsis]}>
-              {item.title}
-            </Text>
-          </HStack>
-        </Button>
+          item={item}
+          active={item.id === activeId}
+          onOpen={onOpen}
+        />
       ))}
-      {newest.length > count ? (
+      {items.length > count ? (
         <Button
           onPress={() => setCount((shown) => shown + sidebar.moreCount)}
           modifiers={[buttonStyle("plain")]}
         >
-          <Text modifiers={[fontStyle("subheadline"), fg.secondary, ...row]}>
+          <Text modifiers={[fontStyle("subheadline"), fg.secondary, ...line]}>
             {t("sidebar.showMore")}
           </Text>
         </Button>

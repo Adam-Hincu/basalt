@@ -260,7 +260,6 @@ export type MarkdownDocument = {
   flavor: MarkdownFlavor;
   flags: ResolvedMarkdownFlags;
   tree: DocumentNode;
-  events: readonly MarkdownEvent[];
   /** remark / micromark — CommonMark + optional GFM. */
   engine: "remark";
 };

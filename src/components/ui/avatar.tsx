@@ -35,8 +35,7 @@ export function Avatar({ image, size }: AvatarProps) {
     <Image
       systemName="person.crop.circle.fill"
       color={color.secondaryLabel}
-      size={size}
-      modifiers={[bounds]}
+      modifiers={[resizable(), bounds]}
     />
   );
 }

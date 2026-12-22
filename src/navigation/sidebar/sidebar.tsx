@@ -1,13 +1,25 @@
-import { useOpenRecordSheet } from "@/components/record-sheet/record-sheet";
 import { HostScrollView } from "@/components/ui/host-scroll-view";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
+import { DEVELOPMENT_MODE } from "@/constants/development";
 import { color, fg, flexLeading, fontStyle, sidebar } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
-import notes from "@/pages/shared/placeholder-data/notes/index.json";
-import { Host, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  openItem,
+  useActiveId,
+  useLibraryItems,
+  type LibraryItem,
+} from "@/library";
+import { Button, Host, Image as Symbol, Text, VStack } from "@expo/ui/swift-ui";
+import {
+  accessibilityLabel,
+  buttonStyle,
+  contentShape,
+  frame,
+  shapes,
+} from "@expo/ui/swift-ui/modifiers";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,26 +29,38 @@ import { SidebarSection } from "./sidebar-section";
 
 const logo = require("@/assets/splash-screen/basalt-dark.png");
 
-export type SidebarList = "notes" | "drafts";
-
-type SidebarProps = {
-  /** A section title was tapped. The sidebar closes by itself. */
-  onOpenList: (list: SidebarList) => void;
-};
+/** Everything outside the trash, each item in one section. */
+function sectionsOf(items: readonly LibraryItem[]) {
+  const pinned: LibraryItem[] = [];
+  const notes: LibraryItem[] = [];
+  const recordings: LibraryItem[] = [];
+  for (const item of items) {
+    if (item.trashed) continue;
+    if (item.pinned) pinned.push(item);
+    else if (item.kind === "note") notes.push(item);
+    else recordings.push(item);
+  }
+  return { pinned, notes, recordings };
+}
 
 /**
- * Sidebar content: Basalt at the top, notes and recordings in one scrolling
- * list, and settings, search, and record floating at the bottom.
+ * Sidebar content: Basalt at the top, the whole library in one scrolling list,
+ * and settings, trash, and record floating at the bottom.
  *
  * Everything ignores the safe area, and the insets are applied here instead: the
  * drawer scales this, which changes the safe area on every frame.
  */
-export function Sidebar({ onOpenList }: SidebarProps) {
+export function Sidebar() {
   const { t } = useTranslation();
   const router = useRouter();
-  const openRecordSheet = useOpenRecordSheet();
   const insets = useSafeAreaInsets();
   const { close } = useSideDrawer();
+  const items = useLibraryItems();
+  const activeId = useActiveId();
+  const { pinned, notes, recordings } = useMemo(
+    () => sectionsOf(items),
+    [items],
+  );
 
   const headerHeight = insets.top + sidebar.headerHeight;
   const barBottom = Math.max(
@@ -45,11 +69,13 @@ export function Sidebar({ onOpenList }: SidebarProps) {
   );
   const barHeight = barBottom + sidebar.control;
 
-  // The sidebar stays open under a pushed screen, and is there again on the way
-  // back. Closing it during the push would show the background in between.
-  const openNote = (id: string) => {
-    router.push({ pathname: "/note/[id]", params: { id } });
-  };
+  const open = useCallback(
+    (id: string) => {
+      openItem(id);
+      close();
+    },
+    [close],
+  );
 
   return (
     <View style={styles.root}>
@@ -57,7 +83,7 @@ export function Sidebar({ onOpenList }: SidebarProps) {
         contentStyle={{
           paddingTop: headerHeight,
           paddingBottom: barHeight + sidebar.sectionGap,
-          paddingHorizontal: sidebar.margin,
+          paddingHorizontal: sidebar.margin - sidebar.rowInset,
         }}
       >
         <VStack
@@ -65,28 +91,32 @@ export function Sidebar({ onOpenList }: SidebarProps) {
           spacing={sidebar.sectionGap}
           modifiers={[flexLeading]}
         >
+          {pinned.length > 0 ? (
+            <SidebarSection
+              title={t("sidebar.pinned")}
+              systemImage="pin"
+              items={pinned}
+              activeId={activeId}
+              onOpen={open}
+            />
+          ) : null}
           <SidebarSection
             title={t("sidebar.notes")}
-            empty={t("notes.empty.title")}
+            systemImage="note.text"
             items={notes}
+            empty={t("sidebar.noNotes")}
             initialCount={sidebar.initialNotes}
-            onPressTitle={() => {
-              onOpenList("notes");
-              close();
-            }}
-            onPressItem={openNote}
+            activeId={activeId}
+            onOpen={open}
           />
           <SidebarSection
             title={t("sidebar.recordings")}
-            empty={t("sidebar.noRecordings")}
-            items={drafts}
-            initialCount={sidebar.initialRecordings}
             systemImage="waveform"
-            onPressTitle={() => {
-              onOpenList("drafts");
-              close();
-            }}
-            onPressItem={openNote}
+            items={recordings}
+            empty={t("sidebar.noRecordings")}
+            initialCount={sidebar.initialRecordings}
+            activeId={activeId}
+            onOpen={open}
           />
         </VStack>
       </HostScrollView>
@@ -102,7 +132,10 @@ export function Sidebar({ onOpenList }: SidebarProps) {
         color={sidebar.background}
       />
 
-      <View pointerEvents="none" style={[styles.header, { top: insets.top }]}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.header, { top: insets.top }]}
+      >
         <Image
           source={logo}
           contentFit="contain"
@@ -115,12 +148,36 @@ export function Sidebar({ onOpenList }: SidebarProps) {
             {t("sidebar.title")}
           </Text>
         </Host>
+        {DEVELOPMENT_MODE ? (
+          <Host matchContents ignoreSafeArea="all" style={styles.devTools}>
+            <Button
+              onPress={() => router.push("/dev-tools")}
+              modifiers={[
+                buttonStyle("plain"),
+                accessibilityLabel(t("devTools.title")),
+              ]}
+            >
+              <Symbol
+                systemName="hammer"
+                size={sidebar.icon}
+                color={color.secondaryLabel}
+                modifiers={[
+                  frame({
+                    width: sidebar.titleHeight,
+                    height: sidebar.titleHeight,
+                    alignment: "trailing",
+                  }),
+                  contentShape(shapes.rectangle()),
+                ]}
+              />
+            </Button>
+          </Host>
+        ) : null}
       </View>
 
       <SidebarBar
         bottom={barBottom}
         onSettings={() => router.push("/settings")}
-        onRecord={openRecordSheet}
       />
     </View>
   );
@@ -138,6 +195,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: sidebar.logoGap,
+  },
+  devTools: {
+    marginLeft: "auto",
   },
   logo: {
     width: sidebar.logo,

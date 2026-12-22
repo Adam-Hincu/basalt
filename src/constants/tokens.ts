@@ -123,6 +123,25 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   } as const;
 
   /**
+   * Record-sheet live waveform. Pill width equals the dot diameter, with a
+   * slightly wider gap. Heights come from these fixed values, never from the
+   * sheet, so its stretch cannot distort them. `track` is opaque so the
+   * gray-to-tint fade blends exactly.
+   */
+  export const waveform = {
+    bar: space.xs,
+    gap: space.xs + space.xxs,
+    height: space.xxxl * 3,
+    tint: color.tint,
+    track: Color.ios.systemGray3,
+    /**
+     * Smallest of the four equal gaps in the record sheet (top, time to
+     * waveform, waveform to controls, bottom). They grow equally with the sheet.
+     */
+    minGap: space.xxl,
+  } as const;
+
+  /**
    * Bottom tab bar. Flat and icon-only: a pill marks the selected tab and
    * follows the finger, with the tab name in a small capsule above it.
    * Only used by `src/navigation/sliding-tabs`.
@@ -229,7 +248,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     },
   } as const;
 
-  /** What the drawer holds: Basalt, notes, recordings, and the bar below them. */
+  /** What the drawer holds: Basalt, the library, and the bar below it. */
   export const sidebar = {
     background: drawer.background,
     margin: space.xxl,
@@ -243,18 +262,20 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     row: space.xxxl + space.lg,
     sectionGap: space.xl,
     icon: space.xl,
-    iconSlot: space.xxl,
-    iconGap: space.lg,
+    /** Icon and title of a section. */
+    sectionIconGap: space.sm,
+    /** The active row's fill reaches this far past its text on both sides. */
+    rowInset: space.md,
+    activeFill: color.tertiaryFill,
 
     /** Rows before "Show more", and how many more each tap adds. */
     initialNotes: 10,
     initialRecordings: 5,
     moreCount: 10,
 
-    /** Settings, search, and record at the bottom. */
+    /** Settings, trash, and record at the bottom. */
     control: space.xxxl + space.lg,
     barGap: space.md,
-    searchPadding: space.lg,
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
     minPaddingBottom: space.lg,
@@ -325,8 +346,10 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   
   /**
    * Markdown table layout. Columns size to their widest cell, wrap only
-   * after this cap, and sit `tableColumnGap` apart.
+   * after this cap, and sit `tableColumnGap` apart. `tableCharacterWidth` is a
+   * rough average, to tell which tables are too wide for the screen.
    */
+  export const tableCharacterWidth = space.sm;
   export const tableColumnMax = space.xxxl * 5;
   export const tableColumnGap = space.xxxl + space.lg;
 
@@ -365,6 +388,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
    * | section | 26 | Inset grouped sections (iOS 26; was 10 pre-26)  |
    * | sheet   | 20 | Modal sheets, large continuous surfaces           |
    * | bubble  | 20 | Sent chat messages                                |
+   * | row     | 12 | Active row in the sidebar                         |
    *
    * Buttons do not use a fixed radius — prefer native `Button` with
    * `buttonBorder.automatic` or `buttonBorder.capsule`.
@@ -377,6 +401,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     section: 26,
     sheet: 20,
     bubble: 20,
+    row: 12,
   } as const;
   
   export type Radius = keyof typeof radius;

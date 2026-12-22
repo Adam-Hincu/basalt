@@ -13,22 +13,19 @@ type MarkdownQuoteProps = {
   children: ReactNode;
 };
 
+const bar = [
+  frame({ width: space.xs, maxHeight: Infinity }),
+  background(markdownQuote.bar, squircle("control")),
+];
+const content = [flexLeading, pad.y("xs")];
+
 export function MarkdownQuote({ children }: MarkdownQuoteProps) {
   return (
-    <HStack alignment="top" spacing={space.sm} modifiers={[flexLeading]}>
-      <VStack
-        modifiers={[
-          frame({ width: space.xs, maxHeight: Infinity }),
-          background(markdownQuote.bar, squircle("control")),
-        ]}
-      >
+    <HStack alignment="top" spacing={space.sm}>
+      <VStack modifiers={bar}>
         <Spacer />
       </VStack>
-      <VStack
-        alignment="leading"
-        spacing={space.sm}
-        modifiers={[flexLeading, pad.y("xs")]}
-      >
+      <VStack alignment="leading" spacing={space.sm} modifiers={content}>
         {children}
       </VStack>
     </HStack>

@@ -33,8 +33,6 @@ const VERTICAL_SLOP = 12;
 const BACKWARD_SLOP = 8;
 /** How far ahead, in seconds, a flick is projected to choose where it ends. */
 const FLICK_PROJECTION = 0.15;
-/** Progress at which the edge line is fully drawn, so none shows at rest. */
-const EDGE_IN = 0.04;
 
 export type SideDrawerProps = {
   /** What waits behind the screen. */
@@ -140,14 +138,7 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
   const cardCoverStyle = useAnimatedStyle(() => ({
     opacity: progress.get() * drawer.fade,
   }));
-  const edgeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      progress.get(),
-      [0, EDGE_IN],
-      [0, 1],
-      Extrapolation.CLAMP,
-    ),
-  }));
+  const edgeStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
   const context = useMemo(
     () => ({ isOpen, open, close, dragRef }),

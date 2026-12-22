@@ -19,13 +19,15 @@ export type SlidingTab = TabBarItem & {
 
 type SlidingTabsProps = {
   tabs: readonly SlidingTab[];
+  /** Only the first tab shows, without the bar. */
+  barHidden?: boolean;
 };
 
 /**
  * Tab navigator with a finger-driven bar. A tab loads when it is first about to
  * show, and stays mounted from then on.
  */
-export function SlidingTabs({ tabs }: SlidingTabsProps) {
+export function SlidingTabs({ tabs, barHidden = false }: SlidingTabsProps) {
   const { state, navigation, NavigationContent } = useTabsWithTriggers({
     triggers: tabs.map(({ name, href }) => ({ type: "internal", name, href })),
   });
@@ -96,13 +98,15 @@ export function SlidingTabs({ tabs }: SlidingTabsProps) {
             }}
           />
         </View>
-        <TabBar
-          items={tabs}
-          index={index}
-          motion={motion}
-          gesture={gesture}
-          onActivate={activate}
-        />
+        {barHidden ? null : (
+          <TabBar
+            items={tabs}
+            index={index}
+            motion={motion}
+            gesture={gesture}
+            onActivate={activate}
+          />
+        )}
       </NavigationContent>
     </View>
   );

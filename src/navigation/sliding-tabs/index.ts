@@ -1,6 +1,5 @@
 /**
- * A finished tab bar, not in the app itself yet: the playground in Development
- * Tools uses it.
+ * The tab bar under a note: its chat, and the note itself.
  *
  * To use it, render `<SlidingTabs tabs={...} />` from a layout, and end each
  * tab's content above the bar with `useTabBarInset()`.

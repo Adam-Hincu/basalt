@@ -1,4 +1,5 @@
 import { color, fg, flexLeading, fontStyle, space } from "@/constants/tokens";
+import { SideDrawerContext } from "@/navigation/side-drawer";
 import {
   Group,
   HStack,
@@ -10,7 +11,7 @@ import {
 } from "@expo/ui/swift-ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import {
   Gesture,
@@ -372,6 +373,7 @@ function useProgressMotion({
   const current = useRef(clamp01(progress));
 
   const width = useSharedValue(1);
+  const drawerDrag = use(SideDrawerContext)?.dragRef;
   const motionProgress = useSharedValue(clamp01(progress));
   const dragStart = useSharedValue(clamp01(progress));
   const interaction = useSharedValue(0);
@@ -481,6 +483,8 @@ function useProgressMotion({
     () =>
       Gesture.Pan()
         .enabled(!disabled)
+        // Scrubbing to the right does not open the sidebar behind the screen.
+        .blocksExternalGesture(...(drawerDrag ? [drawerDrag] : []))
         .activeOffsetX([-1, 1])
         .failOffsetY([-18, 18])
         .onStart(() => {
@@ -586,6 +590,7 @@ function useProgressMotion({
     [
       begin,
       disabled,
+      drawerDrag,
       dragStart,
       dragging,
       edgeHaptic,

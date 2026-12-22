@@ -1,206 +1,140 @@
 import {
-    expoTextMarkdownSupported,
-    toExpoTextMarkdown,
-    type MarkdownInline as InlineNode,
+  toExpoTextMarkdown,
+  type ImageNode,
+  type MarkdownInline as InlineNode,
 } from "@/api/markdown";
-import {
-    color,
-    fg,
-    fill,
-    flexLeading,
-    space,
-    wrapText,
-} from "@/constants/tokens";
+import { color, space } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Text, VStack } from "@expo/ui/swift-ui";
 import {
-    accessibilityLabel,
-    onTapGesture,
-    redacted,
+  accessibilityLabel,
+  fixedSize,
+  foregroundStyle,
+  onTapGesture,
+  redacted,
+  type ModifierConfig,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
+
 import { MarkdownImage } from "./blocks/image";
 
-type TextModifiers = Parameters<typeof Text>[0]["modifiers"];
+/** Takes the lines it needs instead of being cut off. */
+const wrapped = [fixedSize({ horizontal: false, vertical: true })];
+const highlighted = [foregroundStyle({ type: "color", color: color.warning })];
+const hidden = redacted("placeholder");
+
+type Segment = { source: string; highlighted: boolean };
+
+/** What goes on lines of its own. Text runs hold everything in one paragraph. */
+type Run =
+  | { kind: "text"; segments: Segment[] }
+  | { kind: "spoiler"; source: string }
+  | { kind: "image"; node: ImageNode };
+
+/**
+ * One text view holds a whole run, so it wraps as one paragraph. SwiftUI reads
+ * the bold, italic, code, and link markers itself; only a highlight needs a
+ * `Text` of its own, joined to the rest. That one has to be a direct child:
+ * Expo UI drops components of ours in between.
+ */
+function toRuns(nodes: readonly InlineNode[]) {
+  const runs: Run[] = [];
+  let plain: InlineNode[] = [];
+
+  const addText = (source: string, isHighlighted: boolean) => {
+    if (!source) return;
+    const segment = { source, highlighted: isHighlighted };
+    const last = runs.at(-1);
+    if (last?.kind === "text") last.segments.push(segment);
+    else runs.push({ kind: "text", segments: [segment] });
+  };
+  const flush = () => {
+    addText(toExpoTextMarkdown(plain), false);
+    plain = [];
+  };
+
+  for (const node of nodes) {
+    if (node.type === "Highlight") {
+      flush();
+      addText(toExpoTextMarkdown(node.children), true);
+    } else if (node.type === "Spoiler") {
+      flush();
+      runs.push({ kind: "spoiler", source: toExpoTextMarkdown(node.children) });
+    } else if (node.type === "Image") {
+      flush();
+      runs.push({ kind: "image", node });
+    } else {
+      plain.push(node);
+    }
+  }
+  flush();
+  return runs;
+}
 
 type MarkdownInlinesProps = {
   nodes: readonly InlineNode[];
-  modifiers?: TextModifiers;
-  /** When false, size to content so table cells can measure column width. */
-  wrap?: boolean;
+  /** Replaces the wrapping paragraph's. The font and color are inherited. */
+  modifiers?: ModifierConfig[];
 };
 
-/**
- * Expo UI `Text` concatenates only string children or direct `Text` nodes.
- * Wrapper components (including this file's `MarkdownInline`) are dropped, which
- * leaves list markers visible and the copy invisible. Supported inlines go
- * through one `markdownEnabled` string so the paragraph can wrap; everything
- * else is a sibling view.
- */
 export function MarkdownInlines({
   nodes,
-  modifiers,
-  wrap = true,
+  modifiers = wrapped,
 }: MarkdownInlinesProps) {
-  const inlines = flattenUnsupportedInlines(nodes);
-  if (inlines.length === 0) return null;
-  if (inlines.length === 1 && inlines[0].type === "Image" && !inlines[0].isInline) {
-    return <MarkdownImage node={inlines[0]} />;
-  }
-
-  const runs = splitInlineRuns(inlines);
-  if (runs.length === 1) {
-    return <InlineRunView run={runs[0]} modifiers={modifiers} wrap={wrap} />;
-  }
+  const runs = toRuns(nodes);
+  if (runs.length === 0) return null;
+  if (runs.length === 1) return <RunView run={runs[0]} modifiers={modifiers} />;
 
   return (
-    <VStack
-      alignment="leading"
-      spacing={space.xs}
-      modifiers={wrap ? [flexLeading] : []}
-    >
+    <VStack alignment="leading" spacing={space.xs}>
       {runs.map((run, index) => (
-        <InlineRunView
-          key={`${run.kind}-${index}`}
-          run={run}
-          modifiers={modifiers}
-          wrap={wrap}
-        />
+        <RunView key={index} run={run} modifiers={modifiers} />
       ))}
     </VStack>
   );
 }
 
-type InlineRun =
-  | { kind: "text"; nodes: InlineNode[] }
-  | { kind: "custom"; node: InlineNode };
-
-/** Expo Text has no underline marker — keep the copy in the paragraph. */
-function flattenUnsupportedInlines(nodes: readonly InlineNode[]): InlineNode[] {
-  const out: InlineNode[] = [];
-  for (const node of nodes) {
-    if (node.type === "Underline") {
-      out.push(...flattenUnsupportedInlines(node.children));
-      continue;
-    }
-    if (
-      "children" in node &&
-      Array.isArray(node.children) &&
-      node.type !== "Image"
-    ) {
-      out.push({
-        ...node,
-        children: flattenUnsupportedInlines(node.children),
-      });
-      continue;
-    }
-    out.push(node);
-  }
-  return out;
-}
-
-function splitInlineRuns(nodes: readonly InlineNode[]): InlineRun[] {
-  const runs: InlineRun[] = [];
-  for (const node of nodes) {
-    if (expoTextMarkdownSupported(node)) {
-      const last = runs[runs.length - 1];
-      if (last?.kind === "text") last.nodes.push(node);
-      else runs.push({ kind: "text", nodes: [node] });
-    } else {
-      runs.push({ kind: "custom", node });
-    }
-  }
-  return runs;
-}
-
-function InlineRunView({
+function RunView({
   run,
   modifiers,
-  wrap,
 }: {
-  run: InlineRun;
-  modifiers?: TextModifiers;
-  wrap: boolean;
+  run: Run;
+  modifiers: ModifierConfig[];
 }) {
-  if (run.kind === "text") {
+  if (run.kind === "image") return <MarkdownImage node={run.node} />;
+  if (run.kind === "spoiler") {
+    return <MarkdownSpoiler source={run.source} modifiers={modifiers} />;
+  }
+
+  const { segments } = run;
+  if (segments.length === 1 && !segments[0].highlighted) {
     return (
-      <ExpoMarkdownText nodes={run.nodes} modifiers={modifiers} wrap={wrap} />
+      <Text markdownEnabled modifiers={modifiers}>
+        {segments[0].source}
+      </Text>
     );
   }
-  return <MarkdownInline node={run.node} modifiers={modifiers} wrap={wrap} />;
-}
-
-function ExpoMarkdownText({
-  nodes,
-  modifiers,
-  wrap = true,
-}: {
-  nodes: readonly InlineNode[];
-  modifiers?: TextModifiers;
-  wrap?: boolean;
-}) {
-  const source = toExpoTextMarkdown(nodes);
-  if (source.length === 0) return null;
   return (
-    <Text
-      markdownEnabled
-      modifiers={[
-        ...(wrap ? wrapText : []),
-        ...(modifiers ?? [fg.primary]),
-      ]}
-    >
-      {source}
+    <Text modifiers={modifiers}>
+      {segments.map((segment, index) => (
+        <Text
+          key={index}
+          markdownEnabled
+          modifiers={segment.highlighted ? highlighted : undefined}
+        >
+          {segment.source}
+        </Text>
+      ))}
     </Text>
   );
 }
 
-type MarkdownInlineProps = {
-  node: InlineNode;
-  modifiers?: TextModifiers;
-  wrap?: boolean;
-};
-
-export function MarkdownInline({
-  node,
-  modifiers,
-  wrap = true,
-}: MarkdownInlineProps) {
-  if (expoTextMarkdownSupported(node)) {
-    return (
-      <ExpoMarkdownText nodes={[node]} modifiers={modifiers} wrap={wrap} />
-    );
-  }
-
-  const extras: TextModifiers = [
-    ...(wrap ? wrapText : []),
-    ...(modifiers ?? [fg.primary]),
-  ];
-
-  switch (node.type) {
-    case "Image":
-      return <MarkdownImage node={node} />;
-    case "Spoiler":
-      return <MarkdownSpoiler node={node} modifiers={extras} />;
-    case "Highlight":
-      return (
-        <Text
-          markdownEnabled
-          modifiers={[fill(color.warning, "control"), ...extras]}
-        >
-          {toExpoTextMarkdown(node.children)}
-        </Text>
-      );
-    default:
-      return null;
-  }
-}
-
 function MarkdownSpoiler({
-  node,
+  source,
   modifiers,
 }: {
-  node: Extract<InlineNode, { type: "Spoiler" }>;
-  modifiers?: TextModifiers;
+  source: string;
+  modifiers: ModifierConfig[];
 }) {
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
@@ -209,15 +143,14 @@ function MarkdownSpoiler({
     <Text
       markdownEnabled
       modifiers={[
-        accessibilityLabel(
-          revealed ? t("markdown.spoilerHide") : t("markdown.spoilerShow"),
-        ),
-        ...(revealed ? [] : [redacted("placeholder")]),
-        onTapGesture(() => setRevealed((open) => !open)),
-        ...(modifiers ?? []),
+        ...modifiers,
+        ...(revealed
+          ? []
+          : [hidden, accessibilityLabel(t("markdown.spoilerShow"))]),
+        onTapGesture(() => setRevealed((shown) => !shown)),
       ]}
     >
-      {toExpoTextMarkdown(node.children)}
+      {source}
     </Text>
   );
 }

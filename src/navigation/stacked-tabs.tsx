@@ -8,7 +8,7 @@ type StackedTabsProps = {
 };
 
 /**
- * Tabs without a bar or a transition: the sidebar switches them.
+ * Tabs without a bar or a transition: the sidebar's selection switches them.
  *
  * All of them are laid out up front, on top of each other. The sidebar opens
  * one while the current one is still slid aside, and a navigation bar first

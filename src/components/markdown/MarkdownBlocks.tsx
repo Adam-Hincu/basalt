@@ -1,93 +1,31 @@
 import type { ListItemNode, MarkdownBlock } from "@/api/markdown";
-import { color, fg, flexLeading, fontStyle, pad } from "@/constants/tokens";
-import { useTranslation } from "@/i18n";
-import { HStack, ProgressView, Spacer } from "@expo/ui/swift-ui";
+import { memo } from "react";
+
 import {
-  accessibilityLabel,
-  frame,
-  progressViewStyle,
-  tint,
-} from "@expo/ui/swift-ui/modifiers";
-import { startTransition, useEffect, useState } from "react";
-import {
-  MarkdownBulletList,
   MarkdownCodeBlock,
   MarkdownDivider,
   MarkdownHeading,
-  MarkdownNumberedList,
+  MarkdownList,
   MarkdownParagraph,
   MarkdownQuote,
   MarkdownTable,
-  MarkdownTaskList,
 } from "./blocks";
 import { MarkdownInlines } from "./MarkdownInline";
 
-const INITIAL_VISIBLE_BLOCKS = 6;
-const VISIBLE_BLOCK_PAGE = 6;
-
 type MarkdownBlocksProps = {
   blocks: readonly MarkdownBlock[];
-  /**
-   * Reveal top-level blocks in pages after each commit.
-   * Nested lists/quotes stay eager.
-   */
-  windowed?: boolean;
 };
 
-export function MarkdownBlocks({
+/** Memoized: blocks already on screen do not render again when more arrive. */
+export const MarkdownBlocks = memo(function MarkdownBlocks({
   blocks,
-  windowed = false,
 }: MarkdownBlocksProps) {
-  const { t } = useTranslation();
-  const [visibleCount, setVisibleCount] = useState(() =>
-    windowed ? Math.min(INITIAL_VISIBLE_BLOCKS, blocks.length) : blocks.length,
-  );
+  return blocks.map((block, index) => (
+    <MarkdownBlockView key={`${block.type}-${index}`} block={block} />
+  ));
+});
 
-  useEffect(() => {
-    if (!windowed || visibleCount >= blocks.length) return;
-
-    startTransition(() => {
-      setVisibleCount((count) =>
-        Math.min(count + VISIBLE_BLOCK_PAGE, blocks.length),
-      );
-    });
-  }, [blocks.length, visibleCount, windowed]);
-
-  const visible = windowed ? blocks.slice(0, visibleCount) : blocks;
-  const hasMore = windowed && visibleCount < blocks.length;
-
-  return (
-    <>
-      {visible.map((block, index) => (
-        <MarkdownBlockView
-          key={`${block.type}-${block.range.start}-${index}`}
-          block={block}
-        />
-      ))}
-      {hasMore ? (
-        <HStack
-          modifiers={[
-            flexLeading,
-            frame({ minWidth: 0, maxWidth: Infinity }),
-            pad.y("lg"),
-            accessibilityLabel(t("markdown.loading")),
-          ]}
-        >
-          <Spacer />
-          <ProgressView
-            modifiers={[
-              progressViewStyle("circular"),
-              tint(color.secondaryLabel),
-            ]}
-          />
-          <Spacer />
-        </HStack>
-      ) : null}
-    </>
-  );
-}
-
-export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
+function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
   switch (block.type) {
     case "Heading":
       return <MarkdownHeading node={block} />;
@@ -100,37 +38,23 @@ export function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
         </MarkdownQuote>
       );
     case "UnorderedList":
-      return block.children.length > 0 &&
-        block.children.every((item) => item.task) ? (
-        <MarkdownTaskList node={block} itemBody={listItemBody} />
-      ) : (
-        <MarkdownBulletList node={block} itemBody={listItemBody} />
-      );
     case "OrderedList":
-      return block.children.length > 0 &&
-        block.children.every((item) => item.task) ? (
-        <MarkdownTaskList node={block} itemBody={listItemBody} />
-      ) : (
-        <MarkdownNumberedList node={block} itemBody={listItemBody} />
-      );
+      return <MarkdownList node={block} itemBody={listItemBody} />;
     case "Table":
       return <MarkdownTable node={block} />;
     case "CodeBlock":
       return <MarkdownCodeBlock node={block} />;
     case "ThematicBreak":
-      return <MarkdownDivider node={block} />;
+      return <MarkdownDivider />;
     default:
       return null;
   }
 }
 
 function listItemBody(item: ListItemNode) {
-  const blocks = item.children;
-  const textModifiers = [fontStyle("body"), fg.primary];
-  if (blocks.length === 1 && blocks[0].type === "Paragraph") {
-    return (
-      <MarkdownInlines nodes={blocks[0].children} modifiers={textModifiers} />
-    );
+  const [first, ...rest] = item.children;
+  if (first?.type === "Paragraph" && rest.length === 0) {
+    return <MarkdownInlines nodes={first.children} />;
   }
-  return <MarkdownBlocks blocks={blocks} />;
+  return <MarkdownBlocks blocks={item.children} />;
 }

@@ -1,77 +1,74 @@
-import {
-  parse,
-  type MarkdownDocument,
-  type MarkdownFlags,
-  type MarkdownFlavor,
-} from "@/api/markdown";
-import { color, flexLeading, space } from "@/constants/tokens";
-import { Host, LazyVStack, VStack } from "@expo/ui/swift-ui";
+import { parse, type MarkdownDocument } from "@/api/markdown";
+import { flexLeading, fontStyle, space } from "@/constants/tokens";
+import { LazyVStack, VStack } from "@expo/ui/swift-ui";
 import { useMemo } from "react";
+
 import { MarkdownBlocks } from "./MarkdownBlocks";
-import {
-  MarkdownRenderProvider,
-  type MarkdownHandlers,
-} from "./context";
+import { MarkdownRenderProvider, type MarkdownHandlers } from "./context";
+import { useChunks } from "./use-chunks";
 
 export type MarkdownProps = MarkdownHandlers & {
-  /** Raw markdown. Ignored when `document` is passed. */
-  source?: string;
-  /** Pre-parsed document from `parse()`. */
-  document?: MarkdownDocument;
-  flavor?: MarkdownFlavor;
-  flags?: MarkdownFlags;
-  /**
-   * Wrap in a SwiftUI `Host`. Default true so the tree can sit on any RN page.
-   * Pass false when already inside a `Host`.
-   */
-  hosted?: boolean;
-  /** `LazyVStack` plus sequential top-level block pages. */
-  lazy?: boolean;
+  source: string;
 };
 
+/** Opening a note or chat again does not parse it again. Oldest out first. */
+const parsed = new Map<string, MarkdownDocument>();
+const MAX_PARSED = 24;
+
+function parseOnce(source: string) {
+  const existing = parsed.get(source);
+  if (existing) return existing;
+  const document = parse(source);
+  if (parsed.size >= MAX_PARSED) {
+    const [oldest] = parsed.keys();
+    parsed.delete(oldest);
+  }
+  parsed.set(source, document);
+  return document;
+}
+
+/** Everything starts from these; a block only adds what differs. */
+const root = [flexLeading, fontStyle("body")];
+const chunk = [flexLeading];
+
+/**
+ * Renders Markdown inside an Expo UI `Host`.
+ *
+ * A SwiftUI view costs the main thread time to create, and long text has
+ * hundreds. So blocks come in chunks: the first ones at once, the rest a few at
+ * a time in between frames, below what is on screen. SwiftUI then lays a chunk
+ * out when it scrolls near.
+ *
+ * To keep it fast, give a block as few views and modifiers as it needs, and
+ * make modifiers that never change constants outside the component.
+ */
 export function Markdown({
   source,
-  document,
-  flavor,
-  flags,
-  hosted = true,
-  lazy = false,
   onLinkPress,
   onTaskPress,
 }: MarkdownProps) {
-  const resolved = useMemo(() => {
-    if (document) return document;
-    return parse(source ?? "", { flavor, flags });
-  }, [document, source, flavor, flags]);
-
+  const document = parseOnce(source);
+  const { chunks, total } = useChunks(document.tree.children);
   const handlers = useMemo(
     () => ({ onLinkPress, onTaskPress }),
     [onLinkPress, onTaskPress],
   );
-
-  const Stack = lazy ? LazyVStack : VStack;
-
-  const body = (
-    <MarkdownRenderProvider value={handlers}>
-      <Stack alignment="leading" spacing={space.md} modifiers={[flexLeading]}>
-        <MarkdownBlocks
-          key={resolved.source}
-          blocks={resolved.tree.children}
-          windowed={lazy}
-        />
-      </Stack>
-    </MarkdownRenderProvider>
-  );
-
-  if (!hosted) return body;
+  const Stack = total > 1 ? LazyVStack : VStack;
 
   return (
-    <Host
-      matchContents={{ vertical: true }}
-      seedColor={color.tint}
-      style={{ alignSelf: "stretch" }}
-    >
-      {body}
-    </Host>
+    <MarkdownRenderProvider value={handlers}>
+      <Stack alignment="leading" spacing={space.md} modifiers={root}>
+        {chunks.map((blocks, index) => (
+          <VStack
+            key={index}
+            alignment="leading"
+            spacing={space.md}
+            modifiers={chunk}
+          >
+            <MarkdownBlocks blocks={blocks} />
+          </VStack>
+        ))}
+      </Stack>
+    </MarkdownRenderProvider>
   );
 }

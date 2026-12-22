@@ -3,8 +3,268 @@
     "id": "6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441",
     "title": "Prototype review",
     "description": "Keep the first line short so the row preview stays readable.",
-    "date": "2026-09-05T14:22:00.000Z",
+    "date": "2026-12-22T14:22:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-02",
+    "title": "Weekly planning",
+    "description": "Three priorities, and what moves to next week.",
+    "date": "2026-12-22T05:03:00.000Z",
     "audioDurationMs": 2000,
-    "hasMarkdown": true
+    "pinned": true
+  },
+  {
+    "id": "note-03",
+    "title": "Interview with Maya",
+    "description": "Notes on onboarding and the first week.",
+    "date": "2026-12-22T01:17:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-04",
+    "title": "Biology lecture 12",
+    "description": "Cell respiration, with the diagrams to redraw.",
+    "date": "2026-12-20T22:47:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-05",
+    "title": "Roadmap for the next quarter and everything that has to happen before we can start on it",
+    "description": "The long title checks how rows end.",
+    "date": "2026-12-20T13:42:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-06",
+    "title": "Podcast ideas",
+    "description": "",
+    "date": "2026-12-20T10:41:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-07",
+    "title": "Kitchen renovation",
+    "description": "Quotes, dates, and who to call back.",
+    "date": "2026-12-19T08:06:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-08",
+    "title": "Client call: Northwind",
+    "description": "They want the export before the end of the month.",
+    "date": "2026-12-18T11:15:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-09",
+    "title": "Book club",
+    "description": "Chapters four to seven.",
+    "date": "2026-12-18T08:01:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-10",
+    "title": "Design critique",
+    "description": "Spacing, contrast, and the empty states.",
+    "date": "2026-12-16T06:27:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-11",
+    "title": "Trip to Lisbon",
+    "description": "Flights, the apartment, and places to eat.",
+    "date": "2026-12-15T10:10:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-12",
+    "title": "Standup",
+    "description": "",
+    "date": "2026-12-15T00:18:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-13",
+    "title": "Physics lecture 9",
+    "description": "Waves and interference.",
+    "date": "2026-12-14T21:02:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-14",
+    "title": "Pricing discussion",
+    "description": "Two plans, one trial.",
+    "date": "2026-12-14T11:03:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-15",
+    "title": "Doctor's appointment",
+    "description": "Questions to ask, and the answers.",
+    "date": "2026-12-14T07:10:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-16",
+    "title": "Launch checklist",
+    "description": "Everything left before release.",
+    "date": "2026-12-11T03:19:00.000Z",
+    "audioDurationMs": 2000,
+    "pinned": true
+  },
+  {
+    "id": "note-17",
+    "title": "Retrospective",
+    "description": "What went well, and what to change.",
+    "date": "2026-12-10T06:28:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-18",
+    "title": "Conversation with Dad",
+    "description": "The story about the boat.",
+    "date": "2026-12-09T10:16:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-19",
+    "title": "Budget review",
+    "description": "Where the last three months went.",
+    "date": "2026-12-09T00:57:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-20",
+    "title": "Research synthesis",
+    "description": "Five interviews, four themes.",
+    "date": "2026-12-08T04:17:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-21",
+    "title": "Guitar lesson",
+    "description": "Practice the bridge slowly.",
+    "date": "2026-12-05T00:23:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-22",
+    "title": "Hiring sync",
+    "description": "Two candidates move forward.",
+    "date": "2026-11-29T04:18:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-23",
+    "title": "History seminar",
+    "description": "Trade routes and the towns along them.",
+    "date": "2026-11-18T07:57:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-24",
+    "title": "Workshop notes",
+    "description": "Exercises, results, and photos to add.",
+    "date": "2026-11-07T11:33:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-25",
+    "title": "Garden plan",
+    "description": "What to plant in March.",
+    "date": "2026-10-27T15:18:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-26",
+    "title": "Support themes",
+    "description": "The five questions people ask most.",
+    "date": "2026-10-24T12:03:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-27",
+    "title": "Architecture review",
+    "description": "Uploads, queues, and retries.",
+    "date": "2026-10-18T15:46:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-28",
+    "title": "Spanish class",
+    "description": "Past tense, with examples.",
+    "date": "2026-10-15T11:47:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-29",
+    "title": "Board update",
+    "description": "Numbers, risks, and one request.",
+    "date": "2026-10-04T14:54:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-30",
+    "title": "Recipe from Ana",
+    "description": "Slow-roasted tomatoes.",
+    "date": "2026-09-28T18:54:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-31",
+    "title": "Usability test 3",
+    "description": "Where people hesitate.",
+    "date": "2026-09-22T22:18:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-32",
+    "title": "Apartment viewing",
+    "description": "Light, noise, and the commute.",
+    "date": "2026-09-12T01:22:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-33",
+    "title": "Economics lecture 4",
+    "description": "Elasticity, step by step.",
+    "date": "2026-09-06T04:28:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-34",
+    "title": "Team offsite",
+    "description": "Agenda for both days.",
+    "date": "2026-08-26T08:16:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-35",
+    "title": "Voice memo cleanup",
+    "description": "Which recordings to keep.",
+    "date": "2026-08-20T11:49:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-36",
+    "title": "Morning pages",
+    "description": "",
+    "date": "2026-08-09T15:31:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-37",
+    "title": "Conference talk",
+    "description": "Outline, demo, and the closing line.",
+    "date": "2026-08-03T19:03:00.000Z",
+    "audioDurationMs": 2000
+  },
+  {
+    "id": "note-38",
+    "title": "Neighborhood meeting",
+    "description": "Parking, the playground, and the budget.",
+    "date": "2026-07-31T15:49:00.000Z",
+    "audioDurationMs": 2000
   }
 ]

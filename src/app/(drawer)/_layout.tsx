@@ -1,28 +1,37 @@
+import { useActiveItem } from "@/library";
 import { SidebarLayout } from "@/navigation/sidebar";
 import { StackedTabs } from "@/navigation/stacked-tabs";
 import { useRouter } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
 
 export const unstable_settings = {
-  initialRouteName: "(notes)",
+  initialRouteName: "(note)",
 };
 
 const tabs = [
-  { name: "(notes)", href: "/" },
-  { name: "drafts", href: "/drafts" },
+  { name: "(note)", href: "/" },
+  { name: "recording", href: "/recording" },
 ] as const;
 
 /**
- * Main navigation: the notes and drafts lists, which slide aside to uncover the
- * sidebar behind them. Notes and settings open on the root stack, above all of
- * this.
+ * Main screen: the item picked in the sidebar behind it. A note opens on its
+ * chat; a recording has a screen of its own.
  */
 export default function DrawerLayout() {
   const router = useRouter();
+  const active = useActiveItem();
+  const activeId = active?.id;
+  const isRecording = active?.kind === "recording";
+
+  useEffect(() => {
+    router.navigate(isRecording ? "/recording" : "/");
+  }, [activeId, isRecording, router]);
+
+  useEffect(() => SplashScreen.hide(), []);
 
   return (
-    <SidebarLayout
-      onOpenList={(list) => router.navigate(list === "notes" ? "/" : "/drafts")}
-    >
+    <SidebarLayout>
       <StackedTabs tabs={tabs} />
     </SidebarLayout>
   );

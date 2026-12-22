@@ -33,19 +33,15 @@ export function MarkdownSurface({
   return (
     <VStack
       alignment={alignment}
+      spacing={space[spacing]}
       modifiers={[
-        ...insetGroupedSurface(),
+        ...insetMods,
         frame({ maxWidth: Infinity, alignment }),
+        ...insetGroupedSurface(),
         ...(label ? [accessibilityLabel(label)] : []),
       ]}
     >
-      <VStack
-        alignment={alignment}
-        spacing={space[spacing]}
-        modifiers={[...insetMods, frame({ maxWidth: Infinity, alignment })]}
-      >
-        {children}
-      </VStack>
+      {children}
     </VStack>
   );
 }

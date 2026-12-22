@@ -1,37 +1,29 @@
-import {
-  color,
-  fg,
-  fontStyle,
-  glassSurface,
-  sidebar,
-} from "@/constants/tokens";
+import { RecordButton } from "@/components/record-sheet/record-button";
+import { Avatar } from "@/components/ui/avatar";
+import { color, glassSurface, sidebar } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, Host, HStack, Image, Text } from "@expo/ui/swift-ui";
+import { TrashSheet } from "@/pages/trash/trash";
+import { Button, Host, HStack, Image, Spacer } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
   contentShape,
   frame,
-  padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { useState } from "react";
 import { StyleSheet } from "react-native";
-
-const circle = [
-  frame({ width: sidebar.control, height: sidebar.control }),
-  contentShape(shapes.circle()),
-] as const;
 
 type SidebarBarProps = {
   /** Distance from the bottom edge of the screen. */
   bottom: number;
   onSettings: () => void;
-  onRecord: () => void;
 };
 
-/** Settings, search, and record, floating over the end of the list. */
-export function SidebarBar({ bottom, onSettings, onRecord }: SidebarBarProps) {
+/** Settings, trash, and record, floating over the end of the list. */
+export function SidebarBar({ bottom, onSettings }: SidebarBarProps) {
   const { t } = useTranslation();
+  const [trashOpen, setTrashOpen] = useState(false);
 
   return (
     <Host
@@ -45,50 +37,38 @@ export function SidebarBar({ bottom, onSettings, onRecord }: SidebarBarProps) {
           modifiers={[
             buttonStyle("plain"),
             accessibilityLabel(t("settings.title")),
+            contentShape(shapes.circle()),
+            glassSurface("circle"),
           ]}
         >
-          <Image
-            systemName="gearshape"
-            size={sidebar.icon}
-            color={color.label}
-            modifiers={[...circle, glassSurface("circle")]}
-          />
+          <Avatar size={sidebar.control} />
         </Button>
-        {/* Looks like a field, but search does not exist yet. */}
-        <Button onPress={() => {}} modifiers={[buttonStyle("plain")]}>
-          <Text
-            modifiers={[
-              fontStyle("body"),
-              fg.secondary,
-              padding({ horizontal: sidebar.searchPadding }),
-              frame({
-                minWidth: 0,
-                maxWidth: Infinity,
-                minHeight: sidebar.control,
-                maxHeight: sidebar.control,
-                alignment: "leading",
-              }),
-              contentShape(shapes.capsule()),
-              glassSurface("capsule"),
-            ]}
-          >
-            {t("sidebar.search")}
-          </Text>
-        </Button>
-        <Button
-          onPress={onRecord}
-          modifiers={[
-            buttonStyle("plain"),
-            accessibilityLabel(t("sidebar.record")),
-          ]}
-        >
-          <Image
-            systemName="mic.fill"
-            size={sidebar.icon}
-            color={color.background}
-            modifiers={[...circle, glassSurface("circle", { tint: color.label })]}
-          />
-        </Button>
+        <TrashSheet
+          isPresented={trashOpen}
+          onIsPresentedChange={setTrashOpen}
+          anchor={
+            <Button
+              onPress={() => setTrashOpen(true)}
+              modifiers={[
+                buttonStyle("plain"),
+                accessibilityLabel(t("trash.title")),
+              ]}
+            >
+              <Image
+                systemName="trash"
+                size={sidebar.icon}
+                color={color.label}
+                modifiers={[
+                  frame({ width: sidebar.control, height: sidebar.control }),
+                  contentShape(shapes.circle()),
+                  glassSurface("circle"),
+                ]}
+              />
+            </Button>
+          }
+        />
+        <Spacer />
+        <RecordButton />
       </HStack>
     </Host>
   );

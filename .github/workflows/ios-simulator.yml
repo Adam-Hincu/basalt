@@ -1,6 +1,6 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
 # then runs it on the chosen iOS version(s) and captures light and dark
-# screenshots of the main screens with Maestro. Defaults to the latest iOS;
+# screenshots and video of the main screens with Maestro. Defaults to the latest iOS;
 # pick an older one (or both, in parallel). Runs only when started by hand.
 
 name: iOS Simulator Screenshots
@@ -175,8 +175,14 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" .maestro/screenshots.yaml \
-              || xcrun simctl io "$UDID" screenshot "$OUT/$theme-failure.png"
+            for flow in .maestro/*.yaml; do
+              name=$(basename "$flow" .yaml)
+              xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
+              recording=$!
+              maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
+                || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
+              kill -INT "$recording" && wait "$recording" || true
+            done
             find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           done
           ls -la "$OUT"

@@ -2,8 +2,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { NotesListView } from "@/pages/shared/notes-list";
-import trash from "@/pages/shared/placeholder-data/trash/index.json";
+import { emptyTrash } from "@/library";
 import { Button } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
@@ -11,23 +10,9 @@ import {
   presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
+import { Alert } from "react-native";
 
-/** Shared trash list — used inside the trash sheet. */
-export function TrashPage() {
-  const { t } = useTranslation();
-
-  return (
-    <NotesListView
-      items={trash}
-      trashed
-      empty={{
-        title: t("trash.empty.title"),
-        description: t("trash.empty.description"),
-        systemImage: "trash",
-      }}
-    />
-  );
-}
+import { TrashList } from "./trash-list";
 
 type TrashSheetProps = {
   isPresented: boolean;
@@ -35,13 +20,20 @@ type TrashSheetProps = {
   anchor?: ReactNode;
 };
 
-/** Full-height sheet presentation of `TrashPage`. */
+/** The trash, in a full-height sheet over its `anchor`. */
 export function TrashSheet({
   isPresented,
   onIsPresentedChange,
   anchor,
 }: TrashSheetProps) {
   const { t } = useTranslation();
+
+  const confirmDeleteAll = () => {
+    Alert.alert(t("trash.deleteAll"), t("trash.deleteAllMessage"), [
+      { text: t("actions.cancel"), style: "cancel" },
+      { text: t("trash.deleteAll"), style: "destructive", onPress: emptyTrash },
+    ]);
+  };
 
   return (
     <BottomSheet
@@ -58,7 +50,7 @@ export function TrashSheet({
               label={t("trash.deleteAll")}
               systemImage="minus.circle"
               role="destructive"
-              onPress={() => {}}
+              onPress={confirmDeleteAll}
               modifiers={[
                 labelStyle("iconOnly"),
                 buttonStyle("plain"),
@@ -72,7 +64,7 @@ export function TrashSheet({
             />
           </NavigationStack.Toolbar>
         </NavigationStack.Header>
-        <TrashPage />
+        <TrashList />
       </NavigationStack>
     </BottomSheet>
   );

@@ -1,0 +1,52 @@
+# The sidebar: opening it, a row's menu, and picking items.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "What did we decide about the prototype?"
+    timeout: 120000
+- waitForAnimationToEnd
+- swipe:
+    start: 15%, 40%
+    end: 85%, 40%
+    duration: 1500
+- extendedWaitUntil:
+    visible: "Interview with Maya"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-10-sidebar
+- longPressOn: "Interview with Maya"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-11-menu
+- tapOn: "Pin"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-12-pinned
+- longPressOn: "Podcast ideas"
+- tapOn: "Rename"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-13-rename
+- eraseText
+- inputText: "Renamed note"
+- tapOn: "Save"
+- waitForAnimationToEnd
+- longPressOn: "Renamed note"
+- tapOn: "Delete"
+- waitForAnimationToEnd
+- assertNotVisible: "Renamed note"
+- tapOn: "Book club"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-14-empty-chat
+- swipe:
+    start: 15%, 40%
+    end: 85%, 40%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Walk to the office"
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-15-recordings
+- tapOn: "Walk to the office"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-16-recording
+- assertVisible: "Generate Notes"

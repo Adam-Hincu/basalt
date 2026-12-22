@@ -48,8 +48,13 @@ function serializeExpoInline(node: MarkdownInline): string {
       return wrapExpoMarkers(toExpoTextMarkdown(node.children), "*");
     case "Strikethrough":
       return wrapExpoMarkers(toExpoTextMarkdown(node.children), "~~");
+    // No marker for these inside other text: keep the words.
     case "Underline":
+    case "Highlight":
+    case "Spoiler":
       return toExpoTextMarkdown(node.children);
+    case "Image":
+      return node.alt.replace(EXPO_MARKDOWN_ESCAPE, "\\$1");
     case "Code":
       return serializeInlineCode(node.content);
     case "Link":

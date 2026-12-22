@@ -1,0 +1,41 @@
+# A note: its chat, and the note itself.
+# Run with: maestro test --test-output-dir <dir> -e THEME=light .maestro/1-note.yaml
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "What did we decide about the prototype?"
+    timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-01-chat
+- tapOn: "Ask Basalt"
+- inputText: "Summarize this in one line"
+- takeScreenshot: ${THEME}-02-chat-typing
+- tapOn: "Send"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03-chat-sent
+- swipe:
+    start: 50%, 30%
+    end: 50%, 60%
+- tapOn:
+    id: "tab-note"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-04-note
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 25%
+          duration: 250
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-05-note-scrolled
+- repeat:
+    times: 12
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 15%
+          duration: 150
+- takeScreenshot: ${THEME}-06-note-end
