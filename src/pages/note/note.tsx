@@ -1,91 +1,53 @@
 import {
-  fg,
+  brandTint,
+  buttonBorder,
+  color,
   flexLeading,
+  fg,
   fontStyle,
   hostStyle,
-  noteSwitch,
   space,
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { useTabBarInset } from "@/navigation/sliding-tabs";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
-import { NoteChat } from "@/pages/note/components/note-chat";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
-import { GenerateCard } from "@/pages/note/components/note-status";
-import { useNoteChat } from "@/pages/note/use-note-chat";
 import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
 import notes from "@/pages/shared/placeholder-data/notes/index.json";
 import {
+  Button,
   Divider,
   Host,
-  Picker,
+  Label,
+  Rectangle,
   ScrollView,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
+  buttonStyle,
+  controlSize,
   frame,
   multilineTextAlignment,
+  opacity,
   padding,
-  pickerStyle,
-  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
-import { useEffect, useState } from "react";
 
+const noteContentSeparator = space.xxxl;
+/** largeTitle first lines carry extra top leading — trim from the spacer below the divider. */
+const noteHeadingTopInset = space.md;
 const noteAudio = require("@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/audio.wav");
 const draftAudio = require("@/pages/shared/placeholder-data/drafts/b2e91c04-7a58-4f16-93d0-8e4a1c5b7023/audio.wav");
 
-/** How long the placeholder generation takes. */
-const PLACEHOLDER_GENERATION_MS = 4000;
-
-type NoteView = "note" | "chat";
-type Analysis = "none" | "generating" | "done";
-
-function getNote(id: string) {
-  const note = notes.find((item) => item.id === id);
-  if (note) return { meta: note, audio: noteAudio };
-  const draft = drafts.find((item) => item.id === id);
-  if (draft) return { meta: draft, audio: draftAudio };
-  return null;
-}
-
-function formatDay(value: string, locale: string) {
-  const date = new Date(value);
-  const thisYear = date.getFullYear() === new Date().getFullYear();
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    ...(thisYear ? {} : { year: "numeric" }),
-  }).format(date);
-}
-
-/** Note | Chat, centered in the navigation bar. */
-function NoteSwitch({
-  view,
-  onChange,
-}: {
-  view: NoteView;
-  onChange: (view: NoteView) => void;
-}) {
-  const { t } = useTranslation();
-
+function noteSeparatorSpacer(height: number) {
   return (
-    <Host style={noteSwitch}>
-      <Picker<NoteView>
-        selection={view}
-        onSelectionChange={onChange}
-        modifiers={[
-          pickerStyle("segmented"),
-          accessibilityLabel(t("note.view.label")),
-        ]}
-      >
-        <Text modifiers={[tag("note")]}>{t("note.view.note")}</Text>
-        <Text modifiers={[tag("chat")]}>{t("note.view.chat")}</Text>
-      </Picker>
-    </Host>
+    <Rectangle
+      modifiers={[
+        frame({ height, maxWidth: Infinity }),
+        opacity(0),
+      ]}
+    />
   );
 }
 
@@ -93,109 +55,144 @@ export type NotePageProps = {
   id: string;
 };
 
-/**
- * A recording. Before it is analyzed there is the audio and a card to generate
- * the notes from; after that, the notes are on one side and their conversation
- * on the other.
- */
-export function NotePage({ id }: NotePageProps) {
-  const { i18n } = useTranslation();
-  const { aboveSafeArea } = useTabBarInset();
-  const note = getNote(id);
-  const title = note?.meta.title ?? "";
-  const [view, setView] = useState<NoteView>("note");
-  const [analysis, setAnalysis] = useState<Analysis>(
-    note?.meta.hasMarkdown ? "done" : "none",
-  );
-  const chat = useNoteChat(id);
+function getNote(id: string) {
+  const note = notes.find((item) => item.id === id);
+  if (note) {
+    return { meta: note, audio: noteAudio };
+  }
+  const draft = drafts.find((item) => item.id === id);
+  if (draft) {
+    return { meta: draft, audio: draftAudio };
+  }
+  return null;
+}
 
-  useEffect(() => {
-    if (analysis !== "generating") return;
-    const timer = setTimeout(
-      () => setAnalysis("done"),
-      PLACEHOLDER_GENERATION_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [analysis]);
+export function NotePage({ id }: NotePageProps) {
+  const { t } = useTranslation();
+  const note = getNote(id);
+  const hasMarkdown = Boolean(note?.meta.hasMarkdown);
+  const description = note?.meta.description?.trim() ?? "";
 
   return (
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
-      {analysis === "done" ? (
-        <Stack.Title asChild>
-          <NoteSwitch view={view} onChange={setView} />
-        </Stack.Title>
-      ) : null}
-      {/* No `seedColor`: the spinners would inherit it. */}
-      <Host style={hostStyle.screen}>
-        {view === "chat" ? (
-          <NoteChat
-            title={title}
-            messages={chat.messages}
-            answering={chat.answering}
-            onSend={chat.send}
-          />
-        ) : (
-          <ScrollView
+      <Host
+        style={hostStyle.screen}
+        seedColor={color.tint}
+        collapsable={false}
+      >
+        <ScrollView
+          modifiers={[
+            frame({
+              minWidth: 0,
+              maxWidth: Infinity,
+              maxHeight: Infinity,
+            }),
+          ]}
+        >
+          <VStack
+            alignment="leading"
+            spacing={space.lg}
             modifiers={[
-              frame({ minWidth: 0, maxWidth: Infinity, maxHeight: Infinity }),
+              flexLeading,
+              padding({
+                top: space.xs,
+                horizontal: space.xl,
+                bottom: space.xxxl,
+              }),
             ]}
           >
             <VStack
               alignment="leading"
-              spacing={space.xl}
-              modifiers={[
-                flexLeading,
-                padding({
-                  top: space.xs,
-                  horizontal: space.xl,
-                  bottom: aboveSafeArea + space.xxxl,
-                }),
-              ]}
+              spacing={space.xs}
+              modifiers={[flexLeading]}
             >
-              <VStack
-                alignment="leading"
-                spacing={space.xs}
-                modifiers={[flexLeading]}
+              <Text
+                modifiers={[
+                  fontStyle("largeTitle", { weight: "bold" }),
+                  fg.primary,
+                  multilineTextAlignment("leading"),
+                  ...wrapText,
+                ]}
               >
+                {note?.meta.title ?? ""}
+              </Text>
+              {description ? (
                 <Text
                   modifiers={[
-                    fontStyle("largeTitle", { weight: "bold" }),
-                    fg.primary,
+                    fontStyle("body"),
+                    fg.secondary,
                     multilineTextAlignment("leading"),
                     ...wrapText,
                   ]}
                 >
-                  {title}
+                  {description}
                 </Text>
-                {note ? (
-                  <Text modifiers={[fontStyle("body"), fg.secondary]}>
-                    {formatDay(note.meta.date, i18n.language)}
-                  </Text>
-                ) : null}
-              </VStack>
-              {note ? (
+              ) : null}
+            </VStack>
+            {note && hasMarkdown ? (
+              <VStack
+                alignment="leading"
+                spacing={0}
+                modifiers={[
+                  flexLeading,
+                  frame({ minWidth: 0, maxWidth: Infinity }),
+                ]}
+              >
                 <NoteAudioPlayer
                   source={note.audio}
                   durationMs={note.meta.audioDurationMs}
                 />
-              ) : null}
-              {note && analysis === "done" ? (
-                <>
-                  <Divider />
-                  <NoteMarkdown noteId={note.meta.id} />
-                </>
-              ) : null}
-              {note && analysis !== "done" ? (
-                <GenerateCard
-                  generating={analysis === "generating"}
-                  onGenerate={() => setAnalysis("generating")}
-                  onStop={() => setAnalysis("none")}
-                />
-              ) : null}
-            </VStack>
-          </ScrollView>
-        )}
+                {noteSeparatorSpacer(noteContentSeparator)}
+                <Divider modifiers={[flexLeading]} />
+                {noteSeparatorSpacer(
+                  noteContentSeparator - noteHeadingTopInset,
+                )}
+                <NoteMarkdown noteId={note.meta.id} />
+              </VStack>
+            ) : (
+              <>
+                {note ? (
+                  <NoteAudioPlayer
+                    source={note.audio}
+                    durationMs={note.meta.audioDurationMs}
+                  />
+                ) : null}
+                {!hasMarkdown ? (
+                  <VStack
+                    alignment="leading"
+                    modifiers={[
+                      flexLeading,
+                      frame({ minWidth: 0, maxWidth: Infinity }),
+                    ]}
+                  >
+                    <Button
+                      onPress={() => {}}
+                      modifiers={[
+                        buttonStyle("borderedProminent"),
+                        controlSize("large"),
+                        brandTint,
+                        buttonBorder.automatic,
+                      ]}
+                    >
+                      <Label
+                        title={t("note.generateNotes")}
+                        systemImage="brain"
+                        modifiers={[
+                          frame({
+                            minWidth: 0,
+                            maxWidth: Infinity,
+                            alignment: "center",
+                          }),
+                        ]}
+                      />
+                    </Button>
+                  </VStack>
+                ) : null}
+              </>
+            )}
+          </VStack>
+        </ScrollView>
       </Host>
     </>
   );

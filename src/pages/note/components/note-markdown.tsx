@@ -1,6 +1,6 @@
 import type { MarkdownDocument } from "@/api/markdown";
 import type { Markdown } from "@/components/markdown";
-import { flexLeading, pad } from "@/constants/tokens";
+import { color, flexLeading, pad } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { loadNoteMarkdown } from "@/pages/note/load-note-markdown";
 import { HStack, ProgressView, Spacer } from "@expo/ui/swift-ui";
@@ -8,6 +8,7 @@ import {
   accessibilityLabel,
   frame,
   progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { startTransition, useEffect, useState } from "react";
 
@@ -30,7 +31,12 @@ function NoteMarkdownLoader() {
       ]}
     >
       <Spacer />
-      <ProgressView modifiers={[progressViewStyle("circular")]} />
+      <ProgressView
+        modifiers={[
+          progressViewStyle("circular"),
+          tint(color.secondaryLabel),
+        ]}
+      />
       <Spacer />
     </HStack>
   );

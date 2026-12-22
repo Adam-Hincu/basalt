@@ -1,5 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { FormRow } from "@/components/ui/form-row";
+import { NavigationStack } from "@/components/ui/navigation-stack";
 import {
   avatar,
   color,
@@ -20,8 +22,10 @@ import {
   frame,
   listRowBackground,
   multilineTextAlignment,
+  presentationDetents,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
+import type { ReactNode } from "react";
 
 function AccountHero() {
   const { t } = useTranslation();
@@ -60,7 +64,8 @@ function AccountHero() {
   );
 }
 
-function AccountPage() {
+/** Shared account settings — used as a stack screen and inside the profile sheet. */
+export function AccountPage() {
   const { t } = useTranslation();
 
   return (
@@ -79,6 +84,7 @@ function AccountPage() {
   );
 }
 
+/** Settings stack presentation of `AccountPage`. */
 export function AccountSettingsPage() {
   return (
     <>
@@ -87,5 +93,44 @@ export function AccountSettingsPage() {
         <AccountPage />
       </Host>
     </>
+  );
+}
+
+type AccountSheetProps = {
+  isPresented: boolean;
+  onIsPresentedChange: (isPresented: boolean) => void;
+  anchor: ReactNode;
+};
+
+/** Full-height sheet presentation of `AccountPage`. */
+export function AccountSheet({
+  isPresented,
+  onIsPresentedChange,
+  anchor,
+}: AccountSheetProps) {
+  const { t } = useTranslation();
+
+  return (
+    <BottomSheet
+      isPresented={isPresented}
+      onIsPresentedChange={onIsPresentedChange}
+      anchor={anchor}
+    >
+      <NavigationStack
+        modifiers={[presentationDetents(["large"], { selection: "large" })]}
+      >
+        <NavigationStack.Header
+          title={t("settings.account.title")}
+          toolbarBackgroundVisibility="hidden"
+        >
+          <NavigationStack.Toolbar placement="topBarTrailing">
+            <NavigationStack.CloseButton
+              onPress={() => onIsPresentedChange(false)}
+            />
+          </NavigationStack.Toolbar>
+        </NavigationStack.Header>
+        <AccountPage />
+      </NavigationStack>
+    </BottomSheet>
   );
 }

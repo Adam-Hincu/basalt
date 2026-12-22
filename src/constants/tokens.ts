@@ -2,7 +2,6 @@ import {
     background,
     bold,
     buttonBorderShape,
-    buttonStyle,
     containerShape,
     contentShape,
     createModifier,
@@ -10,7 +9,6 @@ import {
     font,
     foregroundStyle,
     frame,
-    glassEffect,
     lineLimit,
     offset,
     padding,
@@ -23,7 +21,7 @@ import {
     DefaultTheme,
     type Theme,
 } from "expo-router";
-import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
+import type { ColorSchemeName, ViewStyle } from "react-native";
   
   /**
    * Native iOS design tokens.
@@ -59,8 +57,6 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     opaqueSeparator: Color.ios.opaqueSeparator,
   
     tint: Color.ios.systemIndigo,
-    /** Glyphs on a solid `tint` fill. White in both appearances, like system prominent buttons. */
-    onTint: "white",
     destructive: Color.ios.systemRed,
     success: Color.ios.systemGreen,
     warning: Color.ios.systemOrange,
@@ -126,27 +122,9 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   } as const;
 
   /**
-   * Record-sheet live waveform. Pill width equals the dot diameter, with a
-   * slightly wider gap (reference ratio ~0.4 fill per slot). Heights come
-   * from these fixed values, never from the sheet, so its stretch cannot
-   * distort them. `track` is opaque so the gray-to-tint fade blends exactly.
-   */
-  export const waveform = {
-    bar: space.xs,
-    gap: space.xs + space.xxs,
-    height: space.xxxl * 3,
-    tint: color.tint,
-    track: Color.ios.systemGray3,
-    /**
-     * Smallest of the four equal gaps in the record sheet (top, time to
-     * waveform, waveform to controls, bottom). They grow equally with the sheet.
-     */
-    minGap: space.xxl,
-  } as const;
-
-  /**
    * Bottom tab bar. Flat and icon-only: a pill marks the selected tab and
    * follows the finger, with the tab name in a small capsule above it.
+   * Only used by the saved `src/navigation/sliding-tabs`.
    */
   export const tabBar = {
     pillWidth: space.xxxl * 2 + space.xxs,
@@ -187,37 +165,6 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     tooltipRise: space.md,
     /** Subheadline metrics; scales with Dynamic Type through `dynamicTypeRamp`. */
     tooltipFontSize: 15,
-  } as const;
-
-  /** Round record button floating over the note lists. */
-  export const recordButton = {
-    size: space.xxxl + space.xxl,
-    icon: space.xxl,
-    inset: space.lg,
-  } as const;
-
-  /** Note | Chat switch in the navigation bar. */
-  export const noteSwitch = {
-    width: space.xxxl * 6,
-    height: space.xxxl,
-  } as const;
-
-
-  /** One conversation per note. */
-  export const chat = {
-    /** Tint behind the user's own messages; label text stays readable on it. */
-    bubbleOpacity: 0.4,
-    bubbleMinInset: space.xxxl + space.xl,
-    /** The field at rest: a capsule, because its radius is half this. */
-    field: space.xxxl + space.xl,
-    send: space.xxxl + space.xs,
-    sendIcon: space.lg,
-    logo: space.xxxl * 2,
-    /** Round button that jumps to the latest message. */
-    toEnd: space.xxxl + space.sm,
-    toEndIcon: space.lg,
-    /** Points from the end before that button shows. */
-    toEndThreshold: space.xxxl * 3,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
@@ -473,64 +420,6 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   ) {
     return background(fillColor, squircle(role));
   }
-
-  /** Liquid Glass needs iOS 26. Before that, controls get a plain fill. */
-  const liquidGlass =
-    Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 26;
-
-  /** Round Liquid Glass control. Pair with `buttonStyle("plain")`. */
-  export function glassCircle(size: number, options?: { tinted?: boolean }) {
-    const bounds = frame({ width: size, height: size });
-    const hitArea = contentShape(shapes.circle());
-    if (!liquidGlass) {
-      return [
-        bounds,
-        background(
-          options?.tinted ? color.tint : color.secondaryFill,
-          shapes.circle(),
-        ),
-        hitArea,
-      ];
-    }
-    return [
-      bounds,
-      hitArea,
-      glassEffect({
-        glass: {
-          variant: "regular",
-          interactive: true,
-          ...(options?.tinted ? { tint: color.tint } : {}),
-        },
-        shape: "circle",
-      }),
-    ];
-  }
-
-  /** Liquid Glass surface for a field that floats over content. */
-  export function glassField(role: Radius) {
-    if (!liquidGlass) return [fill(color.secondaryGroupedBackground, role)];
-    return [
-      glassEffect({
-        glass: { variant: "regular", interactive: true },
-        shape: "roundedRectangle",
-        cornerRadius: radius[role],
-      }),
-    ];
-  }
-
-  /** Main action of a screen: brand-tinted Liquid Glass. */
-  export const prominentButton = [
-    buttonStyle(liquidGlass ? "glassProminent" : "borderedProminent"),
-    buttonBorderShape("capsule"),
-    brandTint,
-  ];
-
-  /** Any other standalone button: clear Liquid Glass. */
-  export const secondaryButton = [
-    buttonStyle(liquidGlass ? "glass" : "bordered"),
-    buttonBorderShape("capsule"),
-    tint(color.label),
-  ];
 
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {

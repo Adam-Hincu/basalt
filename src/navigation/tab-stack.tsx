@@ -1,27 +1,22 @@
-import { color, stackScreenOptions } from "@/constants/tokens";
+import { stackScreenOptions } from "@/constants/tokens";
 import { Stack } from "expo-router";
+import type { ReactNode } from "react";
 
-/** A tab's own stack: its list, and the note that opens from it. */
 export function TabStack({
   title,
-  detail,
+  children,
 }: {
   title: string;
-  /** Route name of the note screen in this tab's folder. */
-  detail: string;
+  children?: ReactNode;
 }) {
   return (
-    <Stack screenOptions={stackScreenOptions}>
-      <Stack.Screen name="index" options={{ title }} />
-      <Stack.Screen
-        name={detail}
-        options={{
-          title: "",
-          headerLargeTitleEnabled: false,
-          headerBackButtonDisplayMode: "minimal",
-          headerTintColor: color.label,
-        }}
-      />
+    <Stack
+      screenOptions={{
+        ...stackScreenOptions,
+        title,
+      }}
+    >
+      {children}
     </Stack>
   );
 }

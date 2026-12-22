@@ -1,6 +1,8 @@
+import { RecordSheet } from "@/components/record-sheet/record-sheet";
+import { color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { SlidingTabs, type SlidingTab } from "@/navigation/sliding-tabs";
-import { useMemo } from "react";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { useState } from "react";
 
 export const unstable_settings = {
   initialRouteName: "(notes)",
@@ -8,25 +10,44 @@ export const unstable_settings = {
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const tabs = useMemo<SlidingTab[]>(
-    () => [
-      {
-        name: "(notes)",
-        href: "/",
-        label: t("tabs.notes"),
-        icon: "doc.text",
-        selectedIcon: "doc.text.fill",
-      },
-      {
-        name: "drafts",
-        href: "/drafts",
-        label: t("tabs.drafts"),
-        icon: "square.dashed",
-        selectedIcon: "square.dashed.inset.filled",
-      },
-    ],
-    [t],
-  );
+  const [composeOpen, setComposeOpen] = useState(false);
 
-  return <SlidingTabs tabs={tabs} />;
+  return (
+    <>
+      <NativeTabs tintColor={color.tint} minimizeBehavior="onScrollDown">
+        <NativeTabs.Trigger name="(notes)">
+          <NativeTabs.Trigger.Label>{t("tabs.notes")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="note.text" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="drafts">
+          <NativeTabs.Trigger.Label>{t("tabs.drafts")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="square.dashed" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings">
+          <NativeTabs.Trigger.Label>
+            {t("tabs.settings")}
+          </NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: "gearshape", selected: "gearshape.fill" }}
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="compose"
+          role="search"
+          disabled
+          accessibilityLabel={t("compose.title")}
+          listeners={{
+            tabPress: () => setComposeOpen(true),
+          }}
+        >
+          <NativeTabs.Trigger.Icon sf="plus" />
+          <NativeTabs.Trigger.Label hidden />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+      <RecordSheet
+        isPresented={composeOpen}
+        onIsPresentedChange={setComposeOpen}
+      />
+    </>
+  );
 }

@@ -11,22 +11,19 @@ import {
     HStack,
     Image,
     ProgressView,
-    Rectangle,
     Section,
     Spacer,
     Text,
 } from "@expo/ui/swift-ui";
 import {
-    accessibilityHidden,
     accessibilityLabel,
     animation,
     Animation,
-    frame,
     listRowBackground,
     listRowSeparator,
     onAppear,
-    opacity,
     progressViewStyle,
+    tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -53,10 +50,6 @@ type NotesListProps = {
   empty: NotesListEmpty;
   trashed?: boolean;
   showDescription?: boolean;
-  /** Detail route a row opens. Trashed rows do not open. */
-  detail?: "/note/[id]" | "/drafts/[id]";
-  /** Room below the last row, so a floating button never covers it. */
-  bottomInset?: number;
   onAppear?: () => void;
 };
 
@@ -112,8 +105,6 @@ export function NotesListView({
   empty,
   trashed = false,
   showDescription = true,
-  detail = "/note/[id]",
-  bottomInset = 0,
   onAppear: onListAppear,
 }: NotesListProps) {
   const { t, i18n } = useTranslation();
@@ -277,7 +268,7 @@ export function NotesListView({
                     ? undefined
                     : () =>
                         router.push({
-                          pathname: detail,
+                          pathname: "/note/[id]",
                           params: { id: item.id },
                         })
                 }
@@ -302,23 +293,13 @@ export function NotesListView({
           >
             <Spacer />
             <ProgressView
-              modifiers={[progressViewStyle("circular")]}
+              modifiers={[
+                progressViewStyle("circular"),
+                tint(color.secondaryLabel),
+              ]}
             />
             <Spacer />
           </HStack>
-        </Section>
-      ) : null}
-      {bottomInset > 0 ? (
-        <Section key="bottom-inset">
-          <Rectangle
-            modifiers={[
-              frame({ height: bottomInset }),
-              opacity(0),
-              accessibilityHidden(true),
-              listRowBackground(color.groupedBackground),
-              listRowSeparator("hidden"),
-            ]}
-          />
         </Section>
       ) : null}
     </Form>
@@ -327,8 +308,7 @@ export function NotesListView({
 
 export function NotesList(props: NotesListProps) {
   return (
-    // No `seedColor`: the loading spinner would inherit it.
-    <Host style={hostStyle.screen}>
+    <Host style={hostStyle.screen} seedColor={color.tint}>
       <NotesListView {...props} />
     </Host>
   );

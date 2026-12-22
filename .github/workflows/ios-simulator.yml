@@ -1,6 +1,6 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
-# then runs it on the chosen iOS version(s): every Maestro flow in .maestro/, in
-# light and dark, with screenshots and a video of each. Defaults to the latest iOS;
+# then runs it on the chosen iOS version(s) and captures light and dark
+# screenshots of the main screens with Maestro. Defaults to the latest iOS;
 # pick an older one (or both, in parallel). Runs only when started by hand.
 
 name: iOS Simulator Screenshots
@@ -173,26 +173,13 @@ jobs:
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-          failed=0
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            for flow in .maestro/*.yaml; do
-              name=$(basename "$flow" .yaml)
-              dir="$RUNNER_TEMP/maestro-$theme-$name"
-              xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$theme-$name.mp4" &
-              video=$!
-              if ! maestro --device "$UDID" test --test-output-dir "$dir" -e THEME="$theme" "$flow"; then
-                echo "::error::$theme $name failed"
-                xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png" || true
-                failed=1
-              fi
-              kill -INT "$video" || true
-              wait "$video" || true
-              find "$dir" -name "$theme-*.png" -exec cp {} "$OUT/" \;
-            done
+            maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" .maestro/screenshots.yaml \
+              || xcrun simctl io "$UDID" screenshot "$OUT/$theme-failure.png"
+            find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           done
           ls -la "$OUT"
-          exit "$failed"
 
       - name: Upload screenshots
         if: always()

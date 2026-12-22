@@ -1,6 +1,6 @@
 import {
+  color,
   flexLeading,
-  glassCircle,
   insetGroupedSurface,
   pad,
   playbackControl,
@@ -13,8 +13,10 @@ import {
   accessibilityLabel,
   buttonStyle,
   frame,
+  glassEffect,
   labelStyle,
   progressViewStyle,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import {
   useAudioPlayer,
@@ -29,8 +31,15 @@ const SKIP_SECONDS = 10;
 const glassControl = [
   buttonStyle("plain"),
   labelStyle("iconOnly"),
-  ...glassCircle(playbackControl.size),
-];
+  frame({
+    width: playbackControl.size,
+    height: playbackControl.size,
+  }),
+  glassEffect({
+    glass: { variant: "regular", interactive: true },
+    shape: "circle",
+  }),
+] as const;
 
 export type NoteAudioPlayerProps = {
   source: AudioSource;
@@ -280,6 +289,7 @@ export function NoteAudioPlayer({
               <ProgressView
                 modifiers={[
                   progressViewStyle("circular"),
+                  tint(color.label),
                   frame({
                     width: playbackControl.icon,
                     height: playbackControl.icon,

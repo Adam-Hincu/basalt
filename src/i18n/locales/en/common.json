@@ -1,7 +1,8 @@
 {
   "tabs": {
     "notes": "Notes",
-    "drafts": "Drafts"
+    "drafts": "Drafts",
+    "settings": "Settings"
   },
   "devTools": {
     "title": "Development Tools",
@@ -24,7 +25,7 @@
     "pin": "Pin",
     "unpin": "Unpin",
     "recover": "Recover",
-    "profile": "Profile and Settings"
+    "profile": "Profile"
   },
   "notes": {
     "title": "Notes",
@@ -50,6 +51,9 @@
   },
   "note": {
     "title": "Note",
+    "placeholder": {
+      "title": "Placeholder: Playback drops when this title wraps onto a second line"
+    },
     "markdownLoading": "Loading content",
     "audioPlayer": {
       "progressBar": "Playback position",
@@ -57,27 +61,7 @@
       "skipForward": "Skip forward 10 seconds",
       "loading": "Loading audio"
     },
-    "view": {
-      "label": "View",
-      "note": "Note",
-      "chat": "Chat"
-    },
-    "draft": {
-      "title": "No notes yet",
-      "description": "Turn this recording into notes you can chat with.",
-      "generate": "Generate"
-    },
-    "generating": {
-      "title": "Generating Notes",
-      "stop": "Stop"
-    },
-    "chat": {
-      "empty": "Ask anything about this note.",
-      "placeholder": "Ask about this note",
-      "send": "Send",
-      "answering": "Answering",
-      "toEnd": "Scroll to the latest message"
-    }
+    "generateNotes": "Generate Notes"
   },
   "liveActivity": {
     "title": "Basalt",

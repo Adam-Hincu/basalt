@@ -2,14 +2,21 @@ import { Avatar } from "@/components/ui/avatar";
 import { DEVELOPMENT_MODE } from "@/constants/development";
 import { avatar, color } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { Button, Host } from "@expo/ui/swift-ui";
-import { accessibilityLabel, buttonStyle } from "@expo/ui/swift-ui/modifiers";
+import { AccountSheet } from "@/pages/settings/pages/account";
+import { TrashSheet } from "@/pages/trash/trash";
+import { Button, Host, ZStack } from "@expo/ui/swift-ui";
+import {
+    accessibilityLabel,
+    buttonStyle,
+} from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter } from "expo-router";
+import { useState } from "react";
 
-/** Navigation bar of the note lists: the avatar opens settings. */
 export function Toolbar() {
   const { t } = useTranslation();
   const router = useRouter();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
 
   return (
     <>
@@ -19,28 +26,48 @@ export function Toolbar() {
             seedColor={color.tint}
             style={{ width: avatar.size, height: avatar.size }}
           >
-            <Button
-              onPress={() => router.push("/settings")}
-              modifiers={[
-                buttonStyle("plain"),
-                accessibilityLabel(t("actions.profile")),
-              ]}
-            >
-              <Avatar />
-            </Button>
+            <ZStack>
+              <AccountSheet
+                isPresented={accountOpen}
+                onIsPresentedChange={setAccountOpen}
+                anchor={
+                  <Button
+                    onPress={() => setAccountOpen(true)}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      accessibilityLabel(t("actions.profile")),
+                    ]}
+                  >
+                    <Avatar />
+                  </Button>
+                }
+              />
+              <TrashSheet
+                isPresented={trashOpen}
+                onIsPresentedChange={setTrashOpen}
+              />
+            </ZStack>
           </Host>
         </Stack.Toolbar.View>
       </Stack.Toolbar>
-      {DEVELOPMENT_MODE ? (
-        <Stack.Toolbar placement="right">
+      <Stack.Toolbar placement="right">
+        {DEVELOPMENT_MODE ? (
           <Stack.Toolbar.Button
             icon="hammer"
+            separateBackground
             onPress={() => router.push("/dev-tools")}
           >
             {t("devTools.title")}
           </Stack.Toolbar.Button>
-        </Stack.Toolbar>
-      ) : null}
+        ) : null}
+        <Stack.Toolbar.Button
+          icon="trash"
+          separateBackground
+          onPress={() => setTrashOpen(true)}
+        >
+          {t("actions.delete")}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
     </>
   );
 }
