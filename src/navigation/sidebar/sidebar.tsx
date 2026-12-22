@@ -9,7 +9,7 @@ import {
   useLibraryItems,
   type LibraryItem,
 } from "@/library";
-import { Button, Host, Image as Symbol, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, Host, Image as Icon, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
@@ -157,7 +157,7 @@ export function Sidebar() {
                 accessibilityLabel(t("devTools.title")),
               ]}
             >
-              <Symbol
+              <Icon
                 systemName="hammer"
                 size={sidebar.icon}
                 color={color.secondaryLabel}
