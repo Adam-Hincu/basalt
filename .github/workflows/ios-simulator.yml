@@ -17,6 +17,10 @@ on:
           - "26"
           - "17"
           - "26 and 17"
+      build_run:
+        description: Id of an earlier run whose app to test again, instead of building
+        required: false
+        type: string
 
 concurrency:
   group: ios-simulator-${{ github.ref }}
@@ -48,30 +52,37 @@ jobs:
           echo "matrix={\"include\":[$list]}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
+        if: ${{ !inputs.build_run }}
         uses: actions/checkout@v5
 
       - name: Setup Node
+        if: ${{ !inputs.build_run }}
         uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
 
       - name: Select Xcode
+        if: ${{ !inputs.build_run }}
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
 
       - name: Install dependencies
+        if: ${{ !inputs.build_run }}
         run: npm ci
 
       - name: Prebuild iOS project
+        if: ${{ !inputs.build_run }}
         run: npx expo prebuild --platform ios --no-install
 
       - name: Install CocoaPods
+        if: ${{ !inputs.build_run }}
         working-directory: ios
         run: pod install
 
       - name: Build for simulator
+        if: ${{ !inputs.build_run }}
         run: |
           set -o pipefail
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
@@ -91,6 +102,7 @@ jobs:
           cd "$(dirname "$APP")" && zip -qry "$RUNNER_TEMP/Basalt-simulator.zip" "$(basename "$APP")"
 
       - name: Upload simulator app
+        if: ${{ !inputs.build_run }}
         uses: actions/upload-artifact@v4
         with:
           name: basalt-ios-simulator-app-${{ github.sha }}
@@ -107,6 +119,7 @@ jobs:
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     permissions:
       contents: read
+      actions: read
 
     steps:
       - name: Checkout
@@ -115,8 +128,11 @@ jobs:
       - name: Download simulator app
         uses: actions/download-artifact@v4
         with:
-          name: basalt-ios-simulator-app-${{ github.sha }}
+          pattern: basalt-ios-simulator-app-*
+          merge-multiple: true
           path: ${{ runner.temp }}/app
+          run-id: ${{ inputs.build_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download iOS ${{ matrix.ios }} simulator runtime
         if: matrix.download
@@ -163,12 +179,24 @@ jobs:
           APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)
           xcrun simctl install "$UDID" "$APP"
 
+      - name: Check that it launches
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          PID=$(xcrun simctl launch "$UDID" com.adamhincu.basalt | awk '{print $NF}')
+          for _ in $(seq 40); do
+            sleep 1
+            kill -0 "$PID" 2>/dev/null || { echo "::error::The app crashed on launch"; exit 1; }
+          done
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/screenshots/launch.png"
+
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Capture screenshots
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
         run: |
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
@@ -186,6 +214,14 @@ jobs:
             find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           done
           ls -la "$OUT"
+
+      - name: Collect crash reports
+        if: always()
+        run: |
+          sleep 15
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          find ~/Library/Logs/DiagnosticReports -name "Basalt*" -exec cp {} "$RUNNER_TEMP/screenshots/" \; || true
+          ls "$RUNNER_TEMP/screenshots"
 
       - name: Upload screenshots
         if: always()
