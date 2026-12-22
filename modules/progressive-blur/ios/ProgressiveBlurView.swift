@@ -7,12 +7,19 @@ enum BlurEdge: String, Enumerable {
   case bottom
 }
 
-/// Blur that grows from nothing at one edge to its strongest at the other, and
-/// a color that fades in with it.
+/// Lets content dissolve into the background toward one edge, like the system's
+/// soft scroll edge effect.
+///
+/// The color does most of the work and the blur only softens what is left. The
+/// other way around, a strong blur turns text into gray smears. Both follow one
+/// curve, flat at its two ends, so neither has a visible start or stop.
 public final class ProgressiveBlurView: ExpoView {
+  /// The color at full strength. Not quite opaque: content stays noticeable.
+  private static let coverage: CGFloat = 0.96
+
   private let blur = VariableBlurView()
   private let colorView = UIView()
-  private let colorMask = GradientView(stops: [(0, 0), (0.4, 0.35), (1, 0.85)])
+  private let colorMask = CAGradientLayer()
 
   private var edge = BlurEdge.bottom
   private var radius: CGFloat = 0
@@ -23,8 +30,17 @@ public final class ProgressiveBlurView: ExpoView {
     isUserInteractionEnabled = false
     clipsToBounds = true
     addSubview(blur)
-    colorView.mask = colorMask
+    colorView.isUserInteractionEnabled = false
+    colorView.layer.mask = colorMask
     addSubview(colorView)
+
+    updateTransparency()
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(updateTransparency),
+      name: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+      object: nil
+    )
   }
 
   func setColor(_ color: UIColor?) {
@@ -33,7 +49,6 @@ public final class ProgressiveBlurView: ExpoView {
 
   func setEdge(_ edge: BlurEdge) {
     self.edge = edge
-    colorMask.setEdge(edge)
     setNeedsLayout()
   }
 
@@ -49,17 +64,25 @@ public final class ProgressiveBlurView: ExpoView {
 
   public override func layoutSubviews() {
     super.layoutSubviews()
-    blur.frame = bounds
-    colorView.frame = bounds
-    colorMask.frame = bounds
-    guard bounds.height > 0 else {
+    guard bounds.width > 0, bounds.height > 0 else {
       return
     }
-    blur.configure(
-      radius: radius,
+    let curve = EdgeCurve(
       edge: edge,
       rampShare: min(1, max(0.01, (ramp ?? bounds.height) / bounds.height))
     )
+
+    blur.frame = bounds
+    blur.configure(radius: radius, curve: curve)
+
+    colorView.frame = bounds
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    colorMask.frame = colorView.bounds
+    colorMask.colors = curve.samples.map {
+      UIColor.black.withAlphaComponent($0 * Self.coverage).cgColor
+    }
+    CATransaction.commit()
   }
 
   /// Inside SwiftUI this sits in a container view of its own, which would take
@@ -72,148 +95,85 @@ public final class ProgressiveBlurView: ExpoView {
       superview.isUserInteractionEnabled = false
     }
   }
+
+  /// With Reduce Transparency on, the color fades the content out by itself.
+  @objc private func updateTransparency() {
+    blur.isHidden = UIAccessibility.isReduceTransparencyEnabled
+  }
 }
 
-/// A system blur with its fixed radius swapped for one that follows a mask.
-///
-/// UIKit has no public variable blur. The public substitute, an effect animation
-/// paused part way, does not last: the system finishes it when a screen moves to
-/// another parent, which leaves a full-strength blur. This is a plain layer
-/// property instead, so there is nothing to lose. The filter is the one the
-/// system's own bars use. Should it ever be missing, the system blur stays and
-/// fades out through the same mask.
-private final class VariableBlurView: UIVisualEffectView {
-  private struct Configuration: Equatable {
-    var radius: CGFloat
-    var edge: BlurEdge
-    var rampShare: CGFloat
+/// How strong the effect is from the top of the view to its bottom, 0 to 1.
+private struct EdgeCurve: Equatable {
+  var edge: BlurEdge
+  /// Part of the height it takes to get to full strength. The rest is even.
+  var rampShare: CGFloat
+
+  /// Enough steps for straight lines between them to look like the curve.
+  private static let steps = 32
+
+  func strength(at position: CGFloat) -> CGFloat {
+    let fromStart = edge == .bottom ? position : 1 - position
+    let progress = min(1, max(0, fromStart / rampShare))
+    return progress * progress * (3 - 2 * progress)
   }
 
-  private var configuration: Configuration?
-  private var filter: NSObject?
+  var samples: [CGFloat] {
+    (0...Self.steps).map { strength(at: CGFloat($0) / CGFloat(Self.steps)) }
+  }
+}
+
+/// Blurs what is behind it, by an amount that follows a curve.
+///
+/// The effect is UIKit's own, made for its bars, but not public. As it is the
+/// view's real effect, UIKit keeps it through every rebuild; a filter swapped
+/// into a regular blur gets lost, and leaves that blur's gray. Without it nothing
+/// is drawn, and the color over it still makes a smooth edge.
+private final class VariableBlurView: UIVisualEffectView {
+  private var radius: CGFloat?
+  private var curve: EdgeCurve?
 
   init() {
-    super.init(effect: UIBlurEffect(style: .regular))
+    super.init(effect: nil)
     isUserInteractionEnabled = false
-    // UIKit puts its own filter back when it rebuilds the effect.
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(apply),
-      name: UIApplication.willEnterForegroundNotification,
-      object: nil
-    )
   }
 
   required init?(coder: NSCoder) {
     nil
   }
 
-  func configure(radius: CGFloat, edge: BlurEdge, rampShare: CGFloat) {
-    let next = Configuration(radius: radius, edge: edge, rampShare: rampShare)
-    if next != configuration {
-      configuration = next
-      let image = Self.maskImage(edge: edge, rampShare: rampShare)
-      filter = image.flatMap { Self.variableBlur(radius: radius, mask: $0) }
-      if filter == nil {
-        let fallback = UIImageView(image: image.map { UIImage(cgImage: $0) })
-        mask = fallback
-      }
-    }
-    mask?.frame = bounds
-    apply()
-  }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    apply()
-  }
-
-  override func didMoveToWindow() {
-    super.didMoveToWindow()
-    apply()
-  }
-
-  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
-    super.traitCollectionDidChange(previous)
-    apply()
-  }
-
-  @objc private func apply() {
-    guard let filter, let backdrop = subviews.first else {
+  func configure(radius: CGFloat, curve: EdgeCurve) {
+    guard radius != self.radius || curve != self.curve else {
       return
     }
-    backdrop.layer.filters = [filter]
-    if let window {
-      // Full resolution: the barely blurred end would look pixelated otherwise.
-      backdrop.layer.setValue(window.traitCollection.displayScale, forKey: "scale")
-    }
-    // The rest is the material's own gray.
-    subviews.dropFirst().forEach { $0.alpha = 0 }
+    self.radius = radius
+    self.curve = curve
+    effect = Self.variableBlur(radius: radius, mask: Self.mask(for: curve))
   }
 
-  private static func variableBlur(radius: CGFloat, mask: CGImage) -> NSObject? {
-    let make = NSSelectorFromString("filterWithType:")
-    guard
-      let filterClass = NSClassFromString("CAFilter") as? NSObject.Type,
-      filterClass.responds(to: make),
-      let filter = filterClass.perform(make, with: "variableBlur")?
-        .takeUnretainedValue() as? NSObject
-    else {
+  private static func variableBlur(radius: CGFloat, mask: UIImage) -> UIBlurEffect? {
+    let make = NSSelectorFromString("effectWithVariableBlurRadius:imageMask:")
+    guard UIBlurEffect.responds(to: make) else {
       return nil
     }
-    filter.setValue(radius, forKey: "inputRadius")
-    filter.setValue(mask, forKey: "inputMaskImage")
-    filter.setValue(true, forKey: "inputNormalizeEdges")
-    return filter
+    typealias Make = @convention(c) (AnyClass, Selector, Double, UIImage) -> UIBlurEffect?
+    let implementation = unsafeBitCast(UIBlurEffect.method(for: make), to: Make.self)
+    return implementation(UIBlurEffect.self, make, Double(radius), mask)
   }
 
-  /// The radius at each height, as opacity. It is stretched over the view.
-  private static func maskImage(edge: BlurEdge, rampShare: CGFloat) -> CGImage? {
-    let size = CGSize(width: 64, height: 256)
+  /// The curve as opacity, one row per step. The effect stretches it to fit.
+  private static func mask(for curve: EdgeCurve) -> UIImage {
+    let size = CGSize(width: 16, height: 256)
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     format.opaque = false
     format.preferredRange = .standard
-    let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+    return UIGraphicsImageRenderer(size: size, format: format).image { context in
       let rows = Int(size.height)
       for row in 0..<rows {
-        let position = CGFloat(row) / CGFloat(rows - 1)
-        let fromStart = edge == .bottom ? position : 1 - position
-        let progress = min(1, fromStart / rampShare)
-        // Squared, so there is no visible line where it starts.
-        UIColor.black.withAlphaComponent(progress * progress).setFill()
+        let strength = curve.strength(at: CGFloat(row) / CGFloat(rows - 1))
+        UIColor.black.withAlphaComponent(strength).setFill()
         context.fill(CGRect(x: 0, y: CGFloat(row), width: size.width, height: 1))
       }
     }
-    return image.cgImage
-  }
-}
-
-/// Vertical alpha gradient, used as a mask.
-private final class GradientView: UIView {
-  override class var layerClass: AnyClass {
-    CAGradientLayer.self
-  }
-
-  init(stops: [(location: CGFloat, alpha: CGFloat)]) {
-    super.init(frame: .zero)
-    guard let gradient = layer as? CAGradientLayer else {
-      return
-    }
-    gradient.colors = stops.map { UIColor.black.withAlphaComponent($0.alpha).cgColor }
-    gradient.locations = stops.map { NSNumber(value: Double($0.location)) }
-  }
-
-  required init?(coder: NSCoder) {
-    nil
-  }
-
-  /// Runs the stops toward `edge`.
-  func setEdge(_ edge: BlurEdge) {
-    guard let gradient = layer as? CAGradientLayer else {
-      return
-    }
-    gradient.startPoint = CGPoint(x: 0.5, y: edge == .top ? 1 : 0)
-    gradient.endPoint = CGPoint(x: 0.5, y: edge == .top ? 0 : 1)
   }
 }

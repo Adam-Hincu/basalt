@@ -172,8 +172,9 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     pill: color.fill,
     active: color.label,
     inactive: color.secondaryLabel,
-    /** How far the blur behind the bar starts above it. */
-    blurRise: space.xxl,
+    /** The blur starts this far above the bar, and is full from its middle. */
+    blurRise: space.xxxl + space.lg,
+    blurRamp: 2 * space.xxxl + space.sm,
     /** Tab-name capsule: inverted, so it reads on any content behind it. */
     tooltip: color.label,
     tooltipLabel: color.background,
@@ -213,9 +214,15 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     controlFill: color.quaternaryFill,
   } as const;
 
-  /** Blur radius of `ProgressiveBlur` at its edge. */
+  /**
+   * Blur radius of `ProgressiveBlur` at its edge. Keep it low: the color makes
+   * the content disappear, and a strong blur turns text into gray smears.
+   */
   export const blur = {
-    strength: space.lg + space.xxs,
+    strength: space.sm,
+    /** Under a navigation bar: how far it reaches past it, and its ramp. */
+    headerReach: space.xl,
+    headerRamp: space.xxxl + space.lg,
   } as const;
 
   /**
@@ -275,6 +282,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
 
     /** Settings, trash, and record at the bottom. */
     control: space.xxxl + space.lg,
+    /** Photo inside the settings button, with the glass showing around it. */
+    avatar: space.xxl + space.xs,
     barGap: space.md,
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
@@ -282,6 +291,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** How far the blurs reach past the title row and above the bar. */
     blurReach: space.xxxl,
     blurRise: space.xxxl + space.lg,
+    /** Full from the middle of the title row, and of the buttons. */
+    blurRamp: 2 * space.xxxl + space.sm,
   } as const;
 
   /** Sent messages. The radius is fixed, so a long one does not turn round. */
@@ -291,11 +302,12 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Room left on the other side of a full-width bubble. */
     bubbleInset: space.xxxl + space.lg,
     gap: space.xl,
-    /** Blur behind the input: even all the way up to it, then gone within this. */
-    inputBlurRise: space.xxxl,
+    /** The blur starts this far above the input, and is full behind it. */
+    inputBlurRise: 2 * space.xxxl,
+    inputBlurRamp: 3 * space.xxxl,
     /** Button that scrolls to the newest message, above the input. */
-    scrollButton: space.xxxl + space.md,
-    scrollButtonIcon: space.xl,
+    scrollButton: space.xxxl + space.sm,
+    scrollButtonIcon: space.lg + space.xxs,
     scrollButtonGap: space.md,
     scrollButtonMinScale: 0.6,
     /** Distance from the end at which it appears. */

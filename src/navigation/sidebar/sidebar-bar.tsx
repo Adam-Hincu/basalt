@@ -37,11 +37,17 @@ export function SidebarBar({ bottom, onSettings }: SidebarBarProps) {
           modifiers={[
             buttonStyle("plain"),
             accessibilityLabel(t("settings.title")),
-            contentShape(shapes.circle()),
-            glassSurface("circle"),
           ]}
         >
-          <Avatar size={sidebar.control} />
+          <HStack
+            modifiers={[
+              frame({ width: sidebar.control, height: sidebar.control }),
+              contentShape(shapes.circle()),
+              glassSurface("circle"),
+            ]}
+          >
+            <Avatar size={sidebar.avatar} />
+          </HStack>
         </Button>
         <TrashSheet
           isPresented={trashOpen}

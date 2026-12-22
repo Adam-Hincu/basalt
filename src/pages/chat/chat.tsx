@@ -265,8 +265,8 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
             </VStack>
           )}
         </ScrollView>
-        {/* Even behind the whole input, so it reads the same at any size. It
-            runs on into the safe area, and rides on the keyboard with it. */}
+        {/* Full behind the input, so nothing shows around it. It runs on into
+            the safe area, and rides on the keyboard with it. */}
         <Group
           modifiers={[
             frame({ maxWidth: Infinity, height: inputBlurHeight }),
@@ -277,7 +277,7 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
             <ProgressiveBlur
               edge="bottom"
               height={inputBlurHeight}
-              ramp={chat.inputBlurRise}
+              ramp={chat.inputBlurRamp}
               color={color.groupedBackground}
             />
           </RNHostView>

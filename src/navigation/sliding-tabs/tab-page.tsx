@@ -126,6 +126,7 @@ export function TabPage({
         <ProgressiveBlur
           edge="bottom"
           height={barHeight + tabBar.blurRise}
+          ramp={tabBar.blurRamp}
           color={color.groupedBackground}
         />
       ) : null}

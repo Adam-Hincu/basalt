@@ -125,11 +125,13 @@ export function Sidebar() {
       <ProgressiveBlur
         edge="top"
         height={headerHeight + sidebar.blurReach}
+        ramp={sidebar.blurRamp}
         color={sidebar.background}
       />
       <ProgressiveBlur
         edge="bottom"
         height={barHeight + sidebar.blurRise}
+        ramp={sidebar.blurRamp}
         color={sidebar.background}
       />
 

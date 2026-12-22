@@ -14,7 +14,7 @@ export type ProgressiveBlurProps = {
   /** Blur radius at the edge, in points. */
   strength?: number;
   /**
-   * Points it takes to reach full strength; the rest is evenly blurred.
+   * Points it takes to reach full strength; the rest is even.
    * Defaults to `height`, so it grows all the way to the edge.
    */
   ramp?: number;
@@ -23,13 +23,18 @@ export type ProgressiveBlurProps = {
 };
 
 /**
- * Blurs and fades content that scrolls behind something floating at the top or
- * bottom of a screen. Pins itself to that edge of its parent, over whatever is
- * rendered before it, and never takes touches.
+ * Dissolves content that scrolls behind something floating at the top or bottom
+ * of a screen into the background, with a light blur on the way: the look of the
+ * system's soft scroll edge effect. That one needs iOS 26, and draws nothing in
+ * some versions of iOS 27.
+ *
+ * Let it start well before the floating thing, and reach full strength behind
+ * it. Pins itself to that edge of its parent, over whatever is rendered before
+ * it, and never takes touches.
  *
  * ```tsx
  * <ScrollView />
- * <ProgressiveBlur edge="bottom" height={96} color={color.background} />
+ * <ProgressiveBlur edge="bottom" height={96} ramp={64} color={color.background} />
  * <FloatingBar />
  * ```
  *

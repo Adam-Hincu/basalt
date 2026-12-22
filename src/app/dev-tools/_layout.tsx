@@ -1,25 +1,9 @@
 import { color, stackScreenOptions } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { sheetCloseButton } from "@/navigation/sheet-close-button";
 import { Stack, useRouter } from "expo-router";
 
-function devToolsBackButton(label: string, onPress: () => void) {
-  return (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button
-        icon="chevron.backward"
-        tintColor={color.label}
-        onPress={onPress}
-      >
-        {label}
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
-}
-
-/**
- * Dev tools stack — sibling of `(drawer)`, so it covers the
- * sidebar with one native root push.
- */
+/** Dev tools, in a full-height sheet over the sidebar. */
 export default function DevToolsLayout() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -30,12 +14,11 @@ export default function DevToolsLayout() {
         ...stackScreenOptions,
         headerLargeTitleEnabled: false,
         headerBackVisible: false,
-        animation: "ios_from_right",
         contentStyle: { backgroundColor: color.groupedBackground },
       }}
     >
       <Stack.Screen name="index" options={{ title: t("devTools.title") }}>
-        {devToolsBackButton(t("actions.back"), () => router.back())}
+        {sheetCloseButton(t("actions.close"), () => router.back())}
       </Stack.Screen>
     </Stack>
   );

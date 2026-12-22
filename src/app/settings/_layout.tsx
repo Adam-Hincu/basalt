@@ -1,8 +1,9 @@
 import { color, stackScreenOptions } from "@/constants/tokens";
+import { sheetCloseButton } from "@/navigation/sheet-close-button";
 import { useTranslation } from "@/i18n";
 import { Stack, useRouter } from "expo-router";
 
-function settingsBackButton(label: string, onPress: () => void) {
+function backButton(label: string, onPress: () => void) {
   return (
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button
@@ -17,9 +18,8 @@ function settingsBackButton(label: string, onPress: () => void) {
 }
 
 /**
- * Settings stack — sibling of `(drawer)`, so it covers the sidebar with one
- * native root push. First-route screens have no system back button,
- * so each screen provides a left toolbar item that calls `router.back()`.
+ * Settings, in a full-height sheet over the sidebar. The first screen closes the
+ * sheet; the ones pushed inside it go back.
  */
 export default function SettingsLayout() {
   const { t } = useTranslation();
@@ -44,49 +44,49 @@ export default function SettingsLayout() {
           headerLargeTitleEnabled: true,
         }}
       >
-        {settingsBackButton(t("actions.back"), goBack)}
+        {sheetCloseButton(t("actions.close"), goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="custom-rules"
         options={{ title: t("settings.customRules.title") }}
       >
-        {settingsBackButton(settingsBack, goBack)}
+        {backButton(settingsBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="account"
         options={{ title: t("settings.account.title") }}
       >
-        {settingsBackButton(settingsBack, goBack)}
+        {backButton(settingsBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="language/index"
         options={{ title: t("settings.language.title") }}
       >
-        {settingsBackButton(settingsBack, goBack)}
+        {backButton(settingsBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="language/app"
         options={{ title: t("settings.language.app") }}
       >
-        {settingsBackButton(languageBack, goBack)}
+        {backButton(languageBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="language/ai-overview"
         options={{ title: t("settings.language.aiOverview") }}
       >
-        {settingsBackButton(languageBack, goBack)}
+        {backButton(languageBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="theme"
         options={{ title: t("settings.theme.title") }}
       >
-        {settingsBackButton(settingsBack, goBack)}
+        {backButton(settingsBack, goBack)}
       </Stack.Screen>
       <Stack.Screen
         name="about"
         options={{ title: t("settings.about.title") }}
       >
-        {settingsBackButton(settingsBack, goBack)}
+        {backButton(settingsBack, goBack)}
       </Stack.Screen>
     </Stack>
   );

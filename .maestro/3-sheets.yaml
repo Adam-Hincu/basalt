@@ -25,12 +25,12 @@ appId: com.adamhincu.basalt
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-21-settings
-- tapOn: "Back"
+- tapOn: "Close"
 - waitForAnimationToEnd
 - tapOn: "Development Tools"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-22-dev-tools
-- tapOn: "Back"
+- tapOn: "Close"
 - waitForAnimationToEnd
 - tapOn: "Record"
 - extendedWaitUntil:
