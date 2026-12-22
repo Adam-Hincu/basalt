@@ -220,9 +220,12 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
    */
   export const blur = {
     strength: space.sm,
-    /** Under a navigation bar: how far it reaches past it, and its ramp. */
-    headerReach: space.xl,
-    headerRamp: space.xxxl + space.lg,
+    /**
+     * Under a navigation bar: how far it reaches past it, and its ramp. Less
+     * than the content's top padding, so nothing is blurred before it scrolls.
+     */
+    headerReach: space.sm,
+    headerRamp: space.xxxl + space.sm,
   } as const;
 
   /**
@@ -276,8 +279,9 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     activeFill: color.tertiaryFill,
 
     /** Rows before "Show more", and how many more each tap adds. */
-    initialNotes: 10,
-    initialRecordings: 5,
+    initialPinned: 3,
+    initialNotes: 5,
+    initialRecordings: 3,
     moreCount: 10,
 
     /** Settings, trash, and record at the bottom. */
@@ -288,10 +292,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
     minPaddingBottom: space.lg,
-    /** How far the blurs reach past the title row and above the bar. */
-    blurReach: space.xxxl,
+    /** The top blur ends in the first section title's own padding, above it. */
+    blurReach: space.md,
+    headerRamp: space.xxxl + space.lg,
+    /** How far the bottom one starts above the bar. Full behind the buttons. */
     blurRise: space.xxxl + space.lg,
-    /** Full from the middle of the title row, and of the buttons. */
     blurRamp: 2 * space.xxxl + space.sm,
   } as const;
 
@@ -312,6 +317,27 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     scrollButtonMinScale: 0.6,
     /** Distance from the end at which it appears. */
     scrollButtonAfter: space.xxxl * 5,
+  } as const;
+
+  /**
+   * Live Activity while recording. Plain values: it is drawn in another process,
+   * where system colors do not get to, and it is black in either appearance. The
+   * colors are the system's dark ones.
+   */
+  export const liveActivity = {
+    background: "#000000",
+    label: "#FFFFFF",
+    secondaryLabel: "#98989F",
+    record: "#FF453A",
+    controlFill: "#2C2C2E",
+    control: space.xxxl + space.md,
+    icon: space.lg + space.xxs,
+    gap: space.md,
+    padding: space.lg,
+    compactIcon: space.lg,
+    /** Room for `12:34`, and for `1:02:03`. */
+    compactTime: space.xxxl + space.lg,
+    compactTimeLong: 2 * space.xxxl,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */

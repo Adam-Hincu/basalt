@@ -1,3 +1,4 @@
+import { HeaderRecordSheet } from "@/components/record-sheet/header-record-sheet";
 import { useActiveItem } from "@/library";
 import { SidebarLayout } from "@/navigation/sidebar";
 import { StackedTabs } from "@/navigation/stacked-tabs";
@@ -38,6 +39,7 @@ export default function DrawerLayout() {
   return (
     <SidebarLayout>
       <StackedTabs tabs={tabs} />
+      <HeaderRecordSheet />
     </SidebarLayout>
   );
 }

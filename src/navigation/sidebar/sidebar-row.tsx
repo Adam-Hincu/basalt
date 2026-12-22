@@ -1,4 +1,5 @@
 import {
+  color,
   ellipsis,
   fg,
   fontStyle,
@@ -20,6 +21,7 @@ import {
   contentShape,
   frame,
   padding,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { memo } from "react";
 import { Alert, Share } from "react-native";
@@ -119,6 +121,8 @@ export const SidebarRow = memo(function SidebarRow({
           label={t("actions.delete")}
           systemImage="trash"
           role="destructive"
+          // The role only colors the text once the menu has a tint.
+          modifiers={[tint(color.destructive)]}
           onPress={() => trashItem(id)}
         />
       </ContextMenu.Items>

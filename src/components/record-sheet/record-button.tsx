@@ -1,3 +1,4 @@
+import { startRecording } from "@/api/record";
 import { color, glassSurface, sidebar } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Button, Image } from "@expo/ui/swift-ui";
@@ -8,7 +9,7 @@ import {
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import {
   ZoomTransitionScope,
@@ -22,18 +23,16 @@ import { RecordSheet } from "./record-sheet";
  */
 export function RecordButton() {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const zoomScope = useId();
 
   return (
     <ZoomTransitionScope id={zoomScope}>
       <RecordSheet
-        isPresented={open}
-        onIsPresentedChange={setOpen}
+        source="sidebar"
         zoomScope={zoomScope}
         anchor={
           <Button
-            onPress={() => setOpen(true)}
+            onPress={() => startRecording("sidebar")}
             modifiers={[
               buttonStyle("plain"),
               accessibilityLabel(t("sidebar.record")),

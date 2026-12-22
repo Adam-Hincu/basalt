@@ -40,7 +40,7 @@ appId: com.adamhincu.basalt
 - tapOn: "Delete"
 - waitForAnimationToEnd
 - assertNotVisible: "Renamed note"
-- tapOn: "Book club"
+- tapOn: "Kitchen renovation"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-14-empty-chat
 - runFlow: shared/open-sidebar.yaml

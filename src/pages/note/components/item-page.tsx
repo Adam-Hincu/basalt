@@ -37,7 +37,7 @@ export function ItemPage({ item, bottomInset = 0, children }: ItemPageProps) {
           modifiers={[
             flexLeading,
             padding({
-              top: space.xs,
+              top: space.md,
               horizontal: space.xl,
               bottom: space.xxxl + bottomInset,
             }),

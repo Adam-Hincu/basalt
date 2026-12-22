@@ -1,11 +1,10 @@
 import {
-  getPermission,
-  pause,
-  requestPermission,
-  resume,
-  start,
-  stop,
+  formatElapsed,
+  stopRecording,
+  toggleRecordingPaused,
   useActiveRecorder,
+  useRecordingSession,
+  type RecordingSource,
 } from "@/api/record";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
@@ -39,18 +38,18 @@ import {
   presentationDetents,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { Waveform } from "../../../modules/waveform";
-import { formatElapsed, useElapsed } from "./use-elapsed";
+import { useElapsed } from "./use-elapsed";
 
 type RecordSheetProps = {
-  /** The button the sheet grows out of. */
-  anchor: ReactElement;
+  /** It shows while a recording started from here is on. */
+  source: RecordingSource;
+  /** The button the sheet grows out of. Without one it slides up. */
+  anchor?: ReactElement;
   /** Scope shared with the button's `zoomTransitionSource`. */
-  zoomScope: string;
-  isPresented: boolean;
-  onIsPresentedChange: (isPresented: boolean) => void;
+  zoomScope?: string;
 };
 
 const recordGlass = [
@@ -62,58 +61,27 @@ const recordGlass = [
 ] as const;
 
 /**
- * Medium, non-dismissible sheet that grows out of the record button and
- * shrinks back into it. Render it inside a `Host` and a `ZoomTransitionScope`.
+ * Medium, non-dismissible sheet for as long as a recording is on. With an
+ * `anchor` it grows out of it, and shrinks back into it; that needs a
+ * `ZoomTransitionScope` around it. Render it inside a `Host`.
  */
-export function RecordSheet({
-  anchor,
-  zoomScope,
-  isPresented,
-  onIsPresentedChange,
-}: RecordSheetProps) {
+export function RecordSheet({ source, anchor, zoomScope }: RecordSheetProps) {
   const { t } = useTranslation();
-  const [paused, setPaused] = useState(false);
-  const recorder = useActiveRecorder();
+  const session = useRecordingSession();
+  const isPresented = session.source === source;
+  const paused = isPresented && session.paused;
+  const active = useActiveRecorder();
+  const recorder = isPresented ? active : null;
   const elapsed = useElapsed(recorder, paused, isPresented);
-
-  // Capture for as long as the sheet is up. The record queue runs start and
-  // stop in order, so closing mid-start still ends with the mic released.
-  useEffect(() => {
-    if (!isPresented) {
-      setPaused(false);
-      return;
-    }
-
-    let cancelled = false;
-    void (async () => {
-      const permission = await getPermission();
-      if (permission.ok && permission.data.status === "undetermined") {
-        await requestPermission();
-      }
-      if (!cancelled) {
-        await start();
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      void stop();
-    };
-  }, [isPresented]);
-
-  const togglePaused = async () => {
-    const result = paused ? await resume() : await pause();
-    if (result.ok) {
-      setPaused(!paused);
-    }
-  };
 
   return (
     <BottomSheet
       anchor={anchor}
       zoomScope={zoomScope}
       isPresented={isPresented}
-      onIsPresentedChange={onIsPresentedChange}
+      onIsPresentedChange={(next) => {
+        if (!next && isPresented) stopRecording();
+      }}
     >
       <VStack
         alignment="center"
@@ -150,7 +118,7 @@ export function RecordSheet({
         <Spacer minLength={waveform.minGap} />
         <HStack spacing={space.xxl} alignment="center">
           <Button
-            onPress={togglePaused}
+            onPress={() => void toggleRecordingPaused()}
             modifiers={[
               ...recordGlass,
               accessibilityLabel(
@@ -164,7 +132,7 @@ export function RecordSheet({
             />
           </Button>
           <Button
-            onPress={() => onIsPresentedChange(false)}
+            onPress={stopRecording}
             modifiers={[
               ...recordGlass,
               accessibilityLabel(t("compose.stop")),

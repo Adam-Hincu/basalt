@@ -97,6 +97,7 @@ export function Sidebar() {
               title={t("sidebar.pinned")}
               systemImage="pin"
               items={pinned}
+              initialCount={sidebar.initialPinned}
               activeId={activeId}
               onOpen={open}
             />
@@ -125,7 +126,7 @@ export function Sidebar() {
       <ProgressiveBlur
         edge="top"
         height={headerHeight + sidebar.blurReach}
-        ramp={sidebar.blurRamp}
+        ramp={sidebar.headerRamp}
         color={sidebar.background}
       />
       <ProgressiveBlur

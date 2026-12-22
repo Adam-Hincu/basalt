@@ -1,18 +1,11 @@
-export { getPermission, requestPermission } from "./permission";
+export { formatElapsed } from "./format-elapsed";
 export {
-  getActiveRecorder,
-  isRecording,
-  pause,
-  resume,
-  start,
-  stop,
-  subscribeActiveRecorder,
-} from "./recorder";
+  setUpRecording,
+  startRecording,
+  stopRecording,
+  toggleRecordingPaused,
+  useRecordingSession,
+  type RecordingSession,
+  type RecordingSource,
+} from "./session";
 export { useActiveRecorder } from "./use-active-recorder";
-export type {
-  MicrophonePermission,
-  MicrophonePermissionStatus,
-  RecordError,
-  RecordErrorCode,
-  RecordResult,
-} from "./types";

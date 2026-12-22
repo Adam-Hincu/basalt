@@ -1,6 +1,7 @@
 import "@/appearance";
 import "@/api/basalt-api";
 import "@/i18n";
+import { setUpRecording } from "@/api/record";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -9,6 +10,7 @@ import { useColorScheme } from "react-native";
 
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true });
+setUpRecording();
 
 export const unstable_settings = {
   initialRouteName: "(drawer)",

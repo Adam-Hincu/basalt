@@ -1,6 +1,7 @@
 {
   "sidebar": {
     "title": "Basalt",
+    "open": "Open Sidebar",
     "close": "Close Sidebar",
     "notes": "Notes",
     "recordings": "Recordings",
@@ -70,6 +71,8 @@
     "queue": "Waiting in queue",
     "uploading": "Uploading {{percent}}%",
     "generating": "Generating Notes",
+    "recording": "Recording",
+    "paused": "Paused",
     "stop": "Stop"
   },
   "markdown": {

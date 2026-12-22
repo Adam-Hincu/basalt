@@ -57,7 +57,8 @@ async function enableSession(): Promise<RecordResult<undefined>> {
       allowsRecording: true,
       playsInSilentMode: true,
       interruptionMode: "doNotMix",
-      allowsBackgroundRecording: false,
+      // Goes on behind the Lock Screen, where the Live Activity shows it.
+      allowsBackgroundRecording: true,
       shouldPlayInBackground: false,
     });
     return ok(undefined);
