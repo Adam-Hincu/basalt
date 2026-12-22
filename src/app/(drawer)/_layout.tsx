@@ -3,7 +3,7 @@ import { SidebarLayout } from "@/navigation/sidebar";
 import { StackedTabs } from "@/navigation/stacked-tabs";
 import { useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export const unstable_settings = {
   initialRouteName: "(note)",
@@ -24,7 +24,12 @@ export default function DrawerLayout() {
   const activeId = active?.id;
   const isRecording = active?.kind === "recording";
 
+  // Only once another item is picked: the app starts on a note, where the router
+  // starts too, and navigating while it still mounts throws.
+  const shownId = useRef(activeId);
   useEffect(() => {
+    if (shownId.current === activeId) return;
+    shownId.current = activeId;
     router.navigate(isRecording ? "/recording" : "/");
   }, [activeId, isRecording, router]);
 

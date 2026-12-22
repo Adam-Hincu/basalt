@@ -18,7 +18,7 @@ on:
           - "17"
           - "26 and 17"
       build_run:
-        description: Id of an earlier run whose app to test again, instead of building
+        description: Id of an earlier run to take the native app from, with the current JavaScript (skips the slow build)
         required: false
         type: string
 
@@ -173,10 +173,28 @@ jobs:
           xcrun simctl list devices booted
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      - name: Install app
+      - name: Unpack app
         run: |
           cd "$RUNNER_TEMP/app" && unzip -q Basalt-simulator.zip
-          APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)
+          echo "APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)" >> "$GITHUB_ENV"
+
+      - name: Setup Node
+        if: ${{ inputs.build_run }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Replace the JavaScript
+        if: ${{ inputs.build_run }}
+        run: |
+          npm ci
+          npx expo export:embed --platform ios --dev false --bytecode \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
+
+      - name: Install app
+        run: |
           xcrun simctl install "$UDID" "$APP"
 
       - name: Check that it launches
@@ -220,13 +238,17 @@ jobs:
         if: failure() && steps.launch.conclusion == 'failure'
         timeout-minutes: 8
         run: |
+          OUT="$RUNNER_TEMP/screenshots/crash.txt"
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+            --predicate 'process == "Basalt" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "exception")' \
+            | tail -n 60 > "$OUT" || true
           PID=$(xcrun simctl launch --wait-for-debugger "$UDID" com.adamhincu.basalt | awk '{print $NF}')
           xcrun lldb --batch -p "$PID" \
             -o "process handle SIGUSR1 SIGUSR2 SIGPIPE -n false -p true -s false" \
             -o "continue" \
             -k "thread backtrace all -c 40" -k "quit 1" \
-            > "$RUNNER_TEMP/screenshots/crash.txt" 2>&1 || true
-          head -c 60000 "$RUNNER_TEMP/screenshots/crash.txt"
+            >> "$OUT" 2>&1 || true
+          head -c 60000 "$OUT"
 
       - name: Upload screenshots
         if: always()
