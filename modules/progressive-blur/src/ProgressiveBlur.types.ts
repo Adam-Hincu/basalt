@@ -1,8 +1,8 @@
 import type { ColorValue, ViewProps } from "react-native";
 
-export type ProgressiveBlurProps = ViewProps & {
-  /** Color the content fades into toward the strong edge. Use the screen's background. */
-  tint: ColorValue;
-  /** Edge where the blur is strongest. Defaults to `bottom`. */
-  edge?: "top" | "bottom";
+export type ProgressiveBlurViewProps = ViewProps & {
+  /** Edge where the blur is strongest. It is gone at the opposite one. */
+  edge: "top" | "bottom";
+  /** Color the content fades into toward `edge`: the screen's background. */
+  color: ColorValue;
 };

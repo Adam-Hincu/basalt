@@ -126,7 +126,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   /**
    * Bottom tab bar. Flat and icon-only: a pill marks the selected tab and
    * follows the finger, with the tab name in a small capsule above it.
-   * Only used by the saved `src/navigation/sliding-tabs`.
+   * Only used by `src/navigation/sliding-tabs`.
    */
   export const tabBar = {
     pillWidth: space.xxxl * 2 + space.xxs,
@@ -171,7 +171,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
 
   /**
    * Prompt input: a one-line capsule at rest that opens to a taller field.
-   * Only used by the saved `src/components/prompt-input`.
+   * Only used by `src/components/prompt-input`.
    */
   export const promptInput = {
     /** Round buttons inside the field, and their distance from its edge. */
@@ -183,6 +183,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     radius: (space.xxxl + space.xxl) / 2,
     /** Text to the nearest button; text to the field's edge while open. */
     gap: space.md,
+    /** Above and below the text at rest, once it takes more than one line. */
+    paddingY: space.md,
     openPaddingTop: space.sm,
     maxLines: 5,
     /** Distance to the screen's sides. The field widens as it opens. */
@@ -194,13 +196,38 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   } as const;
 
   /**
-   * Sidebar behind the notes and drafts lists. Its content sits on the same
-   * background as the screen, which slides off it and fades.
+   * Drawer: the screen slides off a panel that waits behind it. Measured frame
+   * by frame on the reference.
    */
-  export const sidebar = {
-    /** Leaves a strip of the screen visible to tap or drag back. */
-    width: "88%",
+  export const drawer = {
+    /** Share of the screen's width. The rest stays visible, to tap or drag back. */
+    width: 0.88,
+    /**
+     * The panel starts a little smaller and invisible. It reaches full size with
+     * the pull, and is fully visible this far into it.
+     */
+    restScale: 0.95,
+    visibleAt: 0.7,
+    /** How far the screen fades into the background. */
+    fade: 0.65,
     background: color.groupedBackground,
+    edge: color.separator,
+    /** Critically damped: follows a flick, never bounces. */
+    spring: { mass: 1, stiffness: 333, damping: 36.5 },
+    /** Sideways travel before the drawer takes a touch from what is under it. */
+    dragStart: space.lg,
+    /** Barely visible, so the edge reads as being in front. */
+    shadow: {
+      shadowColor: "black",
+      shadowOpacity: 0.1,
+      shadowRadius: space.md,
+      shadowOffset: { width: 0, height: 0 },
+    },
+  } as const;
+
+  /** What the drawer holds: Basalt, notes, recordings, and the bar below them. */
+  export const sidebar = {
+    background: drawer.background,
     margin: space.xxl,
 
     /** Title row, below the status bar, and the space it takes with its gap. */
@@ -230,24 +257,16 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** How far the blurs reach past the title row and above the bar. */
     blurReach: space.xxxl,
     blurRise: space.xxxl + space.lg,
-
-    /**
-     * The sidebar waits behind the screen, a little smaller and invisible. It
-     * reaches full size with the pull, and is fully visible this far into it.
-     */
-    restScale: 0.95,
-    visibleAt: 0.7,
-    /** How far the screen beside the sidebar fades into the background. */
-    sceneFade: 0.65,
-    /**
-     * Its corners before iOS 26. From iOS 26 they are concentric with the
-     * physical display, see `src/navigation/sidebar/display-corners.tsx`.
-     */
-    fallbackRadius: space.xxxl + space.xxl,
   } as const;
 
-  /** Mask values for `luminanceToAlpha`: not colors anyone sees. */
-  export const maskFill = { shown: "#FFFFFF", hidden: "#000000" } as const;
+  /** Sent messages. The radius is fixed, so a long one does not turn round. */
+  export const chat = {
+    bubblePaddingX: space.lg,
+    bubblePaddingY: space.sm + space.xxs,
+    /** Room left on the other side of a full-width bubble. */
+    bubbleInset: space.xxxl + space.lg,
+    gap: space.xl,
+  } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
   export const playbackControl = {
@@ -332,6 +351,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
    * | control |  8 | Text fields, compact controls, small surfaces     |
    * | section | 26 | Inset grouped sections (iOS 26; was 10 pre-26)  |
    * | sheet   | 20 | Modal sheets, large continuous surfaces           |
+   * | bubble  | 20 | Sent chat messages                                |
    *
    * Buttons do not use a fixed radius — prefer native `Button` with
    * `buttonBorder.automatic` or `buttonBorder.capsule`.
@@ -343,6 +363,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     control: 8,
     section: 26,
     sheet: 20,
+    bubble: 20,
   } as const;
   
   export type Radius = keyof typeof radius;

@@ -1,15 +1,15 @@
-import {
-  RecordSheet,
-  RecordSheetContext,
-} from "@/components/record-sheet/record-sheet";
-import { SidebarDrawer } from "@/navigation/sidebar/sidebar-drawer";
+import { SidebarLayout } from "@/navigation/sidebar";
+import { StackedTabs } from "@/navigation/stacked-tabs";
 import { useRouter } from "expo-router";
-import { Drawer } from "expo-router/drawer";
-import { useCallback, useState } from "react";
 
 export const unstable_settings = {
   initialRouteName: "(notes)",
 };
+
+const tabs = [
+  { name: "(notes)", href: "/" },
+  { name: "drafts", href: "/drafts" },
+] as const;
 
 /**
  * Main navigation: the notes and drafts lists, which slide aside to uncover the
@@ -18,18 +18,12 @@ export const unstable_settings = {
  */
 export default function DrawerLayout() {
   const router = useRouter();
-  const [recordOpen, setRecordOpen] = useState(false);
-  const openRecordSheet = useCallback(() => setRecordOpen(true), []);
 
   return (
-    <RecordSheetContext value={openRecordSheet}>
-      <SidebarDrawer
-        onOpenList={(list) => router.navigate(list === "notes" ? "/" : "/drafts")}
-      >
-        <Drawer.Screen name="(notes)" />
-        <Drawer.Screen name="drafts" />
-      </SidebarDrawer>
-      <RecordSheet isPresented={recordOpen} onIsPresentedChange={setRecordOpen} />
-    </RecordSheetContext>
+    <SidebarLayout
+      onOpenList={(list) => router.navigate(list === "notes" ? "/" : "/drafts")}
+    >
+      <StackedTabs tabs={tabs} />
+    </SidebarLayout>
   );
 }

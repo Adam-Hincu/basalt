@@ -10,6 +10,7 @@ import {
   Button,
   HStack,
   Image,
+  Rectangle,
   Spacer,
   TextField,
   useNativeState,
@@ -25,6 +26,7 @@ import {
   contentShape,
   disabled,
   frame,
+  foregroundStyle,
   lineLimit,
   onTapGesture,
   padding,
@@ -55,6 +57,7 @@ export type PromptInputProps = {
 /**
  * Glass field with an add button and a send button. It is a compact capsule
  * until it is focused, then it widens and the text moves above the buttons.
+ * Closed, it grows with text of more than one line rather than cutting it off.
  */
 export function PromptInput({
   onSend,
@@ -92,7 +95,9 @@ export function PromptInput({
       ]}
     >
       {/* Same modifiers open and closed, only new values: swapping one would
-          rebuild the field and drop its focus. */}
+          rebuild the field and drop its focus. The line limit stays the same
+          too: changing it turns the text into a scroll view for a moment, which
+          makes it tremble while the field moves. */}
       <TextField
         ref={field}
         text={text}
@@ -106,17 +111,30 @@ export function PromptInput({
         modifiers={[
           fontStyle("body"),
           tint(color.label),
-          lineLimit(open ? promptInput.maxLines : 1),
+          lineLimit(promptInput.maxLines),
           frame({
-            minHeight: open ? promptInput.control : promptInput.height,
+            minHeight: open
+              ? promptInput.control
+              : promptInput.height - 2 * promptInput.paddingY,
           }),
           padding({
-            top: open ? promptInput.openPaddingTop : 0,
-            bottom: open ? besideControl : 0,
+            top: open ? promptInput.openPaddingTop : promptInput.paddingY,
+            bottom: open ? besideControl : promptInput.paddingY,
             horizontal: open ? promptInput.gap : besideControl,
           }),
         ]}
       />
+      {/* At rest the text is not a scroll view to drag, only a place to tap. */}
+      {open ? null : (
+        <Rectangle
+          modifiers={[
+            foregroundStyle("transparent"),
+            frame({ maxWidth: Infinity, maxHeight: promptInput.height }),
+            contentShape(shapes.rectangle()),
+            onTapGesture(() => void field.current?.focus()),
+          ]}
+        />
+      )}
       <HStack spacing={0} modifiers={[padding({ all: promptInput.inset })]}>
         <Button
           onPress={onAdd}

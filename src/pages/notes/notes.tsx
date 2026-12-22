@@ -1,7 +1,7 @@
 import { useTranslation } from "@/i18n";
 import { NotesList } from "@/pages/shared/notes-list";
 import notes from "@/pages/shared/placeholder-data/notes/index.json";
-import { Toolbar } from "@/pages/shared/toolbar";
+import { RecordToolbar, Toolbar } from "@/pages/shared/toolbar";
 import * as SplashScreen from "expo-splash-screen";
 
 export function NotesPage() {
@@ -19,6 +19,7 @@ export function NotesPage() {
         }}
         onAppear={() => SplashScreen.hide()}
       />
+      <RecordToolbar />
     </>
   );
 }

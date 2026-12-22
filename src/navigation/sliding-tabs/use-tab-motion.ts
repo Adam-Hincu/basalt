@@ -1,7 +1,13 @@
 import { tabBar } from "@/constants/tokens";
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Gesture } from "react-native-gesture-handler";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type RefObject,
+} from "react";
+import { Gesture, type GestureType } from "react-native-gesture-handler";
 import {
   cancelAnimation,
   Easing,
@@ -11,7 +17,7 @@ import {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 // Timings and distances below were measured frame by frame on the reference.
 
@@ -69,6 +75,14 @@ export type TabMotion = {
   tooltipPosition: SharedValue<number>;
   /** Tab under the pill. Flips around the midpoint while sliding. */
   active: SharedValue<number>;
+  /**
+   * The two tabs a glide runs between. The screens go straight from one to the
+   * other while the pill passes everything in the middle. Null while a finger
+   * holds the pill: then the screens follow `position`.
+   */
+  glide: SharedValue<{ from: number; to: number } | null>;
+  /** How far that glide is, from 0 to 1. */
+  travel: SharedValue<number>;
 };
 
 type TabMotionOptions = {
@@ -78,6 +92,8 @@ type TabMotionOptions = {
   onSelect: (index: number) => void;
   /** The selected tab was tapped again. */
   onReselect: (index: number) => void;
+  /** Drag of a parent that waits for the ones on the bar. */
+  blocks?: RefObject<GestureType | undefined>;
 };
 
 function tick() {
@@ -93,6 +109,7 @@ export function useTabMotion({
   index,
   onSelect,
   onReselect,
+  blocks,
 }: TabMotionOptions) {
   const last = count - 1;
   const position = useSharedValue(index);
@@ -102,6 +119,8 @@ export function useTabMotion({
   const dip = useSharedValue(0);
   const tooltip = useSharedValue(0);
   const tooltipPosition = useSharedValue(index);
+  const glide = useSharedValue<{ from: number; to: number } | null>(null);
+  const travel = useSharedValue(0);
 
   const dragging = useSharedValue(false);
   const finger = useSharedValue(index);
@@ -122,12 +141,50 @@ export function useTabMotion({
     [onSelect],
   );
 
+  /** Not held by a finger: the pill and the screens run over by themselves. */
+  const glideTo = useCallback(
+    (next: number, velocity: number) => {
+      "worklet";
+      const at = position.get();
+      active.set(next);
+      position.set(withSpring(next, { ...SETTLE_SPRING, velocity }));
+
+      const current = glide.get();
+      let from: number;
+      let start: number;
+      if (!current) {
+        from = clamp(Math.round(at), 0, last);
+        // Already on its screen: settling on `position` is all that is left.
+        if (from === next) return;
+        start = (at - from) * (next > from ? 1 : -1);
+      } else if (current.to === next) {
+        return;
+      } else if (current.from === next) {
+        from = current.to;
+        start = 1 - travel.get();
+      } else {
+        // On to a third tab, from the screen that shows, as faded as it is.
+        const done = travel.get();
+        from = done < 0.5 ? current.from : current.to;
+        start = (1 - Math.abs(2 * done - 1)) / 2;
+      }
+      glide.set({ from, to: next });
+      travel.set(start);
+      travel.set(
+        withSpring(1, {
+          ...SETTLE_SPRING,
+          velocity: Math.abs(velocity / (next - from)),
+        }),
+      );
+    },
+    [active, glide, last, position, travel],
+  );
+
   useEffect(() => {
     if (requested.current === index) return;
     requested.current = index;
-    active.set(index);
-    position.set(withSpring(index, SETTLE_SPRING));
-  }, [active, index, position]);
+    scheduleOnUI(glideTo, index, 0);
+  }, [glideTo, index]);
 
   useAnimatedReaction(
     () => (dragging.get() ? finger.get() + grab.get() : null),
@@ -157,16 +214,6 @@ export function useTabMotion({
     },
   );
 
-  /** Tapped rather than dragged: the pill and the screens glide over. */
-  const glide = useCallback(
-    (next: number) => {
-      "worklet";
-      active.set(next);
-      position.set(withSpring(next, SETTLE_SPRING));
-    },
-    [active, position],
-  );
-
   const gesture = useMemo(() => {
     const toTabs = (x: number) => {
       "worklet";
@@ -179,6 +226,7 @@ export function useTabMotion({
       pan
         .onStart((event) => {
           cancelAnimation(position);
+          glide.set(null);
           const at = toTabs(event.x);
           const offset = position.get() - at;
 
@@ -217,12 +265,11 @@ export function useTabMotion({
             last,
           );
           if (next !== active.get()) {
-            active.set(next);
             scheduleOnRN(tick);
           }
           press.set(withTiming(0, { duration: RELEASE_MS }));
           tooltip.set(withTiming(0, { duration: TOOLTIP_OUT_MS }));
-          position.set(withSpring(next, { ...SETTLE_SPRING, velocity }));
+          glideTo(next, velocity);
           scheduleOnRN(select, next);
         });
 
@@ -241,7 +288,7 @@ export function useTabMotion({
           scheduleOnRN(onReselect, next);
           return;
         }
-        glide(next);
+        glideTo(next, 0);
         scheduleOnRN(tick);
         scheduleOnRN(select, next);
       })
@@ -249,19 +296,26 @@ export function useTabMotion({
         dip.set(withTiming(0, { duration: RELEASE_MS }));
       });
 
-    return Gesture.Race(
-      slide(Gesture.Pan().activeOffsetX([-SLIDE_START, SLIDE_START])),
-      slide(Gesture.Pan().activateAfterLongPress(HOLD_MS)),
-      tap,
+    const swipe = slide(
+      Gesture.Pan().activeOffsetX([-SLIDE_START, SLIDE_START]),
     );
+    const hold = slide(Gesture.Pan().activateAfterLongPress(HOLD_MS));
+    if (blocks) {
+      swipe.blocksExternalGesture(blocks);
+      hold.blocksExternalGesture(blocks);
+    }
+
+    return Gesture.Race(swipe, hold, tap);
   }, [
     active,
+    blocks,
     dip,
     dragging,
     finger,
     grab,
     grabRest,
     glide,
+    glideTo,
     last,
     onReselect,
     position,
@@ -279,8 +333,20 @@ export function useTabMotion({
       tooltip,
       tooltipPosition,
       active,
+      glide,
+      travel,
     }),
-    [active, dip, position, press, tooltip, tooltipPosition, trail],
+    [
+      active,
+      dip,
+      glide,
+      position,
+      press,
+      tooltip,
+      tooltipPosition,
+      trail,
+      travel,
+    ],
   );
 
   /** For VoiceOver, which activates a tab without a touch. */
@@ -290,10 +356,10 @@ export function useTabMotion({
         onReselect(next);
         return;
       }
-      glide(next);
+      scheduleOnUI(glideTo, next, 0);
       select(next);
     },
-    [glide, onReselect, select],
+    [glideTo, onReselect, select],
   );
 
   return { motion, gesture, activate };

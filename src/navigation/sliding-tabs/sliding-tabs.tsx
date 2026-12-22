@@ -1,9 +1,10 @@
 import { color } from "@/constants/tokens";
 import type { Href } from "expo-router";
 import { TabSlot, useTabsWithTriggers } from "expo-router/ui";
-import { useCallback } from "react";
+import { use, useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { SideDrawerContext } from "../side-drawer";
 import { TabBar, type TabBarItem } from "./tab-bar";
 import { TabPage } from "./tab-page";
 import { useTabMotion } from "./use-tab-motion";
@@ -19,8 +20,8 @@ type SlidingTabsProps = {
 };
 
 /**
- * Tab navigator with a finger-driven bar. Every tab stays mounted, so the next
- * screen is ready to slide in the moment a finger moves.
+ * Tab navigator with a finger-driven bar. A tab loads when it is first about to
+ * show, and stays mounted from then on.
  */
 export function SlidingTabs({ tabs }: SlidingTabsProps) {
   const { state, navigation, NavigationContent } = useTabsWithTriggers({
@@ -61,6 +62,8 @@ export function SlidingTabs({ tabs }: SlidingTabsProps) {
     index,
     onSelect: select,
     onReselect: reselect,
+    // A slide along the bar does not open the drawer around it, if there is one.
+    blocks: use(SideDrawerContext)?.dragRef,
   });
 
   return (

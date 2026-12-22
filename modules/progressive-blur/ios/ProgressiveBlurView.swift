@@ -13,6 +13,9 @@ enum BlurEdge: String, Enumerable {
 /// UIKit has no public variable-radius blur. This stacks a few blurs of rising
 /// strength, each fading in lower than the one before. Every layer also blurs
 /// the ones under it, so the strength adds up smoothly.
+///
+/// The blurs carry no color of their own, so the only one ever seen is `color`,
+/// which follows light and dark by itself.
 public final class ProgressiveBlurView: ExpoView {
   /// Share of a full system blur for each layer, from top to bottom.
   private static let strengths: [CGFloat] = [0.04, 0.08, 0.16, 0.3, 0.5]
@@ -58,8 +61,8 @@ public final class ProgressiveBlurView: ExpoView {
     )
   }
 
-  func setTint(_ tint: UIColor) {
-    tintLayerView.backgroundColor = tint
+  func setColor(_ color: UIColor) {
+    tintLayerView.backgroundColor = color
   }
 
   func setEdge(_ edge: BlurEdge) {
@@ -77,13 +80,6 @@ public final class ProgressiveBlurView: ExpoView {
   public override func didMoveToWindow() {
     super.didMoveToWindow()
     if window != nil {
-      refresh()
-    }
-  }
-
-  public override func traitCollectionDidChange(_ previous: UITraitCollection?) {
-    super.traitCollectionDidChange(previous)
-    if traitCollection.hasDifferentColorAppearance(comparedTo: previous) {
       refresh()
     }
   }
@@ -120,7 +116,7 @@ private final class AnimationWatcher: NSObject, CAAnimationDelegate {
   }
 }
 
-/// One blur of a fixed strength, faded in between two heights.
+/// One colorless blur of a fixed strength, faded in between two heights.
 private final class BlurLayerView: UIVisualEffectView {
   private let strength: CGFloat
   private let gradient: GradientView
@@ -145,10 +141,18 @@ private final class BlurLayerView: UIVisualEffectView {
   override func layoutSubviews() {
     super.layoutSubviews()
     gradient.frame = bounds
+    hideMaterial()
   }
 
   func setEdge(_ edge: BlurEdge) {
     gradient.setEdge(edge)
+  }
+
+  /// Leaves only the blur. A system effect also lays a material color over it,
+  /// which made this area lighter than the screen around it.
+  private func hideMaterial() {
+    let layers = subviews.filter { $0 !== contentView }
+    layers.dropFirst().forEach { $0.isHidden = true }
   }
 
   /// A blur animation paused part way is the public way to get a weaker blur.
@@ -156,11 +160,13 @@ private final class BlurLayerView: UIVisualEffectView {
     animator?.stopAnimation(true)
     effect = nil
     let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
-      self?.effect = UIBlurEffect(style: .regular)
+      // Not an adaptive style: those also shift the brightness behind them.
+      self?.effect = UIBlurEffect(style: .light)
     }
     animator.pausesOnCompletion = true
     animator.fractionComplete = strength
     self.animator = animator
+    hideMaterial()
   }
 }
 

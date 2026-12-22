@@ -1,2 +1,2 @@
-export type { ProgressiveBlurProps } from "./src/ProgressiveBlur.types";
-export { ProgressiveBlur } from "./src/ProgressiveBlurView";
+export type { ProgressiveBlurViewProps } from "./src/ProgressiveBlur.types";
+export { ProgressiveBlurView } from "./src/ProgressiveBlurView";

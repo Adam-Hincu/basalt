@@ -15,7 +15,14 @@
     "playground": {
       "title": "Playground",
       "description": "Try the prompt input, the tab bar, and the sidebar together.",
-      "ask": "Ask"
+      "ask": "Ask",
+      "examples": {
+        "text": "Text Styles",
+        "lists": "Lists",
+        "code": "Code",
+        "table": "Tables",
+        "everything": "Everything"
+      }
     },
     "basaltApi": {
       "section": "Basalt API",

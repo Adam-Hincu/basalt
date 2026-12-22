@@ -1,3 +1,4 @@
+import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 import { color, tabBar } from "@/constants/tokens";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import type { ComponentProps } from "react";
@@ -13,7 +14,6 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
-import { ProgressiveBlur } from "../../../modules/progressive-blur";
 import { useTabBarInset } from "./use-tab-bar-inset";
 import { FOLLOW_SPRING, type TabMotion } from "./use-tab-motion";
 
@@ -218,8 +218,9 @@ export function TabBar({
   return (
     <GestureHandlerRootView style={[styles.bar, { paddingBottom }]}>
       <ProgressiveBlur
-        tint={color.groupedBackground}
-        style={[styles.blur, { height: height + tabBar.blurRise }]}
+        edge="bottom"
+        height={height + tabBar.blurRise}
+        color={color.groupedBackground}
       />
       <GestureDetector gesture={gesture}>
         <View
@@ -265,12 +266,6 @@ const styles = StyleSheet.create({
     paddingTop: tabBar.paddingTop,
     overflow: "visible",
     zIndex: 1,
-  },
-  blur: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
   track: {
     flexDirection: "row",

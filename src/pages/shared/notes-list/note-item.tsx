@@ -81,26 +81,19 @@ export function NoteItem({
           </Text>
         </HStack>
       </VStack>
-      <SwipeActions.Actions edge="leading">
-        {trashed ? (
+      {/* A drag to the right belongs to the sidebar, except in the trash, which
+          has none behind it. */}
+      {trashed ? (
+        <SwipeActions.Actions edge="leading">
           <Button
             label={t("actions.recover")}
             systemImage="arrow.uturn.backward"
             modifiers={[tint(color.success)]}
             onPress={() => onRecover?.()}
           />
-        ) : (
-          <Button
-            label={pinned ? t("actions.unpin") : t("actions.pin")}
-            systemImage={pinned ? "pin.slash" : "pin"}
-            onPress={() => onPin?.()}
-          />
-        )}
-      </SwipeActions.Actions>
-      <SwipeActions.Actions
-        edge="trailing"
-        allowsFullSwipe={!trashed}
-      >
+        </SwipeActions.Actions>
+      ) : null}
+      <SwipeActions.Actions edge="trailing" allowsFullSwipe={!trashed}>
         <Button
           label={t("actions.delete")}
           systemImage="trash"
@@ -108,6 +101,14 @@ export function NoteItem({
           modifiers={[tint(color.destructive)]}
           onPress={() => onDelete?.()}
         />
+        {trashed ? null : (
+          <Button
+            label={pinned ? t("actions.unpin") : t("actions.pin")}
+            systemImage={pinned ? "pin.slash" : "pin"}
+            modifiers={[tint(color.tint)]}
+            onPress={() => onPin?.()}
+          />
+        )}
       </SwipeActions.Actions>
     </SwipeActions>
   );

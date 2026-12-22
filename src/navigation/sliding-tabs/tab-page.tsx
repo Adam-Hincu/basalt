@@ -1,15 +1,20 @@
 import { color } from "@/constants/tokens";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import type { TabMotion } from "./use-tab-motion";
 
 /** How far a screen travels for one whole tab, as a fraction of its width. */
 const TRAVEL = 0.3;
+/** A new screen gets this long, in ms, to lay out before it is shown. */
+const LAYOUT_MS = 50;
 
 type TabPageProps = {
   index: number;
@@ -20,8 +25,24 @@ type TabPageProps = {
 };
 
 /**
+ * Where a screen is, in tabs: 0 is in place, 1 is one to the right. Null when it
+ * has no part in what is on screen: a glide only involves the two tabs it runs
+ * between, however many lie in the middle.
+ */
+function offsetOf(index: number, { glide, travel, position }: TabMotion) {
+  "worklet";
+  const pair = glide.get();
+  if (!pair) return index - position.get();
+  const direction = pair.to > pair.from ? 1 : -1;
+  if (index === pair.to) return direction * (1 - travel.get());
+  if (index === pair.from) return -direction * travel.get();
+  return null;
+}
+
+/**
  * One tab's screen. It slides a little with the pill and is fully faded at the
- * midpoint, where the next screen takes over and fades in.
+ * midpoint, where the next screen takes over and fades in. It loads the first
+ * time it is about to be shown.
  *
  * The fade is a cover in the background color rather than `opacity` on the
  * screen: Liquid Glass in the navigation bar stops rendering inside a
@@ -36,23 +57,53 @@ export function TabPage({
 }: TabPageProps) {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const travel = reduceMotion ? 0 : width * TRAVEL;
-  const { position } = motion;
+  const distance = reduceMotion ? 0 : width * TRAVEL;
+
+  const [loaded, setLoaded] = useState(focused);
+  if (focused && !loaded) setLoaded(true);
+  const ready = useSharedValue(focused);
+
+  useAnimatedReaction(
+    () => {
+      const offset = offsetOf(index, motion);
+      return offset !== null && Math.abs(offset) < 1;
+    },
+    (near, before) => {
+      if (near && !before) scheduleOnRN(setLoaded, true);
+    },
+  );
+
+  useEffect(() => {
+    if (!loaded) return;
+    const timeout = setTimeout(() => ready.set(true), LAYOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [loaded, ready]);
 
   const pageStyle = useAnimatedStyle(() => {
-    const offset = index - position.get();
-    if (Math.abs(offset) < 0.5) {
-      return { transform: [{ translateX: offset * travel }] };
-    }
-    // Earlier tabs are stacked on top, so they step aside. Later ones wait in
-    // place underneath: a navigation bar first laid out off screen loses its
-    // title margin and never gets it back.
-    return { transform: [{ translateX: offset < 0 ? -width * 2 : 0 }] };
+    // In place but unseen until it is laid out: a navigation bar first laid out
+    // off to the side loses its title margin and never gets it back.
+    if (!ready.get()) return { opacity: 0, transform: [{ translateX: 0 }] };
+
+    const offset = offsetOf(index, motion);
+    // Only one screen shows at a time. Earlier tabs are stacked on top, so they
+    // step aside; later ones wait underneath.
+    const aside = offset === null || offset <= -0.5;
+    const shown = offset !== null && Math.abs(offset) < 0.5;
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: shown ? offset * distance : aside ? -width * 2 : 0 },
+      ],
+    };
   });
 
   const coverStyle = useAnimatedStyle(() => {
+    if (motion.glide.get()) {
+      const offset = offsetOf(index, motion) ?? 1;
+      return { opacity: Math.min(1, Math.abs(offset) * 2) };
+    }
     // Pulling past the ends moves the screen without fading it.
-    const inside = Math.min(count - 1, Math.max(0, position.get()));
+    const inside = Math.min(count - 1, Math.max(0, motion.position.get()));
     return { opacity: Math.min(1, Math.abs(index - inside) * 2) };
   });
 
@@ -62,7 +113,9 @@ export function TabPage({
       pointerEvents={focused ? "auto" : "none"}
       style={[StyleSheet.absoluteFill, { zIndex: count - index }, pageStyle]}
     >
-      <View style={styles.content}>{children}</View>
+      <View collapsable={false} style={styles.content}>
+        {loaded ? children : null}
+      </View>
       <Animated.View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}
