@@ -47,6 +47,8 @@ const controlFrame = frame({
 export type PromptInputProps = {
   onSend: (text: string) => void;
   onAdd?: () => void;
+  /** The field gained or lost the keyboard. */
+  onFocusChange?: (focused: boolean) => void;
   placeholder?: string;
 };
 
@@ -54,7 +56,12 @@ export type PromptInputProps = {
  * Glass field with an add button and a send button. It is a compact capsule
  * until it is focused, then it widens and the text moves above the buttons.
  */
-export function PromptInput({ onSend, onAdd, placeholder }: PromptInputProps) {
+export function PromptInput({
+  onSend,
+  onAdd,
+  onFocusChange,
+  placeholder,
+}: PromptInputProps) {
   const { t } = useTranslation();
   const text = useNativeState("");
   const field = useRef<TextFieldRef>(null);
@@ -91,7 +98,10 @@ export function PromptInput({ onSend, onAdd, placeholder }: PromptInputProps) {
         text={text}
         axis="vertical"
         placeholder={placeholder ?? t("promptInput.placeholder")}
-        onFocusChange={setOpen}
+        onFocusChange={(focused) => {
+          setOpen(focused);
+          onFocusChange?.(focused);
+        }}
         onTextChange={(value) => setCanSend(value.trim().length > 0)}
         modifiers={[
           fontStyle("body"),

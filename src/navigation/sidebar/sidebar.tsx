@@ -22,8 +22,12 @@ import { SidebarSection } from "./sidebar-section";
 
 const logo = require("@/assets/splash-screen/basalt-dark.png");
 
+export type SidebarList = "notes" | "drafts";
+
 type SidebarProps = {
   onClose: () => void;
+  /** A section title was tapped. The sidebar closes by itself. */
+  onOpenList: (list: SidebarList) => void;
 };
 
 /**
@@ -37,7 +41,7 @@ type SidebarProps = {
  * The hosts ignore the safe area and the insets are applied here instead, so
  * the growing does not move them.
  */
-export function Sidebar({ onClose }: SidebarProps) {
+export function Sidebar({ onClose, onOpenList }: SidebarProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const openRecordSheet = useOpenRecordSheet();
@@ -96,7 +100,7 @@ export function Sidebar({ onClose }: SidebarProps) {
               items={notes}
               initialCount={sidebar.initialNotes}
               onPressTitle={() => {
-                router.navigate("/");
+                onOpenList("notes");
                 onClose();
               }}
               onPressItem={openNote}
@@ -108,7 +112,7 @@ export function Sidebar({ onClose }: SidebarProps) {
               initialCount={sidebar.initialRecordings}
               systemImage="waveform"
               onPressTitle={() => {
-                router.navigate("/drafts");
+                onOpenList("drafts");
                 onClose();
               }}
               onPressItem={openNote}

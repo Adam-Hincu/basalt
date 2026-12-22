@@ -12,6 +12,11 @@
   },
   "devTools": {
     "title": "Development Tools",
+    "playground": {
+      "title": "Playground",
+      "description": "Try the prompt input, the tab bar, and the sidebar together.",
+      "ask": "Ask"
+    },
     "basaltApi": {
       "section": "Basalt API",
       "chooseFile": "Choose File",

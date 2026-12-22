@@ -16,6 +16,7 @@ import {
   Button,
   Form,
   Host,
+  Image,
   ProgressView,
   Section,
   Text,
@@ -23,7 +24,7 @@ import {
 import { disabled, progressViewStyle } from "@expo/ui/swift-ui/modifiers";
 import { getDocumentAsync } from "expo-document-picker";
 import { File } from "expo-file-system";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 
 type PickedFile = {
@@ -55,6 +56,7 @@ function formatResult(result: BasaltResult<Job>): string {
 
 export function DevToolsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [file, setFile] = useState<PickedFile | null>(null);
   const [sending, setSending] = useState(false);
   const [snapshot, setSnapshot] = useState<PersistedJob | null>(readSnapshot);
@@ -133,6 +135,18 @@ export function DevToolsPage() {
       />
       <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
         <Form>
+          <Section>
+            <FormRow onPress={() => router.push("/playground")}>
+              <Text modifiers={[flexLeading]}>
+                {t("devTools.playground.title")}
+              </Text>
+              <Image
+                systemName="chevron.right"
+                color={color.tertiaryLabel}
+                modifiers={[fontStyle("footnote")]}
+              />
+            </FormRow>
+          </Section>
           <Section title={t("devTools.basaltApi.section")}>
             <FormRow onPress={() => void pickFile()}>
               <Text modifiers={[flexLeading]}>

@@ -47,6 +47,11 @@ export default function RootLayout() {
           name="dev-tools"
           options={{ animation: "ios_from_right" }}
         />
+        {/* No swipe back: a swipe from the edge opens its sidebar. */}
+        <Stack.Screen
+          name="playground"
+          options={{ animation: "ios_from_right", gestureEnabled: false }}
+        />
       </Stack>
     </ThemeProvider>
   );
