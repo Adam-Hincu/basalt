@@ -180,6 +180,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
 
       - name: Check that it launches
+        id: launch
         run: |
           mkdir -p "$RUNNER_TEMP/screenshots"
           PID=$(xcrun simctl launch "$UDID" com.adamhincu.basalt | awk '{print $NF}')
@@ -215,13 +216,18 @@ jobs:
           done
           ls -la "$OUT"
 
-      - name: Collect crash reports
-        if: always()
+      - name: Explain a crash on launch
+        if: failure() && steps.launch.conclusion == 'failure'
+        timeout-minutes: 8
         run: |
-          sleep 15
-          mkdir -p "$RUNNER_TEMP/screenshots"
-          find ~/Library/Logs/DiagnosticReports -name "Basalt*" -exec cp {} "$RUNNER_TEMP/screenshots/" \; || true
-          ls "$RUNNER_TEMP/screenshots"
+          PID=$(xcrun simctl launch --wait-for-debugger "$UDID" com.adamhincu.basalt | awk '{print $NF}')
+          xcrun lldb --batch -p "$PID" \
+            -o "process handle SIGUSR1 SIGUSR2 SIGPIPE -n false -p true -s false" \
+            -o "continue" \
+            -k "thread info" -k "register read sp pc" -k "bt 60" -k "bt -c 40 -s 400" \
+            -k "thread backtrace all -c 12" -k "quit 1" \
+            > "$RUNNER_TEMP/screenshots/crash.txt" 2>&1 || true
+          head -c 60000 "$RUNNER_TEMP/screenshots/crash.txt"
 
       - name: Upload screenshots
         if: always()
