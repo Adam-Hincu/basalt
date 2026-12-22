@@ -194,8 +194,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   } as const;
 
   /**
-   * Sidebar beside the notes and drafts lists. Its content sits on the same
-   * background as the screen, which slides aside and fades.
+   * Sidebar behind the notes and drafts lists. Its content sits on the same
+   * background as the screen, which slides off it and fades.
    */
   export const sidebar = {
     /** Leaves a strip of the screen visible to tap or drag back. */
@@ -227,11 +227,18 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
     minPaddingBottom: space.lg,
-    /** How far the blur behind the bar starts above it. */
-    blurRise: space.xxl,
+    /** How far the blurs reach past the title row and above the bar. */
+    blurReach: space.xxxl,
+    blurRise: space.xxxl + space.lg,
 
+    /**
+     * The sidebar waits behind the screen, a little smaller and invisible. It
+     * reaches full size with the pull, and is fully visible this far into it.
+     */
+    restScale: 0.95,
+    visibleAt: 0.7,
     /** How far the screen beside the sidebar fades into the background. */
-    sceneFade: 0.6,
+    sceneFade: 0.65,
     /**
      * Its corners before iOS 26. From iOS 26 they are concentric with the
      * physical display, see `src/navigation/sidebar/display-corners.tsx`.

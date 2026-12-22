@@ -7,7 +7,13 @@ import { Host, ScrollView, Text, VStack } from "@expo/ui/swift-ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useDrawerProgress } from "expo-router/drawer";
 import { StyleSheet, View } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProgressiveBlur } from "../../../modules/progressive-blur";
@@ -24,14 +30,33 @@ type SidebarProps = {
  * Sidebar content: Basalt at the top, notes and recordings in one scrolling
  * list, and settings, search, and record floating at the bottom.
  *
- * The hosts ignore the safe area and the insets are applied here instead: the
- * sidebar is first laid out off screen, where SwiftUI cannot tell its insets.
+ * It stays in place behind the screen, growing and fading in as the screen
+ * slides off it. The fade is a cover rather than `opacity`: Liquid Glass stops
+ * rendering inside a translucent parent.
+ *
+ * The hosts ignore the safe area and the insets are applied here instead, so
+ * the growing does not move them.
  */
 export function Sidebar({ onClose }: SidebarProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const openRecordSheet = useOpenRecordSheet();
   const insets = useSafeAreaInsets();
+  const progress = useDrawerProgress();
+
+  const growStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(progress.get(), [0, 1], [sidebar.restScale, 1]) },
+    ],
+  }));
+  const coverStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      progress.get(),
+      [0, sidebar.visibleAt],
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
 
   const headerHeight = insets.top + sidebar.headerHeight;
   const barBottom = Math.max(
@@ -46,7 +71,7 @@ export function Sidebar({ onClose }: SidebarProps) {
   };
 
   return (
-    <View style={styles.root}>
+    <Animated.View style={[styles.root, growStyle]}>
       <Host
         style={hostStyle.screen}
         seedColor={color.tint}
@@ -95,7 +120,7 @@ export function Sidebar({ onClose }: SidebarProps) {
       <ProgressiveBlur
         edge="top"
         tint={sidebar.background}
-        style={[styles.top, { height: headerHeight }]}
+        style={[styles.top, { height: headerHeight + sidebar.blurReach }]}
       />
       <ProgressiveBlur
         tint={sidebar.background}
@@ -128,13 +153,21 @@ export function Sidebar({ onClose }: SidebarProps) {
           openRecordSheet();
         }}
       />
-    </View>
+
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, styles.cover, coverStyle]}
+      />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  cover: {
+    backgroundColor: sidebar.background,
   },
   top: {
     position: "absolute",

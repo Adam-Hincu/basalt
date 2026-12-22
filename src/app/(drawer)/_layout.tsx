@@ -14,8 +14,9 @@ export const unstable_settings = {
 };
 
 /**
- * Main navigation: the notes and drafts lists, with a sidebar that pushes them
- * aside. Notes and settings open on the root stack, above all of this.
+ * Main navigation: the notes and drafts lists, which slide aside to uncover the
+ * sidebar behind them. Notes and settings open on the root stack, above all of
+ * this.
  */
 export default function DrawerLayout() {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ export default function DrawerLayout() {
         screenOptions={{
           lazy: false,
           headerShown: false,
-          drawerType: "slide",
+          drawerType: "back",
           drawerStyle: {
             width: sidebar.width,
             backgroundColor: sidebar.background,
