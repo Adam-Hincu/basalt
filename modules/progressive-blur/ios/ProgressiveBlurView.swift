@@ -13,6 +13,7 @@ public final class ProgressiveBlurView: ExpoView {
   private let blurs: [BlurLayerView]
   private let tintLayerView = UIView()
   private let tintMask = GradientView(stops: [(0, 0), (0.4, 0.35), (1, 0.85)])
+  private let watcher = AnimationWatcher()
 
   public required init(appContext: AppContext? = nil) {
     let count = CGFloat(ProgressiveBlurView.strengths.count)
@@ -31,7 +32,17 @@ public final class ProgressiveBlurView: ExpoView {
     tintLayerView.mask = tintMask
     addSubview(tintLayerView)
 
-    // The system drops paused animations in the background.
+    // Without its paused animation a blur jumps to full strength. The system
+    // drops them when a navigation push moves the screen to another parent,
+    // which no view callback reports.
+    watcher.onDrop = { [weak self] in
+      guard let self, self.window != nil else {
+        return
+      }
+      self.refresh()
+    }
+
+    // It also drops them in the background.
     NotificationCenter.default.addObserver(
       self,
       selector: #selector(refresh),
@@ -67,6 +78,33 @@ public final class ProgressiveBlurView: ExpoView {
 
   @objc private func refresh() {
     blurs.forEach { $0.refresh() }
+    watcher.watch(tintLayerView.layer)
+  }
+}
+
+/// Tells when the system drops the animations of a layer tree, by keeping a
+/// paused animation of its own there that changes nothing.
+private final class AnimationWatcher: NSObject, CAAnimationDelegate {
+  private static let key = "progressiveBlurWatcher"
+
+  var onDrop: (() -> Void)?
+
+  func watch(_ layer: CALayer) {
+    // Replacing a live one would report a drop, and refresh forever.
+    guard layer.animation(forKey: AnimationWatcher.key) == nil else {
+      return
+    }
+    let animation = CABasicAnimation(keyPath: "opacity")
+    animation.fromValue = 1
+    animation.toValue = 1
+    animation.duration = 1
+    animation.speed = 0
+    animation.delegate = self
+    layer.add(animation, forKey: AnimationWatcher.key)
+  }
+
+  func animationDidStop(_ animation: CAAnimation, finished: Bool) {
+    onDrop?()
   }
 }
 

@@ -93,7 +93,7 @@ function TabTooltip({
   motion: TabMotion;
 }) {
   const { active, tooltip, tooltipPosition } = motion;
-  const widths = useSharedValue<readonly number[]>(items.map(() => 0));
+  const widths = useSharedValue<number[]>(items.map(() => 0));
   const width = useSharedValue(0);
 
   useAnimatedReaction(
@@ -134,9 +134,12 @@ function TabTooltip({
             index={index}
             active={active}
             onWidth={(next) => {
-              widths.set(
-                widths.get().map((value, at) => (at === index ? next : value)),
-              );
+              // On the UI thread: all names are measured in the same pass, and
+              // reading here would lose every width but the last.
+              widths.modify((all) => {
+                "worklet";
+                return all.map((value, at) => (at === index ? next : value));
+              });
             }}
           />
         ))}
