@@ -224,8 +224,7 @@ jobs:
           xcrun lldb --batch -p "$PID" \
             -o "process handle SIGUSR1 SIGUSR2 SIGPIPE -n false -p true -s false" \
             -o "continue" \
-            -k "thread info" -k "register read sp pc" -k "bt 60" -k "bt -c 40 -s 400" \
-            -k "thread backtrace all -c 12" -k "quit 1" \
+            -k "thread backtrace all -c 40" -k "quit 1" \
             > "$RUNNER_TEMP/screenshots/crash.txt" 2>&1 || true
           head -c 60000 "$RUNNER_TEMP/screenshots/crash.txt"
 
