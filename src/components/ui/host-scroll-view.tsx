@@ -4,40 +4,30 @@ import type { ReactNode } from "react";
 import { ScrollView, type StyleProp, type ViewStyle } from "react-native";
 
 type HostScrollViewProps = {
-  /**
-   * `automatic` starts below the navigation bar. `none` starts at the very top
-   * of the screen, for a screen that adds the insets to its own padding.
-   */
-  insets?: "automatic" | "none";
-  showsIndicator?: boolean;
-  /** Padding around the content. */
+  /** Padding around the content, the screen's insets included. */
   contentStyle?: StyleProp<ViewStyle>;
-  /** SwiftUI content, as tall as it needs to be. */
+  /** SwiftUI content, as tall as it needs to be. All of it is laid out at once. */
   children: ReactNode;
 };
 
 /**
- * Scrolling page of SwiftUI content whose start does not move.
+ * Scrolling SwiftUI content that ignores the safe area, for short lists inside
+ * something that moves or scales.
  *
  * A SwiftUI `ScrollView` takes the safe area as an inset even if its `Host`
- * ignores it, and does not follow when that changes: under a transform, or while
- * a screen is pushed, the content starts in one place and later drops to
- * another. This scroll view keeps its content in place through those changes.
+ * ignores it, and does not follow when a transform changes it: its content
+ * starts in one place and later drops to another. For a plain screen, or for
+ * long content, use the SwiftUI one.
  */
 export function HostScrollView({
-  insets = "automatic",
-  showsIndicator = true,
   contentStyle,
   children,
 }: HostScrollViewProps) {
   return (
     <ScrollView
       contentContainerStyle={contentStyle}
-      contentInsetAdjustmentBehavior={
-        insets === "automatic" ? "automatic" : "never"
-      }
-      automaticallyAdjustsScrollIndicatorInsets={insets === "automatic"}
-      showsVerticalScrollIndicator={showsIndicator}
+      contentInsetAdjustmentBehavior="never"
+      showsVerticalScrollIndicator={false}
     >
       <Host
         ignoreSafeArea="all"

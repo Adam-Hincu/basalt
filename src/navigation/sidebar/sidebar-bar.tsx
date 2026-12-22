@@ -9,7 +9,6 @@ import { useTranslation } from "@/i18n";
 import { Button, Host, HStack, Image, Text } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
-  background,
   buttonStyle,
   contentShape,
   frame,
@@ -87,7 +86,7 @@ export function SidebarBar({ bottom, onSettings, onRecord }: SidebarBarProps) {
             systemName="mic.fill"
             size={sidebar.icon}
             color={color.background}
-            modifiers={[...circle, background(color.label, shapes.circle())]}
+            modifiers={[...circle, glassSurface("circle", { tint: color.label })]}
           />
         </Button>
       </HStack>

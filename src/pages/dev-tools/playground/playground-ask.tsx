@@ -10,9 +10,9 @@ import {
   fill,
   flexLeading,
   fontStyle,
+  glassSurface,
   hostStyle,
   promptInput,
-  shadows,
   space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
@@ -36,11 +36,11 @@ import {
   accessibilityHidden,
   accessibilityLabel,
   animation,
-  background,
   Animation,
   buttonStyle,
   containerRelativeFrame,
   contentShape,
+  disabled,
   frame,
   id,
   onTapGesture,
@@ -50,7 +50,6 @@ import {
   scrollDismissesKeyboard,
   scrollPosition,
   scrollTargetLayout,
-  shadow,
   shapes,
   useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
@@ -112,8 +111,7 @@ function ScrollToEndButton({
         accessibilityLabel(t("promptInput.scrollToEnd")),
         accessibilityHidden(!shown),
         scaleEffect(shown ? 1 : chat.scrollButtonMinScale),
-        // Fully transparent, it takes no touches either.
-        opacity(shown ? 1 : 0),
+        disabled(!shown),
         animation(spring, shown),
       ]}
     >
@@ -122,14 +120,11 @@ function ScrollToEndButton({
         size={chat.scrollButtonIcon}
         color={color.label}
         modifiers={[
+          // Only the arrow fades: the glass comes and goes by itself.
+          opacity(shown ? 1 : 0),
           frame({ width: chat.scrollButton, height: chat.scrollButton }),
-          background(color.secondaryGroupedBackground, shapes.circle()),
           contentShape(shapes.circle()),
-          shadow({
-            radius: shadows.soft.radius,
-            y: shadows.soft.y,
-            color: `rgba(0, 0, 0, ${shadows.soft.opacity})`,
-          }),
+          glassSurface("circle", { visible: shown }),
         ]}
       />
     </Button>

@@ -273,8 +273,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Blur behind the input: even all the way up to it, then gone within this. */
     inputBlurRise: space.xxxl,
     /** Button that scrolls to the newest message, above the input. */
-    scrollButton: space.xxxl + space.xs,
-    scrollButtonIcon: space.lg,
+    scrollButton: space.xxxl + space.md,
+    scrollButtonIcon: space.xl,
     scrollButtonGap: space.md,
     scrollButtonMinScale: 0.6,
     /** Distance from the end at which it appears. */
@@ -563,12 +563,29 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
         }),
       );
 
-  /** Liquid Glass behind a floating control, or a plain fill before iOS 26. */
-  export function glassSurface(shape: "circle" | "capsule") {
+  /**
+   * Liquid Glass behind a floating control, or a plain fill before iOS 26.
+   * `tint` makes it solid in that color. Toggle `visible` to melt the glass in
+   * and out; fading it with `opacity` would turn it off halfway.
+   */
+  export function glassSurface(
+    shape: "circle" | "capsule",
+    {
+      tint,
+      visible = true,
+    }: { tint?: (typeof color)["label"]; visible?: boolean } = {},
+  ) {
     return supportsLiquidGlass
-      ? glassEffect({ glass: { variant: "regular", interactive: true }, shape })
+      ? glassEffect({
+          glass: {
+            variant: visible ? "regular" : "identity",
+            interactive: visible,
+            tint: visible ? tint : undefined,
+          },
+          shape,
+        })
       : background(
-          color.secondaryGroupedBackground,
+          visible ? (tint ?? color.secondaryGroupedBackground) : "transparent",
           shape === "circle" ? shapes.circle() : capsule,
         );
   }

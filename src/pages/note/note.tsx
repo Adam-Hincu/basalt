@@ -1,14 +1,16 @@
-import { HostScrollView } from "@/components/ui/host-scroll-view";
 import {
   brandTint,
   buttonBorder,
+  color,
   flexLeading,
   fg,
   fontStyle,
+  hostStyle,
   space,
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { useScreenInPlace } from "@/navigation/use-screen-in-place";
 import { NoteAudioPlayer } from "@/pages/note/components/audio-player";
 import { NoteMarkdown } from "@/pages/note/components/note-markdown";
 import drafts from "@/pages/shared/placeholder-data/drafts/index.json";
@@ -16,8 +18,10 @@ import notes from "@/pages/shared/placeholder-data/notes/index.json";
 import {
   Button,
   Divider,
+  Host,
   Label,
   Rectangle,
+  ScrollView,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
@@ -27,6 +31,7 @@ import {
   frame,
   multilineTextAlignment,
   opacity,
+  padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { Stack } from "expo-router";
 
@@ -65,6 +70,7 @@ function getNote(id: string) {
 
 export function NotePage({ id }: NotePageProps) {
   const { t } = useTranslation();
+  const inPlace = useScreenInPlace();
   const note = getNote(id);
   const hasMarkdown = Boolean(note?.meta.hasMarkdown);
   const description = note?.meta.description?.trim() ?? "";
@@ -72,109 +78,126 @@ export function NotePage({ id }: NotePageProps) {
   return (
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
-      <HostScrollView
-        contentStyle={{
-          paddingTop: space.xs,
-          paddingHorizontal: space.xl,
-          paddingBottom: space.xxxl,
-        }}
-      >
-        <VStack
-          alignment="leading"
-          spacing={space.lg}
-          modifiers={[flexLeading]}
+      {inPlace ? (
+        <Host
+          style={hostStyle.screen}
+          seedColor={color.tint}
+          collapsable={false}
         >
-          <VStack
-            alignment="leading"
-            spacing={space.xs}
-            modifiers={[flexLeading]}
+          <ScrollView
+            modifiers={[
+              frame({
+                minWidth: 0,
+                maxWidth: Infinity,
+                maxHeight: Infinity,
+              }),
+            ]}
           >
-            <Text
-              modifiers={[
-                fontStyle("largeTitle", { weight: "bold" }),
-                fg.primary,
-                multilineTextAlignment("leading"),
-                ...wrapText,
-              ]}
-            >
-              {note?.meta.title ?? ""}
-            </Text>
-            {description ? (
-              <Text
-                modifiers={[
-                  fontStyle("body"),
-                  fg.secondary,
-                  multilineTextAlignment("leading"),
-                  ...wrapText,
-                ]}
-              >
-                {description}
-              </Text>
-            ) : null}
-          </VStack>
-          {note && hasMarkdown ? (
             <VStack
               alignment="leading"
-              spacing={0}
+              spacing={space.lg}
               modifiers={[
                 flexLeading,
-                frame({ minWidth: 0, maxWidth: Infinity }),
+                padding({
+                  top: space.xs,
+                  horizontal: space.xl,
+                  bottom: space.xxxl,
+                }),
               ]}
             >
-              <NoteAudioPlayer
-                source={note.audio}
-                durationMs={note.meta.audioDurationMs}
-              />
-              {noteSeparatorSpacer(noteContentSeparator)}
-              <Divider modifiers={[flexLeading]} />
-              {noteSeparatorSpacer(
-                noteContentSeparator - noteHeadingTopInset,
-              )}
-              <NoteMarkdown noteId={note.meta.id} />
-            </VStack>
-          ) : (
-            <>
-              {note ? (
-                <NoteAudioPlayer
-                  source={note.audio}
-                  durationMs={note.meta.audioDurationMs}
-                />
-              ) : null}
-              {!hasMarkdown ? (
+              <VStack
+                alignment="leading"
+                spacing={space.xs}
+                modifiers={[flexLeading]}
+              >
+                <Text
+                  modifiers={[
+                    fontStyle("largeTitle", { weight: "bold" }),
+                    fg.primary,
+                    multilineTextAlignment("leading"),
+                    ...wrapText,
+                  ]}
+                >
+                  {note?.meta.title ?? ""}
+                </Text>
+                {description ? (
+                  <Text
+                    modifiers={[
+                      fontStyle("body"),
+                      fg.secondary,
+                      multilineTextAlignment("leading"),
+                      ...wrapText,
+                    ]}
+                  >
+                    {description}
+                  </Text>
+                ) : null}
+              </VStack>
+              {note && hasMarkdown ? (
                 <VStack
                   alignment="leading"
+                  spacing={0}
                   modifiers={[
                     flexLeading,
                     frame({ minWidth: 0, maxWidth: Infinity }),
                   ]}
                 >
-                  <Button
-                    onPress={() => {}}
-                    modifiers={[
-                      buttonStyle("borderedProminent"),
-                      controlSize("large"),
-                      brandTint,
-                      buttonBorder.automatic,
-                    ]}
-                  >
-                    <Label
-                      title={t("note.generateNotes")}
-                      systemImage="brain"
-                      modifiers={[
-                        frame({
-                          minWidth: 0,
-                          maxWidth: Infinity,
-                          alignment: "center",
-                        }),
-                      ]}
-                    />
-                  </Button>
+                  <NoteAudioPlayer
+                    source={note.audio}
+                    durationMs={note.meta.audioDurationMs}
+                  />
+                  {noteSeparatorSpacer(noteContentSeparator)}
+                  <Divider modifiers={[flexLeading]} />
+                  {noteSeparatorSpacer(
+                    noteContentSeparator - noteHeadingTopInset,
+                  )}
+                  <NoteMarkdown noteId={note.meta.id} />
                 </VStack>
-              ) : null}
-            </>
-          )}
-        </VStack>
-      </HostScrollView>
+              ) : (
+                <>
+                  {note ? (
+                    <NoteAudioPlayer
+                      source={note.audio}
+                      durationMs={note.meta.audioDurationMs}
+                    />
+                  ) : null}
+                  {!hasMarkdown ? (
+                    <VStack
+                      alignment="leading"
+                      modifiers={[
+                        flexLeading,
+                        frame({ minWidth: 0, maxWidth: Infinity }),
+                      ]}
+                    >
+                      <Button
+                        onPress={() => {}}
+                        modifiers={[
+                          buttonStyle("borderedProminent"),
+                          controlSize("large"),
+                          brandTint,
+                          buttonBorder.automatic,
+                        ]}
+                      >
+                        <Label
+                          title={t("note.generateNotes")}
+                          systemImage="brain"
+                          modifiers={[
+                            frame({
+                              minWidth: 0,
+                              maxWidth: Infinity,
+                              alignment: "center",
+                            }),
+                          ]}
+                        />
+                      </Button>
+                    </VStack>
+                  ) : null}
+                </>
+              )}
+            </VStack>
+          </ScrollView>
+        </Host>
+      ) : null}
     </>
   );
 }

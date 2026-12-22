@@ -54,8 +54,6 @@ export function Sidebar({ onOpenList }: SidebarProps) {
   return (
     <View style={styles.root}>
       <HostScrollView
-        insets="none"
-        showsIndicator={false}
         contentStyle={{
           paddingTop: headerHeight,
           paddingBottom: barHeight + sidebar.sectionGap,
