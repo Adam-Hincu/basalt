@@ -2,6 +2,7 @@ import {
     background,
     bold,
     buttonBorderShape,
+    buttonStyle,
     containerShape,
     contentShape,
     createModifier,
@@ -627,31 +628,35 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
       );
 
   /**
-   * Liquid Glass behind a floating control, or a plain fill before iOS 26.
-   * `tint` makes it solid in that color. Toggle `visible` to melt the glass in
-   * and out; fading it with `opacity` would turn it off halfway.
+   * Liquid Glass behind a control, or a plain fill before iOS 26: `fallback`,
+   * which has to stand out from what the control is on. Toggle `visible` to melt
+   * the glass in and out; fading it with `opacity` would turn it off halfway.
    */
   export function glassSurface(
     shape: "circle" | "capsule",
     {
-      tint,
       visible = true,
-    }: { tint?: (typeof color)["label"]; visible?: boolean } = {},
+      fallback = color.secondaryGroupedBackground,
+    }: { visible?: boolean; fallback?: (typeof color)["fill"] } = {},
   ) {
     return supportsLiquidGlass
       ? glassEffect({
           glass: {
             variant: visible ? "regular" : "identity",
             interactive: visible,
-            tint: visible ? tint : undefined,
           },
           shape,
         })
       : background(
-          visible ? (tint ?? color.secondaryGroupedBackground) : "transparent",
+          visible ? fallback : "transparent",
           shape === "circle" ? shapes.circle() : capsule,
         );
   }
+
+  /** Large button with a label: Liquid Glass, or bordered before iOS 26. */
+  export const glassButton = buttonStyle(
+    supportsLiquidGlass ? "glass" : "bordered",
+  );
 
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {

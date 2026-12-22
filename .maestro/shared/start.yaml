@@ -1,0 +1,11 @@
+# A fresh start, on the first note's chat.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible: "What did we decide about the prototype?"
+    timeout: 120000
+- waitForAnimationToEnd

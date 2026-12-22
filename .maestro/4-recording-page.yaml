@@ -1,0 +1,22 @@
+# A recording: only its player, and a way to generate notes.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start.yaml
+- runFlow: shared/open-sidebar.yaml
+- scrollUntilVisible:
+    element: "Walk to the office"
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-15-recordings
+- tapOn: "Walk to the office"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-16-recording
+- assertVisible: ".*Generate Notes.*"
+- tapOn: "Play"
+- waitForAnimationToEnd
+- tapOn: ".*Generate Notes.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-17-recording-played
+- runFlow: shared/open-sidebar.yaml
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-18-recording-active

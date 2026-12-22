@@ -1,18 +1,21 @@
 # The sidebar: opening it, a row's menu, and picking items.
 appId: com.adamhincu.basalt
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "What did we decide about the prototype?"
-    timeout: 120000
+- runFlow: shared/start.yaml
+# By hand first, then with its button.
+- swipe:
+    start: 15%, 40%
+    end: 85%, 40%
+    duration: 600
 - waitForAnimationToEnd
+- takeScreenshot: ${THEME}-10-sidebar-swiped
+- swipe:
+    start: 85%, 40%
+    end: 15%, 40%
+    duration: 600
 - runFlow: shared/open-sidebar.yaml
-- extendedWaitUntil:
-    visible: "Interview with Maya"
-    timeout: 10000
 - waitForAnimationToEnd
-- takeScreenshot: ${THEME}-10-sidebar
+- takeScreenshot: ${THEME}-10b-sidebar
 - runFlow:
     file: shared/open-menu.yaml
     env:
@@ -40,17 +43,13 @@ appId: com.adamhincu.basalt
 - tapOn: "Delete"
 - waitForAnimationToEnd
 - assertNotVisible: "Renamed note"
+- tapOn:
+    text: "Show more"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-13b-more
 - tapOn: "Kitchen renovation"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-14-empty-chat
 - runFlow: shared/open-sidebar.yaml
-- waitForAnimationToEnd
-- scrollUntilVisible:
-    element: "Walk to the office"
-    centerElement: true
-- waitForAnimationToEnd
-- takeScreenshot: ${THEME}-15-recordings
-- tapOn: "Walk to the office"
-- waitForAnimationToEnd
-- takeScreenshot: ${THEME}-16-recording
-- assertVisible: "Generate Notes"
+- assertVisible: "Kitchen renovation"

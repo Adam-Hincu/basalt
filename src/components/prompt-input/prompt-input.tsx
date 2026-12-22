@@ -1,6 +1,7 @@
 import {
   color,
   fontStyle,
+  glassSurface,
   promptInput,
   promptInputSurface,
   space,
@@ -21,7 +22,6 @@ import {
   accessibilityLabel,
   animation,
   Animation,
-  background,
   buttonStyle,
   contentShape,
   disabled,
@@ -44,6 +44,10 @@ const spring = Animation.spring(promptInput.spring);
 const controlFrame = frame({
   width: promptInput.control,
   height: promptInput.control,
+});
+
+const controlGlass = glassSurface("circle", {
+  fallback: promptInput.controlFill,
 });
 
 export type PromptInputProps = {
@@ -149,7 +153,7 @@ export function PromptInput({
             color={color.label}
             modifiers={[
               controlFrame,
-              background(promptInput.controlFill, shapes.circle()),
+              controlGlass,
               contentShape(shapes.circle()),
             ]}
           />
@@ -166,13 +170,10 @@ export function PromptInput({
           <Image
             systemName="arrow.up"
             size={promptInput.icon}
-            color={canSend ? color.background : color.secondaryLabel}
+            color={canSend ? color.label : color.tertiaryLabel}
             modifiers={[
               controlFrame,
-              background(
-                canSend ? color.label : promptInput.controlFill,
-                shapes.circle(),
-              ),
+              controlGlass,
               contentShape(shapes.circle()),
             ]}
           />

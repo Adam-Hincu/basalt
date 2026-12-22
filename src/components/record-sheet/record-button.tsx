@@ -42,11 +42,11 @@ export function RecordButton() {
             <Image
               systemName="mic.fill"
               size={sidebar.icon}
-              color={color.background}
+              color={color.label}
               modifiers={[
                 frame({ width: sidebar.control, height: sidebar.control }),
                 contentShape(shapes.circle()),
-                glassSurface("circle", { tint: color.label }),
+                glassSurface("circle"),
               ]}
             />
           </Button>

@@ -8,6 +8,7 @@ import {
 } from "@/api/record";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
+  color,
   fontStyle,
   glassSurface,
   recordControl,
@@ -57,7 +58,7 @@ const recordGlass = [
   labelStyle("iconOnly"),
   frame({ width: recordControl.size, height: recordControl.size }),
   contentShape(shapes.circle()),
-  glassSurface("circle"),
+  glassSurface("circle", { fallback: color.tertiaryFill }),
 ] as const;
 
 /**

@@ -2,12 +2,7 @@
 # Run with: maestro test --test-output-dir <dir> -e THEME=light .maestro/1-note.yaml
 appId: com.adamhincu.basalt
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "What did we decide about the prototype?"
-    timeout: 120000
-- waitForAnimationToEnd
+- runFlow: shared/start.yaml
 - takeScreenshot: ${THEME}-01-chat
 - tapOn: "Ask Basalt"
 - inputText: "Summarize this in one line"
@@ -15,16 +10,38 @@ appId: com.adamhincu.basalt
 - tapOn: "Send"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-03-chat-sent
+- tapOn: "Ask Basalt"
+- inputText: "And what is still open?"
+- tapOn: "Send"
+- waitForAnimationToEnd
 # A tap on the chat puts the keyboard away.
 - tapOn:
     point: 50%, 25%
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-03b-chat-answer
+- swipe:
+    start: 50%, 30%
+    end: 50%, 70%
+    duration: 300
+- swipe:
+    start: 50%, 30%
+    end: 50%, 70%
+    duration: 300
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03c-scroll-button
+- tapOn:
+    text: "Scroll to Latest"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-03d-latest
 - tapOn:
     id: "tab-note"
 - waitForAnimationToEnd
 - assertVisible: "Play"
 - takeScreenshot: ${THEME}-04-note
+- tapOn: "Play"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-04b-note-played
 - repeat:
     times: 12
     commands:

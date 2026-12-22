@@ -1,0 +1,34 @@
+# Recording, from the sidebar and from the navigation bar.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start.yaml
+- runFlow: shared/open-sidebar.yaml
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "0:0[2-9]"
+    timeout: 15000
+- takeScreenshot: ${THEME}-23-record
+- tapOn: "Pause"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-24-record-paused
+- tapOn: "Play"
+- waitForAnimationToEnd
+- tapOn: "Stop"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-25-record-closed
+- tapOn: "Close Sidebar"
+- waitForAnimationToEnd
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "0:0[2-9]"
+    timeout: 15000
+- takeScreenshot: ${THEME}-26-record-header
+- tapOn: "Stop"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-27-record-header-closed

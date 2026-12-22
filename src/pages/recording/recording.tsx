@@ -1,10 +1,9 @@
-import { brandTint, buttonBorder } from "@/constants/tokens";
+import { brandTint, buttonBorder, glassButton } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import type { LibraryItem } from "@/library";
 import { ItemPage } from "@/pages/note/components/item-page";
 import { Button, Label } from "@expo/ui/swift-ui";
 import {
-  buttonStyle,
   controlSize,
   frame,
 } from "@expo/ui/swift-ui/modifiers";
@@ -19,7 +18,7 @@ export function RecordingPage({ item }: { item: LibraryItem }) {
       <Button
         onPress={() => {}}
         modifiers={[
-          buttonStyle("borderedProminent"),
+          glassButton,
           controlSize("large"),
           brandTint,
           buttonBorder.automatic,

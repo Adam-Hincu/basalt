@@ -1,5 +1,7 @@
 import {
+  color,
   flexLeading,
+  glassSurface,
   insetGroupedSurface,
   pad,
   playbackControl,
@@ -12,7 +14,6 @@ import {
   accessibilityLabel,
   buttonStyle,
   frame,
-  glassEffect,
   labelStyle,
   progressViewStyle,
 } from "@expo/ui/swift-ui/modifiers";
@@ -33,10 +34,7 @@ const glassControl = [
     width: playbackControl.size,
     height: playbackControl.size,
   }),
-  glassEffect({
-    glass: { variant: "regular", interactive: true },
-    shape: "circle",
-  }),
+  glassSurface("circle", { fallback: color.tertiaryFill }),
 ] as const;
 
 export type NoteAudioPlayerProps = {
