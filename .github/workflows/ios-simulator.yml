@@ -256,7 +256,7 @@ jobs:
               kill -INT "$recording" && wait "$recording" || true
               if [[ "$name" == *live-activity ]]; then
                 xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
-                  'subsystem CONTAINS "activitykit" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget"} OR (process == "Basalt" AND messageType IN {error, fault})' \
+                  'subsystem CONTAINS "activitykit" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
                   | grep -i "basalt\|error" | tail -n 400 > "$OUT/$theme-live-activity.txt" || true
               fi
               echo "::endgroup::"
