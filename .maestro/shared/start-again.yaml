@@ -1,0 +1,10 @@
+# Like `start.yaml`, but without installing the app again: after that iOS takes a
+# while to index its buttons, and until then they do nothing in a Live Activity.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible: "Prototype review|Note|Recording"
+    timeout: 60000

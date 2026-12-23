@@ -1,7 +1,7 @@
 # Stops a recording from the Dynamic Island, then checks that the app knows.
 appId: com.adamhincu.basalt
 ---
-- runFlow: shared/start.yaml
+- runFlow: shared/start-again.yaml
 - tapOn: "Record"
 - runFlow: shared/allow.yaml
 - extendedWaitUntil:

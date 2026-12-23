@@ -1,7 +1,7 @@
 # A recording that goes on in the Dynamic Island and on the Lock Screen.
 appId: com.adamhincu.basalt
 ---
-- runFlow: shared/start.yaml
+- runFlow: shared/start-again.yaml
 - tapOn: "Record"
 - runFlow: shared/allow.yaml
 - extendedWaitUntil:
@@ -30,9 +30,19 @@ appId: com.adamhincu.basalt
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${THEME}-32b-lock-screen-allowed
+# By place, above a notification and without one: by name it finds the app's own
+# button, behind the Lock Screen.
 - tapOn:
-    text: "Stop"
-    optional: true
+    point: 87%, 71%
+- tapOn:
+    point: 87%, 81%
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${THEME}-33-lock-screen-stopped
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-33b-app-after-lock-stop
+- assertNotVisible: "Stop"
