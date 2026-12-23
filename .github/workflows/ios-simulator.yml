@@ -93,6 +93,8 @@ jobs:
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           echo "Workspace $WORKSPACE, scheme $SCHEME"
+          # Signed to run locally: without a signature the app has no app group, and
+          # the Live Activity gets its layout through that.
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme "$SCHEME" \
@@ -100,10 +102,18 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGNING_REQUIRED=NO \
+            PROVISIONING_PROFILE_SPECIFIER= \
             build | tail -n 200
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "Minimum iOS version: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          # The simulator reads an app's groups from this section of its binary.
+          for BINARY in "$APP/$(basename "$APP" .app)" "$APP"/PlugIns/*.appex/ExpoWidgetsTarget; do
+            otool -X -s __TEXT __entitlements "$BINARY" | grep -c . > /dev/null \
+              || echo "::warning::$(basename "$BINARY") has no entitlements"
+          done
           cd "$(dirname "$APP")" && zip -qry "$RUNNER_TEMP/Basalt-simulator.zip" "$(basename "$APP")"
 
       - name: Upload simulator app

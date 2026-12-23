@@ -42,6 +42,8 @@ export function InlineStack({ title }: { title: string }) {
       screenOptions={{
         ...stackScreenOptions,
         headerLargeTitleEnabled: false,
+        // Before iOS 26 the bar would draw a line across the fade.
+        headerShadowVisible: false,
         // Ours is there instead, the same on every screen.
         scrollEdgeEffects: { top: "hidden" },
         title,

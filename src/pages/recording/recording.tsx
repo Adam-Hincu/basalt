@@ -4,6 +4,7 @@ import type { LibraryItem } from "@/library";
 import { ItemPage } from "@/pages/note/components/item-page";
 import { Button, Label } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel,
   controlSize,
   frame,
 } from "@expo/ui/swift-ui/modifiers";
@@ -22,6 +23,7 @@ export function RecordingPage({ item }: { item: LibraryItem }) {
           controlSize("large"),
           brandTint,
           buttonBorder.automatic,
+          accessibilityLabel(t("note.generateNotes")),
         ]}
       >
         <Label

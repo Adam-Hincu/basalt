@@ -53,6 +53,7 @@ import {
   useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
 import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -61,6 +62,9 @@ import { dismissKeyboard } from "../../../modules/native-window";
 import { useConversation } from "./use-conversation";
 
 const spring = Animation.spring(promptInput.spring);
+
+const reportsScrollGeometry =
+  Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 18;
 
 /** Scroll target under the last answer. */
 const END = "end";
@@ -193,6 +197,11 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
     scheduleOnRN(setAwayFromEnd, away);
   });
 
+  const latest = exchanges.at(-1)?.id;
+  // Before iOS 18 only the exchange at the top is known, not the distance left.
+  const trackTop = (top: string | null) =>
+    setAwayFromEnd(top !== null && top !== latest && top !== END);
+
   const scrollTo = useCallback(
     (target: string) => {
       withAnimation(Animation.default, () => {
@@ -211,7 +220,6 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
     chat.inputBlurRise;
 
   // Once the new exchange is laid out, so there is something to scroll to.
-  const latest = exchanges.at(-1)?.id;
   useEffect(() => {
     if (latest === undefined) return;
     const frameId = requestAnimationFrame(() => scrollTo(latest));
@@ -227,7 +235,10 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
         <ScrollView
           modifiers={[
             scrollDismissesKeyboard("interactively"),
-            scrollPosition(position, { anchor: "top" }),
+            scrollPosition(position, {
+              anchor: "top",
+              onChange: reportsScrollGeometry ? undefined : trackTop,
+            }),
             contentShape(shapes.rectangle()),
             onTapGesture(dismissKeyboard),
             ...(trackEnd ? [trackEnd] : []),
@@ -238,10 +249,10 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
           ) : (
             <VStack
               alignment="leading"
-              spacing={chat.gap}
+              spacing={chat.gap - chat.exchangeTop}
               modifiers={[
                 scrollTargetLayout(),
-                padding({ top: space.lg, horizontal: space.lg }),
+                padding({ horizontal: space.lg }),
               ]}
             >
               {exchanges.map((exchange) => (
@@ -249,7 +260,11 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
                   key={exchange.id}
                   alignment="leading"
                   spacing={chat.gap}
-                  modifiers={[flexLeading, id(exchange.id)]}
+                  modifiers={[
+                    flexLeading,
+                    padding({ top: chat.exchangeTop }),
+                    id(exchange.id),
+                  ]}
                 >
                   <PromptBubble>{exchange.prompt}</PromptBubble>
                   <Markdown source={exchange.response} />

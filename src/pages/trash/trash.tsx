@@ -1,5 +1,6 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NavigationStack } from "@/components/ui/navigation-stack";
+import { SheetStatusBar } from "@/components/ui/sheet-status-bar";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { emptyTrash } from "@/library";
@@ -36,36 +37,39 @@ export function TrashSheet({
   };
 
   return (
-    <BottomSheet
-      isPresented={isPresented}
-      onIsPresentedChange={onIsPresentedChange}
-      anchor={anchor}
-    >
-      <NavigationStack
-        modifiers={[presentationDetents(["large"], { selection: "large" })]}
+    <>
+      {isPresented ? <SheetStatusBar /> : null}
+      <BottomSheet
+        isPresented={isPresented}
+        onIsPresentedChange={onIsPresentedChange}
+        anchor={anchor}
       >
-        <NavigationStack.Header title={t("trash.title")}>
-          <NavigationStack.Toolbar placement="topBarLeading">
-            <Button
-              label={t("trash.deleteAll")}
-              systemImage="minus.circle"
-              role="destructive"
-              onPress={confirmDeleteAll}
-              modifiers={[
-                labelStyle("iconOnly"),
-                buttonStyle("plain"),
-                fg.destructive,
-              ]}
-            />
-          </NavigationStack.Toolbar>
-          <NavigationStack.Toolbar placement="topBarTrailing">
-            <NavigationStack.CloseButton
-              onPress={() => onIsPresentedChange(false)}
-            />
-          </NavigationStack.Toolbar>
-        </NavigationStack.Header>
-        <TrashList />
-      </NavigationStack>
-    </BottomSheet>
+        <NavigationStack
+          modifiers={[presentationDetents(["large"], { selection: "large" })]}
+        >
+          <NavigationStack.Header title={t("trash.title")}>
+            <NavigationStack.Toolbar placement="topBarLeading">
+              <Button
+                label={t("trash.deleteAll")}
+                systemImage="minus.circle"
+                role="destructive"
+                onPress={confirmDeleteAll}
+                modifiers={[
+                  labelStyle("iconOnly"),
+                  buttonStyle("plain"),
+                  fg.destructive,
+                ]}
+              />
+            </NavigationStack.Toolbar>
+            <NavigationStack.Toolbar placement="topBarTrailing">
+              <NavigationStack.CloseButton
+                onPress={() => onIsPresentedChange(false)}
+              />
+            </NavigationStack.Toolbar>
+          </NavigationStack.Header>
+          <TrashList />
+        </NavigationStack>
+      </BottomSheet>
+    </>
   );
 }

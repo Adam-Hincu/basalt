@@ -1,3 +1,4 @@
+import { SheetStatusBar } from "@/components/ui/sheet-status-bar";
 import { color, stackScreenOptions } from "@/constants/tokens";
 import { sheetCloseButton } from "@/navigation/sheet-close-button";
 import { useTranslation } from "@/i18n";
@@ -29,65 +30,68 @@ export default function SettingsLayout() {
   const languageBack = t("settings.language.title");
 
   return (
-    <Stack
-      screenOptions={{
-        ...stackScreenOptions,
-        headerLargeTitleEnabled: false,
-        headerBackVisible: false,
-        animation: "ios_from_right",
-      }}
-    >
-      <Stack.Screen
-        name="index"
-        options={{
-          title: t("settings.title"),
-          headerLargeTitleEnabled: true,
+    <>
+      <SheetStatusBar />
+      <Stack
+        screenOptions={{
+          ...stackScreenOptions,
+          headerLargeTitleEnabled: false,
+          headerBackVisible: false,
+          animation: "ios_from_right",
         }}
       >
-        {sheetCloseButton(t("actions.close"), goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="custom-rules"
-        options={{ title: t("settings.customRules.title") }}
-      >
-        {backButton(settingsBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="account"
-        options={{ title: t("settings.account.title") }}
-      >
-        {backButton(settingsBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="language/index"
-        options={{ title: t("settings.language.title") }}
-      >
-        {backButton(settingsBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="language/app"
-        options={{ title: t("settings.language.app") }}
-      >
-        {backButton(languageBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="language/ai-overview"
-        options={{ title: t("settings.language.aiOverview") }}
-      >
-        {backButton(languageBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="theme"
-        options={{ title: t("settings.theme.title") }}
-      >
-        {backButton(settingsBack, goBack)}
-      </Stack.Screen>
-      <Stack.Screen
-        name="about"
-        options={{ title: t("settings.about.title") }}
-      >
-        {backButton(settingsBack, goBack)}
-      </Stack.Screen>
-    </Stack>
+        <Stack.Screen
+          name="index"
+          options={{
+            title: t("settings.title"),
+            headerLargeTitleEnabled: true,
+          }}
+        >
+          {sheetCloseButton(t("actions.close"), goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="custom-rules"
+          options={{ title: t("settings.customRules.title") }}
+        >
+          {backButton(settingsBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="account"
+          options={{ title: t("settings.account.title") }}
+        >
+          {backButton(settingsBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="language/index"
+          options={{ title: t("settings.language.title") }}
+        >
+          {backButton(settingsBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="language/app"
+          options={{ title: t("settings.language.app") }}
+        >
+          {backButton(languageBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="language/ai-overview"
+          options={{ title: t("settings.language.aiOverview") }}
+        >
+          {backButton(languageBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="theme"
+          options={{ title: t("settings.theme.title") }}
+        >
+          {backButton(settingsBack, goBack)}
+        </Stack.Screen>
+        <Stack.Screen
+          name="about"
+          options={{ title: t("settings.about.title") }}
+        >
+          {backButton(settingsBack, goBack)}
+        </Stack.Screen>
+      </Stack>
+    </>
   );
 }

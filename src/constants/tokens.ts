@@ -308,6 +308,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Room left on the other side of a full-width bubble. */
     bubbleInset: space.xxxl + space.lg,
     gap: space.xl,
+    /** Part of the gap that stays above a message scrolled to under the bar. */
+    exchangeTop: space.lg,
     /** The blur starts this far above the input, and is full behind it. */
     inputBlurRise: 2 * space.xxxl,
     inputBlurRamp: 3 * space.xxxl,
