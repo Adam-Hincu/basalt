@@ -4,11 +4,11 @@ import {
   useToolbarButton,
 } from "@/components/ui/navigation-stack";
 import { SheetStatusBar } from "@/components/ui/sheet-status-bar";
-import { fg } from "@/constants/tokens";
+import { color, fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { emptyTrash } from "@/library";
 import { Button } from "@expo/ui/swift-ui";
-import { presentationDetents } from "@expo/ui/swift-ui/modifiers";
+import { presentationDetents, tint } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
@@ -54,7 +54,12 @@ export function TrashSheet({
                 systemImage="minus.circle"
                 role="destructive"
                 onPress={confirmDeleteAll}
-                modifiers={[...toolbarButton, fg.destructive]}
+                modifiers={[
+                  ...toolbarButton,
+                  fg.destructive,
+                  // What a vertical bar colors its buttons with.
+                  tint(color.destructive),
+                ]}
               />
             </NavigationStack.Toolbar>
             <NavigationStack.Toolbar placement="topBarTrailing">
