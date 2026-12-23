@@ -264,13 +264,14 @@ export function NoteAudioPlayer({
             onPress={() => skipBy(-SKIP_SECONDS)}
             modifiers={[
               buttonStyle("plain"),
+              glassControl[2],
               accessibilityLabel(t("note.audioPlayer.skipBack")),
             ]}
           >
             <Image
               systemName="gobackward.10"
               size={playbackControl.icon}
-              modifiers={glassControl}
+              modifiers={glassControl.slice(0, 2)}
             />
           </Button>
           <Button
@@ -298,11 +299,12 @@ export function NoteAudioPlayer({
                 ]}
               />
             ) : (
-              <Image
-                systemName={status.playing ? "pause.fill" : "play.fill"}
-                size={playbackControl.icon}
-                modifiers={glassControl}
-              />
+              <HStack modifiers={glassControl}>
+                <Image
+                  systemName={status.playing ? "pause.fill" : "play.fill"}
+                  size={playbackControl.icon}
+                />
+              </HStack>
             )}
           </Button>
           <Button
@@ -315,7 +317,7 @@ export function NoteAudioPlayer({
             <Image
               systemName="goforward.10"
               size={playbackControl.icon}
-              modifiers={glassControl}
+              modifiers={[glassControl[0], glassControl[2]]}
             />
           </Button>
           <Spacer />
