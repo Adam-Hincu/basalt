@@ -300,8 +300,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
     minPaddingBottom: space.lg,
-    /** Above the title where no status bar is, as beside a vertical one. */
-    minPaddingTop: space.lg,
+    /**
+     * Above the title where no status bar is, as beside a vertical one. Puts it
+     * level with a navigation bar's title there.
+     */
+    minPaddingTop: space.xxl + space.xxs,
     /** The top blur ends in the first section title's own padding, above it. */
     blurReach: space.md,
     headerRamp: space.xxxl + space.lg,

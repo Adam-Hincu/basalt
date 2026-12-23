@@ -30,6 +30,9 @@ export function useDrawerLayout() {
       panelWidth: width,
       screenLeft: 0,
       screenWidth: window.width,
+      // Its bar's buttons stay at the edge of the display, over what is left of
+      // the screen there. Only the background goes with them.
+      screenFade: insets.right > 0 ? 1 : drawer.fade,
     };
   }
 
@@ -52,5 +55,6 @@ export function useDrawerLayout() {
     panelWidth,
     screenLeft,
     screenWidth: window.width - screenLeft,
+    screenFade: drawer.fade,
   };
 }

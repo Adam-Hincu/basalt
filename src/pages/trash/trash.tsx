@@ -1,15 +1,14 @@
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { NavigationStack } from "@/components/ui/navigation-stack";
+import {
+  NavigationStack,
+  useToolbarButton,
+} from "@/components/ui/navigation-stack";
 import { SheetStatusBar } from "@/components/ui/sheet-status-bar";
 import { fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { emptyTrash } from "@/library";
 import { Button } from "@expo/ui/swift-ui";
-import {
-  buttonStyle,
-  labelStyle,
-  presentationDetents,
-} from "@expo/ui/swift-ui/modifiers";
+import { presentationDetents } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
@@ -28,6 +27,7 @@ export function TrashSheet({
   anchor,
 }: TrashSheetProps) {
   const { t } = useTranslation();
+  const toolbarButton = useToolbarButton();
 
   const confirmDeleteAll = () => {
     Alert.alert(t("trash.deleteAll"), t("trash.deleteAllMessage"), [
@@ -54,11 +54,7 @@ export function TrashSheet({
                 systemImage="minus.circle"
                 role="destructive"
                 onPress={confirmDeleteAll}
-                modifiers={[
-                  labelStyle("iconOnly"),
-                  buttonStyle("plain"),
-                  fg.destructive,
-                ]}
+                modifiers={[...toolbarButton, fg.destructive]}
               />
             </NavigationStack.Toolbar>
             <NavigationStack.Toolbar placement="topBarTrailing">

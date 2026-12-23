@@ -16,6 +16,8 @@ import type { TabMotion } from "./use-tab-motion";
 
 /** How far a screen travels for one whole tab, as a fraction of its width. */
 const TRAVEL = 0.3;
+/** Depth of a screen that waits under the one on display. */
+const UNDER = -1;
 /** A new screen gets this long, in ms, to lay out before it is shown. */
 const LAYOUT_MS = 50;
 
@@ -44,10 +46,20 @@ function offsetOf(index: number, { glide, travel, position }: TabMotion) {
   return null;
 }
 
+/** Moved sideways, and in front of or behind the others by its depth. */
+function place(x: number, depth: number) {
+  "worklet";
+  const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, depth, 1];
+  return { transform: [{ matrix }] };
+}
+
 /**
  * One tab's screen. It slides a little with the pill and is fully faded at the
  * midpoint, where the next screen takes over and fades in. It loads the first
  * time it is about to be shown.
+ *
+ * The others wait in place under it. Off to the side they would miss what
+ * changes at the edges of the display: folding an iPhone Duo moves its bars.
  *
  * The fade is a cover in the background color rather than `opacity` on the
  * screen: Liquid Glass in the navigation bar stops rendering inside a
@@ -89,18 +101,12 @@ export function TabPage({
   const pageStyle = useAnimatedStyle(() => {
     // In place, under its cover, until it is laid out: a navigation bar first
     // laid out off to the side loses its title margin and never gets it back.
-    if (!ready.get()) return { transform: [{ translateX: 0 }] };
+    if (!ready.get()) return place(0, 0);
 
+    // Only one screen shows at a time.
     const offset = offsetOf(index, motion);
-    // Only one screen shows at a time. Earlier tabs are stacked on top, so they
-    // step aside; later ones wait underneath.
-    const aside = offset === null || offset <= -0.5;
     const shown = offset !== null && Math.abs(offset) < 0.5;
-    return {
-      transform: [
-        { translateX: shown ? offset * distance : aside ? -width * 2 : 0 },
-      ],
-    };
+    return shown ? place(offset * distance, 0) : place(0, UNDER);
   });
 
   const coverStyle = useAnimatedStyle(() => {

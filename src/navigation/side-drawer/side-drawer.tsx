@@ -61,7 +61,13 @@ export type SideDrawerProps = {
  */
 export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
   const layout = useDrawerLayout();
-  const { docked, panelWidth: width, screenLeft, screenWidth } = layout;
+  const {
+    docked,
+    panelWidth: width,
+    screenLeft,
+    screenWidth,
+    screenFade,
+  } = layout;
   const displayRadius = useDisplayCornerRadius();
   const borderRadius = docked ? 0 : displayRadius;
 
@@ -165,7 +171,7 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
     transform: [{ translateX: progress.get() * width }],
   }));
   const cardCoverStyle = useAnimatedStyle(() => ({
-    opacity: progress.get() * drawer.fade,
+    opacity: progress.get() * screenFade,
   }));
   const edgeStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 

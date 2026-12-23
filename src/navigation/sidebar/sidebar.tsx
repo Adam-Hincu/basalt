@@ -54,7 +54,7 @@ export function Sidebar() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { close } = useSideDrawer();
+  const { close, docked } = useSideDrawer();
   const items = useLibraryItems();
   const activeId = useActiveId();
   const { pinned, notes, recordings } = useMemo(
@@ -62,7 +62,10 @@ export function Sidebar() {
     [items],
   );
 
-  const headerTop = Math.max(sidebar.minPaddingTop, insets.top);
+  // Docked, the status bar is over the screen beside it.
+  const headerTop = docked
+    ? sidebar.minPaddingTop
+    : Math.max(sidebar.minPaddingTop, insets.top);
   const headerHeight = headerTop + sidebar.headerHeight;
   const barBottom = Math.max(
     sidebar.minPaddingBottom,

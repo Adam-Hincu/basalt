@@ -91,6 +91,8 @@ export function RecordSheet({ source, anchor, zoomScope }: RecordSheetProps) {
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
           // Measure the bottom gap from the sheet's edge, like the top one.
           ignoreSafeArea({ edges: "bottom" }),
+          // Centered in the sheet: a vertical bar beside it takes nothing here.
+          ignoreSafeArea({ edges: "horizontal" }),
           presentationDetents(["medium", "large"], { selection: "medium" }),
           interactiveDismissDisabled(),
         ]}

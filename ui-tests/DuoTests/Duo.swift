@@ -42,8 +42,9 @@ final class Duo {
     }
     hinge.angle = degrees * .pi / 180
     rest(1.5)
-    let wide = pose == .openLandscape || pose == .book
-    device.orientation = wide ? .landscapeLeft : .portrait
+    // Upright, it opens to the side: the inner display is landscape then.
+    let turned = pose == .openPortrait || pose == .laptop
+    device.orientation = turned ? .landscapeLeft : .portrait
     rest(1.5)
   }
 
