@@ -261,18 +261,25 @@ jobs:
             # Not for a Live Activity: iOS gives its extension 10 seconds to start,
             # which a simulator that is also encoding video can miss.
             recording=
-            if [[ "$name" != 6* ]]; then
+            if [[ "$name" != 6* && "$name" != play ]]; then
               xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
               recording=$!
             fi
             started=$(date "+%Y-%m-%d %H:%M:%S")
-            maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
+            # Again when Maestro itself did not start, which says nothing about the app.
+            run() { set -o pipefail; maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" 2>&1 | tee "$RUNNER_TEMP/maestro.log"; }
+            run || { grep -q "iOS driver not ready in time" "$RUNNER_TEMP/maestro.log" && run; } \
               || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
             [[ -z "$recording" ]] || { kill -INT "$recording" && wait "$recording"; } || true
             if [[ "$name" == 6* ]]; then
               xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \
                 'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
                 | grep -i "basalt\|error" | tail -n 4000 > "$OUT/$theme-$name.txt" || true
+            fi
+            if [[ "$name" == play ]]; then
+              xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \
+                'process == "Basalt" AND (subsystem CONTAINS "coremedia" OR subsystem CONTAINS "avfaudio" OR subsystem CONTAINS "coreaudio" OR category == "EventDispatcher" OR messageType == error)' \
+                | tail -n 6000 > "$OUT/$theme-$name.txt" || true
             fi
             echo "::endgroup::"
           done
