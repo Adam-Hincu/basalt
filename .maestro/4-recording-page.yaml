@@ -11,9 +11,10 @@ appId: com.adamhincu.basalt
 - tapOn: "Walk to the office"
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-16-recording
-# Maestro does not find "Generate Notes", though it is there under that name.
-# The iPhone Duo's tests, which use XCTest, check it instead.
-- tapOn: "Play"
+# Maestro does not find "Generate Notes" and "Play" every time, though they are
+# there under those names: the iPhone Duo's tests, which use XCTest, find them.
+- tapOn:
+    point: 50%, 31%
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-17-recording-played
 - runFlow: shared/open-sidebar.yaml

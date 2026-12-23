@@ -1,0 +1,6 @@
+# Answers the microphone prompt, for when `permissions` came too late to skip it.
+appId: com.adamhincu.basalt
+---
+- tapOn:
+    text: "Allow"
+    optional: true

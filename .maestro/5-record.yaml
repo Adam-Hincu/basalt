@@ -4,6 +4,7 @@ appId: com.adamhincu.basalt
 - runFlow: shared/start.yaml
 - runFlow: shared/open-sidebar.yaml
 - tapOn: "Record"
+- runFlow: shared/allow-microphone.yaml
 - extendedWaitUntil:
     visible: "Stop"
     timeout: 15000
