@@ -1,0 +1,21 @@
+diff --git a/node_modules/expo-widgets/ios/Widgets/Utils.swift b/node_modules/expo-widgets/ios/Widgets/Utils.swift
+index 76b2199..1577a75 100644
+--- a/node_modules/expo-widgets/ios/Widgets/Utils.swift
++++ b/node_modules/expo-widgets/ios/Widgets/Utils.swift
+@@ -121,10 +121,15 @@ func getLiveActivityEnvironment(for environment: EnvironmentValues, in context:
+   var env: [String: Any] = [
+     "colorScheme": "\(environment.colorScheme)",
+     "isLuminanceReduced": environment.isLuminanceReduced,
+-    "isActivityFullscreen": environment.isActivityFullscreen,
++    "isActivityFullscreen": false,
+     "isStale": context.isStale
+   ]
+ 
++  // The SDK says iOS 16.1, but WidgetKit on iOS 17.5 does not have this symbol:
++  // calling it there crashes the extension before anything is drawn.
++  if #available(iOS 26.0, *) {
++    env["isActivityFullscreen"] = environment.isActivityFullscreen
++  }
+   if #available(iOS 18.0, *) {
+     env["isActivityUpdateReduced"] = environment.isActivityUpdateReduced
+     env["activityFamily"] = "\(environment.activityFamily)"

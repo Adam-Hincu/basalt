@@ -56,13 +56,15 @@
     "@resvg/resvg-js": "^2.6.2",
     "@types/mdast": "^4.0.4",
     "@types/react": "~19.3.0",
+    "patch-package": "^8.0.1",
     "sharp": "^0.35.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "ios": "expo start --ios",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "postinstall": "patch-package"
   },
   "private": true,
   "overrides": {
