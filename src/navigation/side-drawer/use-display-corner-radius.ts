@@ -21,31 +21,27 @@ const RADIUS_BY_SIZE: Record<string, number> = {
   "440x956": 62,
 };
 
-/** By window size: an iPhone Duo has two displays. */
-const known = new Map<string, number>();
-
-/** Radius of the physical display's corners. */
+/** Radius of the physical display's corners. An iPhone Duo has two displays. */
 export function useDisplayCornerRadius() {
   const { width, height } = useWindowDimensions();
   const size = `${width}x${height}`;
-  const [, setLoaded] = useState<string | null>(null);
+  const [known, setKnown] = useState<Record<string, number>>({});
+  const loaded = size in known;
 
   useEffect(() => {
-    if (known.has(size)) return;
-    let mounted = true;
+    if (loaded) return;
+    // Folded or opened in the meantime: that size asks for itself.
+    let current = true;
     void getDisplayCornerRadius()
-      .then((next) => {
-        if (next === null) return;
-        // Folded or opened in the meantime: that size asks for itself.
-        if (!mounted) return;
-        known.set(size, next);
-        setLoaded(size);
+      .then((radius) => {
+        if (radius === null || !current) return;
+        setKnown((all) => ({ ...all, [size]: radius }));
       })
       .catch(() => {});
     return () => {
-      mounted = false;
+      current = false;
     };
-  }, [size]);
+  }, [loaded, size]);
 
-  return known.get(size) ?? RADIUS_BY_SIZE[size] ?? 0;
+  return known[size] ?? RADIUS_BY_SIZE[size] ?? 0;
 }

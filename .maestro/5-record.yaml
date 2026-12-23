@@ -30,5 +30,8 @@ appId: com.adamhincu.basalt
     timeout: 15000
 - takeScreenshot: ${THEME}-26-record-header
 - tapOn: "Stop"
+- extendedWaitUntil:
+    notVisible: "Stop"
+    timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-27-record-header-closed

@@ -237,7 +237,7 @@ jobs:
 
       - name: Capture screenshots
         env:
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 480000
         run: |
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
@@ -252,6 +252,11 @@ jobs:
               maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
                 || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
               kill -INT "$recording" && wait "$recording" || true
+              if [[ "$name" == *live-activity ]]; then
+                xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
+                  'subsystem CONTAINS "activitykit" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget"} OR (process == "Basalt" AND messageType IN {error, fault})' \
+                  | grep -i "basalt\|error" | tail -n 400 > "$OUT/$theme-live-activity.txt" || true
+              fi
               echo "::endgroup::"
             done
             find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
@@ -308,16 +313,8 @@ jobs:
       # The hinge only moves in a runtime as new as the tests.
       - name: Download iPhone Duo runtime
         run: |
+          xcodebuild -downloadPlatform iOS
           xcrun simctl list runtimes
-          xcodebuild -help | grep -i -A3 "download\|platform iOS" || true
-          xcodebuild -downloadPlatform iOS || true
-          xcodebuild -downloadAllPlatforms -help 2>&1 | head -5 || true
-          xcrun simctl list runtimes
-          xcrun simctl help | head -80
-          xcrun simctl help ui || true
-          xcrun simctl help io || true
-          ls /Applications/Xcode_27.3.app/Contents/Developer/Applications /Applications/Xcode_27.3.app/Contents/Developer/usr/bin
-          df -h / | tail -1
 
       - name: Download simulator app
         uses: actions/download-artifact@v4
@@ -389,7 +386,6 @@ jobs:
           OUT="$RUNNER_TEMP/screenshots"; RAW="$RUNNER_TEMP/raw"
           mkdir -p "$OUT/layouts" "$RAW"
           cp "$RUNNER_TEMP/duo.log" "$OUT/" || true
-          xcrun simctl io "$UDID" screenshot "$OUT/$THEME-last.png" || true
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/duo.xcresult" --output-path "$RAW" || true
           THEME="$THEME" RAW="$RAW" OUT="$OUT" python3 -c '
           import json,os,re,shutil

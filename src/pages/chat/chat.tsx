@@ -42,6 +42,7 @@ import {
   frame,
   id,
   multilineTextAlignment,
+  onGeometryChange,
   onTapGesture,
   opacity,
   padding,
@@ -198,9 +199,13 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
   });
 
   const latest = exchanges.at(-1)?.id;
-  // Before iOS 18 only the exchange at the top is known, not the distance left.
-  const trackTop = (top: string | null) =>
-    setAwayFromEnd(top !== null && top !== latest && top !== END);
+  // Before iOS 18 there is no scroll geometry: compare where the two end.
+  const contentEnd = useSharedValue(0);
+  const viewEnd = useSharedValue(0);
+  const compareEnds = () =>
+    setAwayFromEnd(
+      contentEnd.get() - viewEnd.get() > chat.scrollButtonAfter,
+    );
 
   const scrollTo = useCallback(
     (target: string) => {
@@ -235,13 +240,18 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
         <ScrollView
           modifiers={[
             scrollDismissesKeyboard("interactively"),
-            scrollPosition(position, {
-              anchor: "top",
-              onChange: reportsScrollGeometry ? undefined : trackTop,
-            }),
+            scrollPosition(position, { anchor: "top" }),
             contentShape(shapes.rectangle()),
             onTapGesture(dismissKeyboard),
             ...(trackEnd ? [trackEnd] : []),
+            ...(reportsScrollGeometry
+              ? []
+              : [
+                  onGeometryChange(({ y, height }) => {
+                    viewEnd.set(y + height);
+                    compareEnds();
+                  }),
+                ]),
           ]}
         >
           {exchanges.length === 0 ? (
@@ -275,6 +285,14 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
                 modifiers={[
                   frame({ height: aboveSafeArea + promptInput.height + space.md }),
                   id(END),
+                  ...(reportsScrollGeometry
+                    ? []
+                    : [
+                        onGeometryChange(({ y, height }) => {
+                          contentEnd.set(y + height);
+                          compareEnds();
+                        }),
+                      ]),
                 ]}
               />
             </VStack>
