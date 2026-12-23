@@ -18,7 +18,9 @@ let queue: Promise<void> = Promise.resolve();
 
 /** In order, and never in the way: recording works without a Live Activity. */
 function enqueue(work: () => Promise<void> | void) {
-  queue = queue.then(work).catch(() => undefined);
+  queue = queue
+    .then(work)
+    .catch((error) => console.error("The Live Activity failed", error));
 }
 
 /**
