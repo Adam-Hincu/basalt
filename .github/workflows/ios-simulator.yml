@@ -26,6 +26,10 @@ on:
         description: Id of an earlier run to take the native app from, with the current JavaScript (skips the slow build)
         required: false
         type: string
+      flow:
+        description: Only the flows whose name starts with this, e.g. 6 (iPhone Duo not included)
+        required: false
+        type: string
 
 concurrency:
   group: ios-simulator-${{ github.ref }}-${{ inputs.ios }}
@@ -238,13 +242,14 @@ jobs:
       - name: Capture screenshots
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 480000
+          FLOW: ${{ inputs.flow }}
         run: |
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            for flow in .maestro/*.yaml; do
+            for flow in .maestro/"$FLOW"*.yaml; do
               name=$(basename "$flow" .yaml)
               echo "::group::$theme $name"
               # A recording left running by a failed flow slows down everything after it.
@@ -257,10 +262,12 @@ jobs:
               if [[ "$name" == *live-activity ]]; then
                 xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
                   'subsystem CONTAINS "activitykit" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
-                  | grep -i "basalt\|error" | tail -n 400 > "$OUT/$theme-live-activity.txt" || true
+                  | grep -i "basalt\|error" | tail -n 1500 > "$OUT/$theme-live-activity.txt" || true
               fi
               echo "::endgroup::"
             done
+            # The app's own crashes, and those of its widget extension.
+            find "$HOME/Library/Logs/DiagnosticReports" \( -name "Basalt*.ips" -o -name "ExpoWidgetsTarget*.ips" \) -exec cp {} "$OUT/" \; || true
             find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           done
           ls -la "$OUT"
