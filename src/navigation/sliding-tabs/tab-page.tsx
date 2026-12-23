@@ -87,9 +87,9 @@ export function TabPage({
   }, [loaded, ready]);
 
   const pageStyle = useAnimatedStyle(() => {
-    // In place but unseen until it is laid out: a navigation bar first laid out
-    // off to the side loses its title margin and never gets it back.
-    if (!ready.get()) return { opacity: 0, transform: [{ translateX: 0 }] };
+    // In place, under its cover, until it is laid out: a navigation bar first
+    // laid out off to the side loses its title margin and never gets it back.
+    if (!ready.get()) return { transform: [{ translateX: 0 }] };
 
     const offset = offsetOf(index, motion);
     // Only one screen shows at a time. Earlier tabs are stacked on top, so they
@@ -97,7 +97,6 @@ export function TabPage({
     const aside = offset === null || offset <= -0.5;
     const shown = offset !== null && Math.abs(offset) < 0.5;
     return {
-      opacity: 1,
       transform: [
         { translateX: shown ? offset * distance : aside ? -width * 2 : 0 },
       ],
@@ -105,6 +104,7 @@ export function TabPage({
   });
 
   const coverStyle = useAnimatedStyle(() => {
+    if (!ready.get()) return { opacity: 1 };
     if (motion.glide.get()) {
       const offset = offsetOf(index, motion) ?? 1;
       return { opacity: Math.min(1, Math.abs(offset) * 2) };
