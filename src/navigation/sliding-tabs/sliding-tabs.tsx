@@ -1,12 +1,14 @@
 import { color } from "@/constants/tokens";
 import type { Href } from "expo-router";
+import { useVerticalBarEdgeIOS } from "expo-status-bar";
 import { TabSlot, useTabsWithTriggers } from "expo-router/ui";
-import { use, useCallback } from "react";
+import { use, useCallback, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { SideDrawerContext } from "../side-drawer";
 import { TabBar, type TabBarItem } from "./tab-bar";
 import { TabPage } from "./tab-page";
+import { TabsContext } from "./tabs-context";
 import { useTabMotion } from "./use-tab-motion";
 
 export type SlidingTab = TabBarItem & {
@@ -74,6 +76,12 @@ export function SlidingTabs({ tabs, barHidden = false }: SlidingTabsProps) {
     blocks: use(SideDrawerContext)?.dragRef,
   });
 
+  const vertical = useVerticalBarEdgeIOS() !== null;
+  const surrounding = useMemo(
+    () => (barHidden ? null : { items: tabs, index, activate }),
+    [activate, barHidden, index, tabs],
+  );
+
   return (
     <View style={styles.root}>
       <NavigationContent>
@@ -96,13 +104,15 @@ export function SlidingTabs({ tabs, barHidden = false }: SlidingTabsProps) {
                   focused={isFocused}
                   motion={motion}
                 >
-                  {descriptor.render()}
+                  <TabsContext value={surrounding}>
+                    {descriptor.render()}
+                  </TabsContext>
                 </TabPage>
               );
             }}
           />
         </View>
-        {barHidden ? null : (
+        {barHidden || vertical ? null : (
           <TabBar
             items={tabs}
             index={index}

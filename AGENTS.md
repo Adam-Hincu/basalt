@@ -24,7 +24,7 @@ You are a professional iOS designer and we are building a native iOS-only app, n
 
 If you need documentation at any point, always refer to the official Expo UI SwiftUI documentation: https://docs.expo.dev/versions/latest/sdk/ui/swift-ui/
 
-If you need color documentation at any point, always refer to the official Expo Router Color documentation: https://docs.expo.dev/versions/v57.0.0/sdk/router/color/
+If you need color documentation at any point, always refer to the official Expo Router Color documentation: https://docs.expo.dev/versions/v58.0.0/sdk/router/color/
 
 ## Loading spinners
 
@@ -54,7 +54,7 @@ Never start a build, workflow run, or any other GitHub Actions job on your own. 
 
 Do not add workflow triggers that start runs automatically (`push`, `pull_request`, `schedule`, and so on). Workflows run only through `workflow_dispatch`, started by hand.
 
-When the user asks for a run, use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. EAS builds on runners must be local (`eas build --local`), never cloud builds (see the EAS section). Existing workflows live in `.github/workflows/`: `ios-simulator.yml` builds the app for the iOS Simulator without EAS and captures screenshots and video (choose iOS 27, 26, 17, or two together); `eas-build.yml` makes local EAS builds (development, preview, production) for real devices; `eas-upload.yml` sends the IPA from a finished `eas-build.yml` run to Expo and gives an install link, without rebuilding.
+When the user asks for a run, use only the standard runners (for example `macos-latest`, `ubuntu-latest`); larger runners are billed. EAS builds on runners must be local (`eas build --local`), never cloud builds (see the EAS section). Existing workflows live in `.github/workflows/`: `ios-simulator.yml` builds the app for the iOS Simulator without EAS and captures screenshots and video (choose iOS 27, 26, 17, or the iPhone Duo, which `ui-tests/` folds and opens); `eas-build.yml` makes local EAS builds (development, preview, production) for real devices; `eas-upload.yml` sends the IPA from a finished `eas-build.yml` run to Expo and gives an install link, without rebuilding.
 
 ## Testing and screenshots
 

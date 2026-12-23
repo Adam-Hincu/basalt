@@ -3,6 +3,8 @@ import type { GestureType } from "react-native-gesture-handler";
 
 export type SideDrawerContextValue = {
   isOpen: boolean;
+  /** The panel stays beside the screen: there is nothing to open or close. */
+  docked: boolean;
   open: () => void;
   close: () => void;
   /**

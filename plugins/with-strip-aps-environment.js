@@ -1,7 +1,7 @@
 const { withEntitlementsPlist } = require("expo/config-plugins");
 
 /**
- * expo-widgets 57.0.19 always writes `aps-environment` during prebuild, even
+ * expo-widgets always writes `aps-environment` during prebuild, even
  * when `enablePushNotifications` is false. That forces Push Notifications onto
  * the App ID and breaks Ad Hoc signing (`development` vs `production`).
  * Strip it unless Live Activity push is explicitly enabled.

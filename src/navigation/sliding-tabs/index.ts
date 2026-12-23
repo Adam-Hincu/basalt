@@ -5,4 +5,5 @@
  * tab's content above the bar with `useTabBarInset()`.
  */
 export { SlidingTabs, type SlidingTab } from "./sliding-tabs";
+export { useSurroundingTabs } from "./tabs-context";
 export { useTabBarInset } from "./use-tab-bar-inset";

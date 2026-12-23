@@ -33,7 +33,7 @@ export function savePersisted(snapshot: PersistedJob): BasaltResult<PersistedJob
     if (!file.exists) {
       file.create({ intermediates: true, overwrite: true });
     }
-    file.write(JSON.stringify(snapshot));
+    file.writeSync(JSON.stringify(snapshot));
     return ok(snapshot);
   } catch (cause) {
     return fail(error("PERSIST", "Could not store the job", true, { cause: String(cause) }));

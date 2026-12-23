@@ -24,7 +24,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider value={navigationTheme(colorScheme)}>
+    <ThemeProvider value={navigationTheme(colorScheme ?? "light")}>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{

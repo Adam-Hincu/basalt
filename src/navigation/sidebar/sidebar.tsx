@@ -62,7 +62,8 @@ export function Sidebar() {
     [items],
   );
 
-  const headerHeight = insets.top + sidebar.headerHeight;
+  const headerTop = Math.max(sidebar.minPaddingTop, insets.top);
+  const headerHeight = headerTop + sidebar.headerHeight;
   const barBottom = Math.max(
     sidebar.minPaddingBottom,
     insets.bottom - sidebar.bottomOverlap,
@@ -84,7 +85,8 @@ export function Sidebar() {
         contentStyle={{
           paddingTop: headerHeight,
           paddingBottom: barHeight + sidebar.sectionGap,
-          paddingHorizontal: sidebar.margin - sidebar.rowInset,
+          paddingLeft: insets.left + sidebar.margin - sidebar.rowInset,
+          paddingRight: sidebar.margin - sidebar.rowInset,
         }}
       >
         <VStack
@@ -138,7 +140,10 @@ export function Sidebar() {
 
       <View
         pointerEvents="box-none"
-        style={[styles.header, { top: insets.top }]}
+        style={[
+          styles.header,
+          { top: headerTop, left: insets.left + sidebar.margin },
+        ]}
       >
         <Image
           source={logo}
@@ -181,6 +186,7 @@ export function Sidebar() {
 
       <SidebarBar
         bottom={barBottom}
+        left={insets.left + sidebar.margin}
         onSettings={() => router.push("/settings")}
       />
     </View>
@@ -193,7 +199,6 @@ const styles = StyleSheet.create({
   },
   header: {
     position: "absolute",
-    left: sidebar.margin,
     right: sidebar.margin,
     height: sidebar.titleHeight,
     flexDirection: "row",

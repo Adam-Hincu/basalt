@@ -7,7 +7,7 @@ import { stop } from "./stop";
 import { STOP_TARGET } from "./targets";
 
 let started = false;
-let appState: AppStateStatus = AppState.currentState;
+let appState = (AppState.currentState ?? "active") as AppStateStatus;
 let syncing = false;
 
 export function startRecovery() {

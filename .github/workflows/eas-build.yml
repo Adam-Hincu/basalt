@@ -42,7 +42,7 @@ env:
 jobs:
   build-ios:
     name: Build iOS (${{ github.event.inputs.profile || 'development' }})
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions:
       contents: read
@@ -85,7 +85,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: "27.2"
 
       - name: Cache CocoaPods specs
         uses: actions/cache@v4
@@ -99,9 +99,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: xcode-dd-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eas.json', 'app.json') }}
+          key: xcode-27-dd-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eas.json', 'app.json') }}
           restore-keys: |
-            xcode-dd-${{ runner.os }}-
+            xcode-27-dd-${{ runner.os }}-
 
       - name: Configure App Store Connect API key
         env:

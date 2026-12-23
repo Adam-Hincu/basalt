@@ -1,6 +1,5 @@
 import { tabBar } from "@/constants/tokens";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import type { ComponentProps } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
   GestureDetector,
@@ -14,7 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { useTabBarInset } from "./use-tab-bar-inset";
-import { FOLLOW_SPRING, type TabMotion } from "./use-tab-motion";
+import { FOLLOW_SPRING, type TabMotion, type useTabMotion } from "./use-tab-motion";
 
 type SymbolName = Extract<SymbolViewProps["name"], string>;
 
@@ -30,7 +29,7 @@ type TabBarProps = {
   items: readonly TabBarItem[];
   index: number;
   motion: TabMotion;
-  gesture: ComponentProps<typeof GestureDetector>["gesture"];
+  gesture: ReturnType<typeof useTabMotion>["gesture"];
   onActivate: (index: number) => void;
 };
 

@@ -284,7 +284,7 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
             the safe area, and rides on the keyboard with it. */}
         <Group
           modifiers={[
-            frame({ maxWidth: Infinity, height: inputBlurHeight }),
+            frame({ height: inputBlurHeight }),
             padding({ bottom: -insets.bottom }),
           ]}
         >

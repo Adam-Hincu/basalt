@@ -237,6 +237,13 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** Share of the screen's width. The rest stays visible, to tap or drag back. */
     width: 0.88,
     /**
+     * From this window width on, the panel is docked beside the screen: its own
+     * width, or its share of a window where that would leave the screen narrow.
+     */
+    dockedFrom: space.xxxl * 19,
+    dockedWidth: space.xxxl * 10,
+    dockedShare: 0.42,
+    /**
      * The panel starts a little smaller and invisible. It reaches full size with
      * the pull, and is fully visible this far into it.
      */
@@ -293,6 +300,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The bar sits this much into the home-indicator inset. */
     bottomOverlap: space.sm,
     minPaddingBottom: space.lg,
+    /** Above the title where no status bar is, as beside a vertical one. */
+    minPaddingTop: space.lg,
     /** The top blur ends in the first section title's own padding, above it. */
     blurReach: space.md,
     headerRamp: space.xxxl + space.lg,

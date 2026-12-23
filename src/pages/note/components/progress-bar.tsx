@@ -670,7 +670,7 @@ export function ProgressBar({
       >
         <Group
           modifiers={[
-            frame({ maxWidth: Infinity, height: TRACK_HEIGHT_ACTIVE }),
+            frame({ height: TRACK_HEIGHT_ACTIVE }),
           ]}
         >
           <RNHostView>
@@ -716,7 +716,7 @@ export function ProgressBar({
       </VStack>
 
       <Group
-        modifiers={[frame({ maxWidth: Infinity, height: HITBOX_HEIGHT })]}
+        modifiers={[frame({ height: HITBOX_HEIGHT })]}
       >
         <RNHostView>
           <GestureHandlerRootView style={styles.gestureRoot}>

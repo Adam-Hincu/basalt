@@ -1,4 +1,5 @@
 import type { TableNode } from "@/api/markdown";
+import { useScreenWidth } from "@/components/ui/screen-width";
 import {
   fontStyle,
   pad,
@@ -15,7 +16,6 @@ import {
   multilineTextAlignment,
 } from "@expo/ui/swift-ui/modifiers";
 import { Fragment } from "react";
-import { useWindowDimensions } from "react-native";
 
 import { MarkdownInlines } from "../../MarkdownInline";
 import { layoutTable, type TableColumn } from "./column-layout";
@@ -47,7 +47,7 @@ function cellModifiers(
 
 /** A native grid, which sizes its columns itself. It scrolls if it is wide. */
 export function MarkdownTable({ node }: { node: TableNode }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const { rows, columns, scrolls } = layoutTable(node, width - 2 * space.xl);
   if (rows.length === 0 || columns.length === 0) return null;
 

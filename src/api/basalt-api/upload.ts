@@ -360,11 +360,11 @@ function payloadFile(
       reader.offset = offset;
       let left = byteSize;
       while (left > 0) {
-        const next = reader.readBytes(Math.min(1024 * 1024, left));
+        const next = reader.readBytesSync(Math.min(1024 * 1024, left));
         if (next.byteLength === 0) {
           break;
         }
-        writer.writeBytes(next);
+        writer.writeBytesSync(next);
         left -= next.byteLength;
       }
     } finally {

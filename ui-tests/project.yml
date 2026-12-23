@@ -1,0 +1,24 @@
+# UI tests that fold and open an iPhone Duo, which Maestro cannot. The project
+# is generated with XcodeGen; `.github/workflows/ios-simulator.yml` runs it.
+name: BasaltUITests
+options:
+  bundleIdPrefix: com.adamhincu.basalt.uitests
+  deploymentTarget:
+    iOS: "27.1"
+settings:
+  SWIFT_VERSION: "6.0"
+  CODE_SIGN_IDENTITY: "-"
+  GENERATE_INFOPLIST_FILE: YES
+targets:
+  DuoTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: DuoTests
+schemes:
+  DuoTests:
+    build:
+      targets:
+        DuoTests: [test]
+    test:
+      targets:
+        - DuoTests

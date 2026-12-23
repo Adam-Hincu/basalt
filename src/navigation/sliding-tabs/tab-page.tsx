@@ -1,7 +1,8 @@
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
+import { useScreenWidth } from "@/components/ui/screen-width";
 import { color, tabBar } from "@/constants/tokens";
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -60,7 +61,7 @@ export function TabPage({
   motion,
   children,
 }: TabPageProps) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const { height: barHeight } = useTabBarInset();
   const reduceMotion = useReducedMotion();
   const distance = reduceMotion ? 0 : width * TRAVEL;

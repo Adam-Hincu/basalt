@@ -40,7 +40,7 @@ function save(preference: AppearancePreference) {
     if (!file.exists) {
       file.create();
     }
-    file.write(preference);
+    file.writeSync(preference);
   } catch {
     // Selection still applies for this session if persist fails.
   }

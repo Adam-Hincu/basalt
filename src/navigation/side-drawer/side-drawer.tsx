@@ -1,12 +1,15 @@
 import { cornerStyle, drawer } from "@/constants/tokens";
+import { ScreenWidthContext } from "@/components/ui/screen-width";
 import * as Haptics from "expo-haptics";
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -26,6 +29,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { dismissKeyboard } from "../../../modules/native-window";
 import { SideDrawerContext } from "./context";
 import { useDisplayCornerRadius } from "./use-display-corner-radius";
+import { useDrawerLayout } from "./use-drawer-layout";
 
 /** Up or down travel that leaves the touch to the list under it. */
 const VERTICAL_SLOP = 12;
@@ -48,13 +52,18 @@ export type SideDrawerProps = {
  * own corners: it slides aside, fades, and clips everything inside it, bars and
  * blurs included. Drag right anywhere to open, left to close.
  *
+ * In a wide window the panel is docked instead, always in view beside the
+ * screen. The views stay the same ones, so nothing in them is lost when an
+ * iPhone Duo is folded or opened.
+ *
  * Both fades are covers in the background color rather than `opacity`: Liquid
  * Glass stops rendering inside a translucent parent.
  */
 export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
-  const window = useWindowDimensions();
-  const width = Math.round(window.width * drawer.width);
-  const borderRadius = useDisplayCornerRadius();
+  const layout = useDrawerLayout();
+  const { docked, panelWidth: width, screenLeft, screenWidth } = layout;
+  const displayRadius = useDisplayCornerRadius();
+  const borderRadius = docked ? 0 : displayRadius;
 
   const [isOpen, setIsOpen] = useState(false);
   const dragRef = useRef<GestureType | undefined>(undefined);
@@ -88,6 +97,19 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
     [onSettle, progress, target],
   );
 
+  // Docked, the screen is in its own place, and it is what is left once the
+  // window is narrow again.
+  useEffect(() => {
+    if (!docked) return;
+    setIsOpen(false);
+    scheduleOnUI(() => {
+      "worklet";
+      cancelAnimation(progress);
+      target.set(0);
+      progress.set(0);
+    });
+  }, [docked, progress, target]);
+
   const open = useCallback(() => {
     dismissKeyboard();
     scheduleOnUI(settle, 1, 0);
@@ -96,6 +118,7 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
 
   const drag = useMemo(() => {
     const pan = Gesture.Pan()
+      .enabled(!docked)
       .withRef(dragRef)
       .failOffsetY([-VERTICAL_SLOP, VERTICAL_SLOP])
       .onStart((event) => {
@@ -117,20 +140,26 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
     return isOpen
       ? pan.activeOffsetX([-drawer.dragStart, drawer.dragStart])
       : pan.activeOffsetX(drawer.dragStart).failOffsetX(-BACKWARD_SLOP);
-  }, [dragStart, isOpen, progress, settle, width]);
+  }, [docked, dragStart, isOpen, progress, settle, width]);
 
   const panelStyle = useAnimatedStyle(() => ({
     transform: [
-      { scale: interpolate(progress.get(), [0, 1], [drawer.restScale, 1]) },
+      {
+        scale: docked
+          ? 1
+          : interpolate(progress.get(), [0, 1], [drawer.restScale, 1]),
+      },
     ],
   }));
   const panelCoverStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      progress.get(),
-      [0, drawer.visibleAt],
-      [1, 0],
-      Extrapolation.CLAMP,
-    ),
+    opacity: docked
+      ? 0
+      : interpolate(
+          progress.get(),
+          [0, drawer.visibleAt],
+          [1, 0],
+          Extrapolation.CLAMP,
+        ),
   }));
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: progress.get() * width }],
@@ -141,8 +170,8 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
   const edgeStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
   const context = useMemo(
-    () => ({ isOpen, open, close, dragRef }),
-    [close, isOpen, open],
+    () => ({ isOpen, docked, open, close, dragRef }),
+    [close, docked, isOpen, open],
   );
 
   return (
@@ -151,8 +180,8 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
         <GestureDetector gesture={drag}>
           <View collapsable={false} style={styles.root}>
             <Animated.View
-              accessibilityElementsHidden={!isOpen}
-              pointerEvents={isOpen ? "auto" : "none"}
+              accessibilityElementsHidden={!isOpen && !docked}
+              pointerEvents={isOpen || docked ? "auto" : "none"}
               style={[styles.panel, { width }, panelStyle]}
             >
               {/* Own layers, never flattened: otherwise a `zIndex` inside the
@@ -167,7 +196,13 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
             </Animated.View>
 
             <Animated.View
-              style={[styles.layer, styles.card, { borderRadius }, cardStyle]}
+              style={[
+                styles.layer,
+                styles.card,
+                docked ? null : styles.raised,
+                { borderRadius, left: screenLeft },
+                cardStyle,
+              ]}
             >
               <View
                 accessibilityElementsHidden={isOpen}
@@ -175,7 +210,9 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
                 style={[styles.layer, styles.clip, { borderRadius }]}
               >
                 <View collapsable={false} style={styles.layer}>
-                  {children}
+                  <ScreenWidthContext value={docked ? screenWidth : null}>
+                    {children}
+                  </ScreenWidthContext>
                 </View>
                 <Animated.View
                   pointerEvents="none"
@@ -186,6 +223,9 @@ export function SideDrawer({ content, closeLabel, children }: SideDrawerProps) {
                 pointerEvents="none"
                 style={[styles.layer, styles.edge, { borderRadius }, edgeStyle]}
               />
+              {docked ? (
+                <View pointerEvents="none" style={styles.divider} />
+              ) : null}
               {isOpen ? (
                 <Pressable
                   accessibilityLabel={closeLabel}
@@ -219,7 +259,15 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: drawer.background,
     borderCurve: cornerStyle,
-    ...drawer.shadow,
+  },
+  raised: drawer.shadow,
+  divider: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: StyleSheet.hairlineWidth,
+    backgroundColor: drawer.edge,
   },
   clip: {
     borderCurve: cornerStyle,

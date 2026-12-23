@@ -60,12 +60,12 @@ export async function update(input: UpdateInput): Promise<FileResult<UpdateOutpu
 
   try {
     if (typeof input.contents === "string") {
-      file.data.write(input.contents, {
+      file.data.writeSync(input.contents, {
         append: input.append === true,
         encoding: input.encoding === "base64" ? "base64" : "utf8",
       });
     } else {
-      file.data.write(input.contents, { append: input.append === true });
+      file.data.writeSync(input.contents, { append: input.append === true });
     }
   } catch (cause) {
     return fail(fromUnknown(cause, resolved.data.uri));

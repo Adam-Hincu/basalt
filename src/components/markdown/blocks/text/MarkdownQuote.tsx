@@ -14,7 +14,7 @@ type MarkdownQuoteProps = {
 };
 
 const bar = [
-  frame({ width: space.xs, maxHeight: Infinity }),
+  frame({ width: space.xs }),
   background(markdownQuote.bar, squircle("control")),
 ];
 const content = [flexLeading, pad.y("xs")];

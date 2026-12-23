@@ -17,11 +17,13 @@ import { StyleSheet } from "react-native";
 type SidebarBarProps = {
   /** Distance from the bottom edge of the screen. */
   bottom: number;
+  /** Distance from the left edge of the screen. */
+  left: number;
   onSettings: () => void;
 };
 
 /** Settings, trash, and record, floating over the end of the list. */
-export function SidebarBar({ bottom, onSettings }: SidebarBarProps) {
+export function SidebarBar({ bottom, left, onSettings }: SidebarBarProps) {
   const { t } = useTranslation();
   const [trashOpen, setTrashOpen] = useState(false);
 
@@ -29,7 +31,7 @@ export function SidebarBar({ bottom, onSettings }: SidebarBarProps) {
     <Host
       seedColor={color.tint}
       ignoreSafeArea="all"
-      style={[styles.bar, { bottom }]}
+      style={[styles.bar, { bottom, left }]}
     >
       <HStack spacing={sidebar.barGap}>
         <Button
@@ -83,7 +85,6 @@ export function SidebarBar({ bottom, onSettings }: SidebarBarProps) {
 const styles = StyleSheet.create({
   bar: {
     position: "absolute",
-    left: sidebar.margin,
     right: sidebar.margin,
     height: sidebar.control,
   },
