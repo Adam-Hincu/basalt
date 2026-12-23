@@ -69,13 +69,13 @@ final class DuoTests: XCTestCase {
     duo.tap("Rename")
     duo.shoot("rename")
     duo.tap("Cancel")
-    duo.tap("Kitchen renovation")
+    duo.tap("Biology lecture 12")
     duo.shoot("picked")
     duo.hold(.openPortrait)
     duo.shoot("picked-portrait")
     duo.hold(.closed)
     duo.shoot("picked-closed")
-    duo.see(duo.app.staticTexts["Kitchen renovation"].firstMatch)
+    duo.see(duo.app.staticTexts["Biology lecture 12"].firstMatch)
   }
 
   func testRecordingInEveryPose() {

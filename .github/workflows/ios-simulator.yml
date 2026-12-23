@@ -394,6 +394,10 @@ jobs:
             for a in test["attachments"]:
               name,ext=os.path.splitext(a["suggestedHumanReadableName"])
               name=re.sub(r"_\d+_[0-9A-F-]{36}$","",name)
+              # Xcode adds its own when a test fails, and an upload refuses
+              # some of the characters in their names.
+              if ext not in (".png",".txt",".mp4") or name.startswith("Debug description"): continue
+              name=re.sub(r"[^\w .-]","",name)
               folder=out+"/layouts" if ext==".txt" else out
               shutil.copy(raw+"/"+a["exportedFileName"],f"{folder}/{theme}-{name}{ext}")
           '

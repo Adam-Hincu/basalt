@@ -77,8 +77,17 @@ final class Duo {
   }
 
   func write(_ text: String) {
-    tap("Ask Basalt")
-    app.typeText(text)
+    let field = app.descendants(matching: .any).matching(
+      NSPredicate(format: "elementType IN %@", [
+        XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue,
+      ])
+    ).firstMatch
+    guard field.waitForExistence(timeout: 10) else {
+      return XCTFail("The prompt input is missing in \(name)")
+    }
+    field.tap()
+    rest(1)
+    field.typeText(text)
     rest(1)
   }
 
