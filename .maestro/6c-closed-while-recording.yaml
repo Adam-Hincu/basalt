@@ -1,0 +1,35 @@
+# The app is closed during a recording. The next recording gets a Live Activity
+# of its own, which stops it.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start-again.yaml
+- tapOn: "Record"
+- runFlow: shared/allow.yaml
+- extendedWaitUntil:
+    visible: "0:0[2-9]|0:[1-5][0-9]|[1-9][0-9]*:[0-9][0-9]"
+    timeout: 15000
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 4000
+- stopApp
+- runFlow: shared/start-again.yaml
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "0:0[2-9]|0:[1-5][0-9]|[1-9][0-9]*:[0-9][0-9]"
+    timeout: 15000
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-36-island-after-closed
+- longPressOn:
+    point: 50%, 3%
+- tapOn:
+    point: 87%, 6%
+- waitForAnimationToEnd:
+    timeout: 4000
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-37-app-after-closed-stop
+- assertNotVisible: "Stop"

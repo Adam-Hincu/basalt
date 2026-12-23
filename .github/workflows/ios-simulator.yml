@@ -260,13 +260,14 @@ jobs:
             xcrun simctl terminate "$UDID" com.adamhincu.basalt 2>/dev/null || true
             xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
             recording=$!
+            started=$(date "+%Y-%m-%d %H:%M:%S")
             maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
               || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
             kill -INT "$recording" && wait "$recording" || true
             if [[ "$name" == 6* ]]; then
-              xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
+              xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \
                 'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
-                | grep -i "basalt\|error" | tail -n 1500 > "$OUT/$theme-$name.txt" || true
+                | grep -i "basalt\|error" | tail -n 4000 > "$OUT/$theme-$name.txt" || true
             fi
             echo "::endgroup::"
           done

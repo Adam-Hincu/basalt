@@ -11,28 +11,28 @@ import RecordingActivity, {
 export const STOP_RECORDING_TARGET = "stop-recording";
 
 const HOUR = 3600;
+/** Tries to start one, for a recording. The next is a check of the recorder later. */
+const MAX_TRIES = 10;
 
 let current: LiveActivity<RecordingActivityProps> | null = null;
 let lastKey = "";
-let queue: Promise<void> = Promise.resolve();
+let tries = 0;
+/** Updates go out in order. Starting and ending never wait for one. */
+let updates: Promise<void> = Promise.resolve();
 
-/** In order, and never in the way: recording works without a Live Activity. */
-function enqueue(work: () => Promise<void> | void) {
-  queue = queue
-    .then(work)
-    .catch((error) => console.error("The Live Activity failed", error));
+function report(error: unknown) {
+  console.error("The Live Activity failed", error);
 }
 
 /**
  * Shows the recording on the Lock Screen and in the Dynamic Island. The system
  * counts the seconds itself, so this only sends something when it pauses,
- * resumes, or gets to an hour.
+ * resumes, or gets to an hour. Recording works without a Live Activity.
  */
 export function showRecordingActivity(seconds: number, paused: boolean) {
   const long = seconds >= HOUR;
   const key = `${paused}:${long}`;
   if (key === lastKey) return;
-  lastKey = key;
 
   const props: RecordingActivityProps = {
     status: i18n.t(paused ? "liveActivity.paused" : "liveActivity.recording"),
@@ -44,22 +44,39 @@ export function showRecordingActivity(seconds: number, paused: boolean) {
     stopTarget: STOP_RECORDING_TARGET,
     style: liveActivity,
   };
-  enqueue(async () => {
-    if (current) await current.update(props);
-    // Throws if Live Activities are turned off for the app.
-    else current = RecordingActivity.start(props);
-  });
+
+  const activity = current;
+  if (activity) {
+    lastKey = key;
+    updates = updates.then(() => activity.update(props)).catch(report);
+    return;
+  }
+
+  if (tries >= MAX_TRIES) return;
+  tries += 1;
+  try {
+    // Throws if Live Activities are turned off for the app, or iOS is not ready.
+    current = RecordingActivity.start(props);
+    lastKey = key;
+  } catch (error) {
+    if (tries === MAX_TRIES) report(error);
+  }
 }
 
-/** Also ends one left by a recording that the app was closed during. */
+/**
+ * Also ends one left by a recording that the app was closed during. Nothing
+ * waits for it: iOS can take long, and the next recording needs its own.
+ */
 export function endRecordingActivity() {
+  current = null;
   lastKey = "";
-  enqueue(async () => {
-    current = null;
-    await Promise.allSettled(
-      RecordingActivity.getInstances().map((activity) =>
-        activity.end("immediate"),
-      ),
-    );
-  });
+  tries = 0;
+  updates = Promise.resolve();
+  try {
+    for (const activity of RecordingActivity.getInstances()) {
+      activity.end("immediate").catch(report);
+    }
+  } catch (error) {
+    report(error);
+  }
 }
