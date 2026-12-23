@@ -13,9 +13,10 @@ import { Button, HStack, Image, ProgressView, Spacer, VStack } from "@expo/ui/sw
 import {
   accessibilityLabel,
   buttonStyle,
+  contentShape,
   frame,
-  labelStyle,
   progressViewStyle,
+  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import {
   useAudioPlayer,
@@ -27,15 +28,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const SKIP_SECONDS = 10;
 
+/** On the icon, not on the button: only the button's own content takes taps. */
 const glassControl = [
-  buttonStyle("plain"),
-  labelStyle("iconOnly"),
   frame({
     width: playbackControl.size,
     height: playbackControl.size,
   }),
+  contentShape(shapes.circle()),
   glassSurface("circle", { fallback: color.tertiaryFill }),
-] as const;
+];
 
 export type NoteAudioPlayerProps = {
   source: AudioSource;
@@ -262,16 +263,20 @@ export function NoteAudioPlayer({
           <Button
             onPress={() => skipBy(-SKIP_SECONDS)}
             modifiers={[
-              ...glassControl,
+              buttonStyle("plain"),
               accessibilityLabel(t("note.audioPlayer.skipBack")),
             ]}
           >
-            <Image systemName="gobackward.10" size={playbackControl.icon} />
+            <Image
+              systemName="gobackward.10"
+              size={playbackControl.icon}
+              modifiers={glassControl}
+            />
           </Button>
           <Button
             onPress={togglePlayback}
             modifiers={[
-              ...glassControl,
+              buttonStyle("plain"),
               accessibilityLabel(
                 isLoading
                   ? t("note.audioPlayer.loading")
@@ -289,23 +294,29 @@ export function NoteAudioPlayer({
                     width: playbackControl.icon,
                     height: playbackControl.icon,
                   }),
+                  ...glassControl,
                 ]}
               />
             ) : (
               <Image
                 systemName={status.playing ? "pause.fill" : "play.fill"}
                 size={playbackControl.icon}
+                modifiers={glassControl}
               />
             )}
           </Button>
           <Button
             onPress={() => skipBy(SKIP_SECONDS)}
             modifiers={[
-              ...glassControl,
+              buttonStyle("plain"),
               accessibilityLabel(t("note.audioPlayer.skipForward")),
             ]}
           >
-            <Image systemName="goforward.10" size={playbackControl.icon} />
+            <Image
+              systemName="goforward.10"
+              size={playbackControl.icon}
+              modifiers={glassControl}
+            />
           </Button>
           <Spacer />
         </HStack>

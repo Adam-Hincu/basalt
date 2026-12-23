@@ -35,7 +35,6 @@ import {
   frame,
   ignoreSafeArea,
   interactiveDismissDisabled,
-  labelStyle,
   presentationDetents,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -53,13 +52,12 @@ type RecordSheetProps = {
   zoomScope?: string;
 };
 
+/** On the icon, not on the button: only the button's own content takes taps. */
 const recordGlass = [
-  buttonStyle("plain"),
-  labelStyle("iconOnly"),
   frame({ width: recordControl.size, height: recordControl.size }),
   contentShape(shapes.circle()),
   glassSurface("circle", { fallback: color.tertiaryFill }),
-] as const;
+];
 
 /**
  * Medium, non-dismissible sheet for as long as a recording is on. With an
@@ -123,7 +121,7 @@ export function RecordSheet({ source, anchor, zoomScope }: RecordSheetProps) {
           <Button
             onPress={() => void toggleRecordingPaused()}
             modifiers={[
-              ...recordGlass,
+              buttonStyle("plain"),
               accessibilityLabel(
                 paused ? t("compose.play") : t("compose.pause"),
               ),
@@ -132,16 +130,21 @@ export function RecordSheet({ source, anchor, zoomScope }: RecordSheetProps) {
             <Image
               systemName={paused ? "play.fill" : "pause.fill"}
               size={recordControl.icon}
+              modifiers={recordGlass}
             />
           </Button>
           <Button
             onPress={stopRecording}
             modifiers={[
-              ...recordGlass,
+              buttonStyle("plain"),
               accessibilityLabel(t("compose.stop")),
             ]}
           >
-            <Image systemName="stop.fill" size={recordControl.icon} />
+            <Image
+              systemName="stop.fill"
+              size={recordControl.icon}
+              modifiers={recordGlass}
+            />
           </Button>
         </HStack>
         <Spacer minLength={waveform.minGap} />

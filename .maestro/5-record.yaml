@@ -30,7 +30,9 @@ appId: com.adamhincu.basalt
     visible: "0:0[2-9]|0:[1-5][0-9]|[1-9][0-9]*:[0-9][0-9]"
     timeout: 15000
 - takeScreenshot: ${THEME}-26-record-header
-- tapOn: "Stop"
+# Beside the icon: the whole circle takes taps.
+- tapOn:
+    point: 66%, 88%
 - extendedWaitUntil:
     notVisible: "Stop"
     timeout: 15000
