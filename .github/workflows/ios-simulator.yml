@@ -240,6 +240,8 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Capture screenshots
+        # Less than the job's, so that a stuck run still uploads what it has.
+        timeout-minutes: 110
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 480000
           FLOW: ${{ inputs.flow }}
