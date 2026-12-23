@@ -5,9 +5,9 @@ appId: com.adamhincu.basalt
 ---
 - runFlow: ../shared/start.yaml
 - runFlow: ../shared/open-sidebar.yaml
-- scrollUntilVisible:
-    element: "Walk to the office"
-    centerElement: true
+- swipe:
+    start: 40%, 70%
+    end: 40%, 45%
 - waitForAnimationToEnd
 - tapOn: "Walk to the office"
 - waitForAnimationToEnd
