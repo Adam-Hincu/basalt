@@ -6,6 +6,7 @@ import {
   pad,
   playbackControl,
   space,
+  supportsLiquidGlass,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { ProgressBar } from "@/pages/note/components/progress-bar";
@@ -28,15 +29,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const SKIP_SECONDS = 10;
 
-/** On the icon, not on the button: only the button's own content takes taps. */
-const glassControl = [
-  frame({
-    width: playbackControl.size,
-    height: playbackControl.size,
-  }),
-  contentShape(shapes.circle()),
-  glassSurface("circle", { fallback: color.tertiaryFill }),
-];
+const controlFrame = frame({
+  width: playbackControl.size,
+  height: playbackControl.size,
+});
+const controlSurface = glassSurface("circle", { fallback: color.tertiaryFill });
+
+/**
+ * On the icon, so that the whole circle takes taps. Before iOS 26 that leaves
+ * these buttons without any, so there it is on the button and the icon takes them.
+ */
+const onIcon = supportsLiquidGlass
+  ? [controlFrame, contentShape(shapes.circle()), controlSurface]
+  : [];
+const onButton = supportsLiquidGlass ? [] : [controlFrame, controlSurface];
 
 export type NoteAudioPlayerProps = {
   source: AudioSource;
@@ -264,20 +270,21 @@ export function NoteAudioPlayer({
             onPress={() => skipBy(-SKIP_SECONDS)}
             modifiers={[
               buttonStyle("plain"),
-              glassControl[2],
+              ...onButton,
               accessibilityLabel(t("note.audioPlayer.skipBack")),
             ]}
           >
             <Image
               systemName="gobackward.10"
               size={playbackControl.icon}
-              modifiers={glassControl.slice(0, 2)}
+              modifiers={onIcon}
             />
           </Button>
           <Button
             onPress={togglePlayback}
             modifiers={[
               buttonStyle("plain"),
+              ...onButton,
               accessibilityLabel(
                 isLoading
                   ? t("note.audioPlayer.loading")
@@ -295,29 +302,29 @@ export function NoteAudioPlayer({
                     width: playbackControl.icon,
                     height: playbackControl.icon,
                   }),
-                  ...glassControl,
+                  ...onIcon,
                 ]}
               />
             ) : (
-              <HStack modifiers={glassControl}>
-                <Image
-                  systemName={status.playing ? "pause.fill" : "play.fill"}
-                  size={playbackControl.icon}
-                />
-              </HStack>
+              <Image
+                systemName={status.playing ? "pause.fill" : "play.fill"}
+                size={playbackControl.icon}
+                modifiers={onIcon}
+              />
             )}
           </Button>
           <Button
             onPress={() => skipBy(SKIP_SECONDS)}
             modifiers={[
               buttonStyle("plain"),
+              ...onButton,
               accessibilityLabel(t("note.audioPlayer.skipForward")),
             ]}
           >
             <Image
               systemName="goforward.10"
               size={playbackControl.icon}
-              modifiers={[glassControl[0], glassControl[2]]}
+              modifiers={onIcon}
             />
           </Button>
           <Spacer />
