@@ -15,7 +15,7 @@ appId: com.adamhincu.basalt
 # there under those names: the iPhone Duo's tests, which use XCTest, find them.
 # Beside the icon: the whole circle takes taps.
 - tapOn:
-    point: 54.5%, 31%
+    point: 54%, 31%
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-17-recording-played
 - runFlow: shared/open-sidebar.yaml
