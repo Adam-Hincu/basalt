@@ -1,0 +1,66 @@
+# Taps the player's three buttons again and again, on their icon and beside it.
+# Each screenshot shows whether the tap was taken: the position jumps or plays.
+# Run it with `flow=stress/play`; it is not part of the normal screenshots.
+appId: com.adamhincu.basalt
+---
+- runFlow: ../shared/start.yaml
+- runFlow: ../shared/open-sidebar.yaml
+- scrollUntilVisible:
+    element: "Walk to the office"
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn: "Walk to the office"
+- waitForAnimationToEnd
+- evalScript: ${output.i = 1}
+- repeat:
+    times: 5
+    commands:
+    # 1-forward
+      - tapOn:
+          point: 67%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-1-forward
+    # 2-back
+      - tapOn:
+          point: 33%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-2-back
+    # 3-forward-beside
+      - tapOn:
+          point: 72%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-3-forward-beside
+    # 4-back-beside
+      - tapOn:
+          point: 28%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-4-back-beside
+    # 5-play
+      - tapOn:
+          point: 50%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-5-play
+    # 6-back
+      - tapOn:
+          point: 33%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-6-back
+    # 7-play-beside
+      - tapOn:
+          point: 54%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-7-play-beside
+    # 8-back
+      - tapOn:
+          point: 33%, 30%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${THEME}-play-${output.i}-8-back
+      - evalScript: ${output.i = output.i + 1}
