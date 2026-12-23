@@ -27,7 +27,7 @@ on:
         required: false
         type: string
       flow:
-        description: Only the flows whose name starts with this, e.g. 6 (iPhone Duo not included)
+        description: Only the flows whose name starts with this, e.g. 3 or [56] (iPhone Duo not included)
         required: false
         type: string
 
@@ -249,7 +249,8 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            for flow in .maestro/"$FLOW"*.yaml; do
+            # Not quoted, so that it can be a pattern.
+            for flow in .maestro/$FLOW*.yaml; do
               name=$(basename "$flow" .yaml)
               echo "::group::$theme $name"
               # A recording left running by a failed flow slows down everything after it.

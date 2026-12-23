@@ -15,7 +15,9 @@ appId: com.adamhincu.basalt
     timeout: 4000
 - longPressOn:
     point: 50%, 3%
-- tapOn: "Stop"
+# By place: the island closes before the button is found by name.
+- tapOn:
+    point: 87%, 6%
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${THEME}-34-island-stopped
