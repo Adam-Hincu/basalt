@@ -1,0 +1,54 @@
+# Presses the record sheet's buttons again and again, and takes a screenshot
+# each time a press does nothing. Not part of a normal run: start it with
+# `flow` set to stress/record.
+appId: com.adamhincu.basalt
+---
+- runFlow: ../shared/start.yaml
+- evalScript: ${output.missed = 0}
+- repeat:
+    times: 20
+    commands:
+      - tapOn: "Record"
+      - extendedWaitUntil:
+          visible: "Pause"
+          timeout: 15000
+      - tapOn: "Pause"
+      - extendedWaitUntil:
+          visible: "Play"
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Pause"
+          commands:
+            - evalScript: ${output.missed = output.missed + 1}
+            - takeScreenshot: ${THEME}-90-missed-${output.missed}-pause
+            - tapOn: "Pause"
+      - tapOn: "Play"
+      - extendedWaitUntil:
+          visible: "Pause"
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Play"
+          commands:
+            - evalScript: ${output.missed = output.missed + 1}
+            - takeScreenshot: ${THEME}-90-missed-${output.missed}-play
+            - tapOn: "Play"
+      - tapOn: "Stop"
+      - extendedWaitUntil:
+          notVisible: "Stop"
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Stop"
+          commands:
+            - evalScript: ${output.missed = output.missed + 1}
+            - takeScreenshot: ${THEME}-90-missed-${output.missed}-stop
+            - tapOn: "Stop"
+            - extendedWaitUntil:
+                notVisible: "Stop"
+                timeout: 15000
+- assertTrue: ${output.missed == 0}
