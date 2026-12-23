@@ -38,6 +38,9 @@ final class DuoTests: XCTestCase {
     duo.see(duo.app.buttons["Play"].firstMatch)
     duo.tap("Chat")
     duo.shoot("back-on-chat")
+    // Folded while it was out of sight, and still in the bar at the side.
+    let record = duo.app.buttons["Record"].firstMatch.frame
+    XCTAssertGreaterThan(record.minX, duo.app.frame.width * 0.8)
   }
 
   func testSidebarClosed() {

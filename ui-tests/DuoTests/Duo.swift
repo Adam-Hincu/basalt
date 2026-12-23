@@ -104,7 +104,13 @@ final class Duo {
   func shoot(_ what: String) {
     step += 1
     let title = "\(name)-\(String(format: "%02d", step))-\(what)"
-    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    var screenshot = XCUIScreen.main.screenshot()
+    // The simulator hands out a black one now and then, right after a fold.
+    for _ in 0..<5 where screenshot.pngRepresentation.count < 60_000 {
+      rest(1)
+      screenshot = XCUIScreen.main.screenshot()
+    }
+    let picture = XCTAttachment(screenshot: screenshot)
     picture.name = title
     picture.lifetime = .keepAlways
     test.add(picture)
