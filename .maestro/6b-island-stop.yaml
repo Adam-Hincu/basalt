@@ -1,0 +1,27 @@
+# Stops a recording from the Dynamic Island, then checks that the app knows.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start.yaml
+- tapOn: "Record"
+- runFlow: shared/allow.yaml
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "0:0[2-9]|0:[1-5][0-9]|[1-9][0-9]*:[0-9][0-9]"
+    timeout: 15000
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 4000
+- longPressOn:
+    point: 50%, 3%
+- tapOn: "Stop"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-34-island-stopped
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-35-app-after-stop
+- assertNotVisible: "Stop"

@@ -1,0 +1,7 @@
+# Taps "Allow" if iOS asks: for the microphone, when `permissions` came too
+# late to skip it, or for Live Activities on the Lock Screen.
+appId: com.adamhincu.basalt
+---
+- tapOn:
+    text: "Allow"
+    optional: true

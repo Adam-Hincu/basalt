@@ -3,7 +3,7 @@ appId: com.adamhincu.basalt
 ---
 - runFlow: shared/start.yaml
 - tapOn: "Record"
-- runFlow: shared/allow-microphone.yaml
+- runFlow: shared/allow.yaml
 - extendedWaitUntil:
     visible: "Stop"
     timeout: 15000
@@ -25,6 +25,11 @@ appId: com.adamhincu.basalt
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${THEME}-32-lock-screen
+# iOS asks this the first time, under the activity.
+- runFlow: shared/allow.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${THEME}-32b-lock-screen-allowed
 - tapOn:
     text: "Stop"
     optional: true
