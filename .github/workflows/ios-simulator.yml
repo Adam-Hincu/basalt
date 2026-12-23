@@ -258,12 +258,17 @@ jobs:
             echo "::group::$theme $name"
             # A recording left running by a failed flow slows down everything after it.
             xcrun simctl terminate "$UDID" com.adamhincu.basalt 2>/dev/null || true
-            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
-            recording=$!
+            # Not for a Live Activity: iOS gives its extension 10 seconds to start,
+            # which a simulator that is also encoding video can miss.
+            recording=
+            if [[ "$name" != 6* ]]; then
+              xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
+              recording=$!
+            fi
             started=$(date "+%Y-%m-%d %H:%M:%S")
             maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
               || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
-            kill -INT "$recording" && wait "$recording" || true
+            [[ -z "$recording" ]] || { kill -INT "$recording" && wait "$recording"; } || true
             if [[ "$name" == 6* ]]; then
               xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \
                 'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
