@@ -38,6 +38,7 @@ export {
     navigationBarBackButtonHidden,
     navigationBarTitleDisplayMode,
     navigationTitle,
+    scrollEdgeEffectHidden,
     toolbarBackground,
     toolbarBackgroundVisibility,
     toolbarColorScheme,

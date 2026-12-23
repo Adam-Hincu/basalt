@@ -1,3 +1,4 @@
+import { scrollEdgeEffectHidden } from "@/components/ui/navigation-stack";
 import {
   color,
   fg,
@@ -30,7 +31,7 @@ export function ItemPage({ item, bottomInset = 0, children }: ItemPageProps) {
 
   return (
     <Host style={hostStyle.screen} seedColor={color.tint}>
-      <ScrollView>
+      <ScrollView modifiers={[scrollEdgeEffectHidden()]}>
         <VStack
           alignment="leading"
           spacing={space.lg}

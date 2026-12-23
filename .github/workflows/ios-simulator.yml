@@ -247,6 +247,8 @@ jobs:
             for flow in .maestro/*.yaml; do
               name=$(basename "$flow" .yaml)
               echo "::group::$theme $name"
+              # A recording left running by a failed flow slows down everything after it.
+              xcrun simctl terminate "$UDID" com.adamhincu.basalt 2>/dev/null || true
               xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
               recording=$!
               maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \

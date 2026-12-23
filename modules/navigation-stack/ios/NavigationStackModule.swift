@@ -33,6 +33,9 @@ public class NavigationStackModule: Module {
       ViewModifierRegistry.register("toolbarRole") { params, appContext, _ in
         try ToolbarRoleModifier(from: params, appContext: appContext)
       }
+      ViewModifierRegistry.register("scrollEdgeEffectHidden") { params, appContext, _ in
+        try ScrollEdgeEffectHiddenModifier(from: params, appContext: appContext)
+      }
     }
 
     OnDestroy {
@@ -45,6 +48,7 @@ public class NavigationStackModule: Module {
       ViewModifierRegistry.unregister("toolbarBackground")
       ViewModifierRegistry.unregister("toolbarColorScheme")
       ViewModifierRegistry.unregister("toolbarRole")
+      ViewModifierRegistry.unregister("scrollEdgeEffectHidden")
     }
 
     ExpoUIView(NavigationStackView.self)

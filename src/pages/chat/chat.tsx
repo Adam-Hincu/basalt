@@ -1,5 +1,6 @@
 import { Markdown } from "@/components/markdown";
 import { PromptInput } from "@/components/prompt-input";
+import { scrollEdgeEffectHidden } from "@/components/ui/navigation-stack";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 import {
   chat,
@@ -239,6 +240,7 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
       >
         <ScrollView
           modifiers={[
+            scrollEdgeEffectHidden(),
             scrollDismissesKeyboard("interactively"),
             scrollPosition(position, { anchor: "top" }),
             contentShape(shapes.rectangle()),

@@ -45,3 +45,7 @@ export const toolbarColorScheme = (
 
 export const toolbarRole = (role: ToolbarRole) =>
   createModifier("toolbarRole", { role });
+
+/** Hides the system's fade at the top of a scroll view, under a bar. iOS 26+. */
+export const scrollEdgeEffectHidden = (hidden: boolean = true) =>
+  createModifier("scrollEdgeEffectHidden", { hidden });

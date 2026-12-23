@@ -13,6 +13,7 @@ import { useSurroundingTabs } from "./sliding-tabs";
 /**
  * Fades the content out under the bar. The system's own fade needs the bar to
  * find the screen's scroll view, and it misses one in a tab that loads later.
+ * Scroll views in here turn that one off with `scrollEdgeEffectHidden`.
  */
 function UnderBar({ children }: { children: ReactElement }) {
   const height = useHeaderHeight();
@@ -49,8 +50,6 @@ export function InlineStack({ title }: { title: string }) {
         headerLargeTitleEnabled: false,
         // Before iOS 26 the bar would draw a line across the fade.
         headerShadowVisible: false,
-        // Ours is there instead, the same on every screen.
-        scrollEdgeEffects: { top: "hidden" },
         title,
       }}
     >

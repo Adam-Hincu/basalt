@@ -99,6 +99,25 @@ struct ToolbarRoleModifier: ViewModifier, Record {
   }
 }
 
+/// Turns off the fade the system draws under a bar, for a scroll view that has
+/// one of its own. On the scroll view itself: UIKit's switch needs to find it, and
+/// does not find one that SwiftUI adds later.
+struct ScrollEdgeEffectHiddenModifier: ViewModifier, Record {
+  @Field var hidden: Bool = true
+
+  func body(content: Content) -> some View {
+    #if !os(tvOS)
+    if #available(iOS 26.0, *) {
+      content.scrollEdgeEffectHidden(hidden, for: .top)
+    } else {
+      content
+    }
+    #else
+    content
+    #endif
+  }
+}
+
 struct NavigationChromeModifier: ViewModifier {
   let chrome: NavigationChrome
 
