@@ -62,6 +62,8 @@ A feature is done only when it is polished and working. Because builds run only 
 
 When the user asks for a build or screenshots, use `ios-simulator.yml` to build for the iOS Simulator, run the app, and capture screenshots of the affected screens. Never present old screenshots as current.
 
+Test and capture in light mode only, on iPhone and iPhone Duo. Going through dark mode too doubles the time a run takes. The workflow is set up this way; do not add a dark pass back unless the user asks for dark mode.
+
 ## Keys and environment variables
 
 Read the session's environment variables once to see which keys are available for testing (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and use them when testing. Never print, log, or commit a key's value.

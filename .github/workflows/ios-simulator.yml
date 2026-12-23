@@ -1,6 +1,7 @@
 # Builds the app for the iOS Simulator without EAS (expo prebuild + xcodebuild),
-# then runs it on the chosen iOS version(s) and captures light and dark
-# screenshots and video of the main screens with Maestro. Defaults to the latest iOS;
+# then runs it on the chosen iOS version(s) and captures
+# screenshots and video of the main screens with Maestro, in light mode only:
+# dark would double the time. Defaults to the latest iOS;
 # pick an older one (or both, in parallel), or the iPhone Duo, which `ui-tests/`
 # folds and opens. Runs only when started by hand.
 
@@ -249,30 +250,29 @@ jobs:
           OUT="$RUNNER_TEMP/screenshots"
           mkdir -p "$OUT"
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-          for theme in light dark; do
-            xcrun simctl ui "$UDID" appearance "$theme"
-            # Not quoted, so that it can be a pattern.
-            for flow in .maestro/$FLOW*.yaml; do
-              name=$(basename "$flow" .yaml)
-              echo "::group::$theme $name"
-              # A recording left running by a failed flow slows down everything after it.
-              xcrun simctl terminate "$UDID" com.adamhincu.basalt 2>/dev/null || true
-              xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
-              recording=$!
-              maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
-                || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
-              kill -INT "$recording" && wait "$recording" || true
-              if [[ "$name" == 6* ]]; then
-                xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
-                  'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
-                  | grep -i "basalt\|error" | tail -n 1500 > "$OUT/$theme-$name.txt" || true
-              fi
-              echo "::endgroup::"
-            done
-            # The app's own crashes, and those of its widget extension.
-            find "$HOME/Library/Logs/DiagnosticReports" \( -name "Basalt*.ips" -o -name "ExpoWidgetsTarget*.ips" \) -exec cp {} "$OUT/" \; || true
-            find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
+          theme=light
+          xcrun simctl ui "$UDID" appearance "$theme"
+          # Not quoted, so that it can be a pattern.
+          for flow in .maestro/$FLOW*.yaml; do
+            name=$(basename "$flow" .yaml)
+            echo "::group::$theme $name"
+            # A recording left running by a failed flow slows down everything after it.
+            xcrun simctl terminate "$UDID" com.adamhincu.basalt 2>/dev/null || true
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
+            recording=$!
+            maestro --device "$UDID" test --test-output-dir "$RUNNER_TEMP/maestro-$theme" -e THEME="$theme" "$flow" \
+              || { echo "::warning::$name failed in $theme"; xcrun simctl io "$UDID" screenshot "$OUT/$theme-$name-failure.png"; }
+            kill -INT "$recording" && wait "$recording" || true
+            if [[ "$name" == 6* ]]; then
+              xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate \
+                'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
+                | grep -i "basalt\|error" | tail -n 1500 > "$OUT/$theme-$name.txt" || true
+            fi
+            echo "::endgroup::"
           done
+          # The app's own crashes, and those of its widget extension.
+          find "$HOME/Library/Logs/DiagnosticReports" \( -name "Basalt*.ips" -o -name "ExpoWidgetsTarget*.ips" \) -exec cp {} "$OUT/" \; || true
+          find "$RUNNER_TEMP/maestro-$theme" -name "$theme-*.png" -exec cp {} "$OUT/" \;
           ls -la "$OUT"
 
       - name: Explain a crash on launch
@@ -301,15 +301,13 @@ jobs:
           retention-days: 14
 
   duo:
-    name: iPhone Duo (${{ matrix.theme }})
+    name: iPhone Duo
     needs: build
     if: ${{ startsWith(inputs.ios, 'Duo') }}
     runs-on: xcode-27
     timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        theme: [light, dark]
+    env:
+      THEME: light
     permissions:
       contents: read
       actions: read
@@ -343,8 +341,6 @@ jobs:
           echo "APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)" >> "$GITHUB_ENV"
 
       - name: Boot iPhone Duo
-        env:
-          THEME: ${{ matrix.theme }}
         run: |
           set -euo pipefail
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
@@ -392,8 +388,6 @@ jobs:
 
       - name: Collect screenshots
         if: always()
-        env:
-          THEME: ${{ matrix.theme }}
         run: |
           OUT="$RUNNER_TEMP/screenshots"; RAW="$RUNNER_TEMP/raw"
           mkdir -p "$OUT/layouts" "$RAW"
@@ -419,7 +413,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iphone-duo-${{ matrix.theme }}-${{ github.sha }}
+          name: iphone-duo-${{ github.sha }}
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: warn
           retention-days: 14
