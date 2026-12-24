@@ -7,7 +7,12 @@ import {
 
 import { fail, fromUnknown, ok, permissionDenied } from "./error";
 import { getPermission } from "./permission";
-import type { MicrophonePermission, RecordError, RecordResult } from "./types";
+import type {
+  MicrophonePermission,
+  RecordError,
+  RecordedFile,
+  RecordResult,
+} from "./types";
 
 /** High quality, with metering on so the waveform can read live levels. */
 const options = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
@@ -175,12 +180,25 @@ async function startLocked(): Promise<RecordResult<MicrophonePermission>> {
   }
 }
 
-async function stopLocked(): Promise<RecordResult<undefined>> {
-  if (!recorder) {
-    return ok(undefined);
+/** The file, even if letting go of the recorder failed. Null if there is none. */
+async function stopLocked(): Promise<RecordResult<RecordedFile | null>> {
+  const current = recorder;
+  if (!current) {
+    return ok(null);
   }
 
-  return teardown();
+  let file: RecordedFile | null = null;
+  try {
+    const { uri, currentTime } = current;
+    file = uri ? { uri, seconds: currentTime } : null;
+  } catch (cause) {
+    console.error("Reading the recording failed", cause);
+  }
+  const cleaned = await teardown();
+  if (!cleaned.ok) {
+    console.error("Stopping the recorder failed", cleaned.error);
+  }
+  return ok(file);
 }
 
 /** Starts capture only when mic permission is already granted. Never prompts. */
@@ -188,7 +206,7 @@ export function start(): Promise<RecordResult<MicrophonePermission>> {
   return enqueue(startLocked);
 }
 
-export function stop(): Promise<RecordResult<undefined>> {
+export function stop(): Promise<RecordResult<RecordedFile | null>> {
   return enqueue(stopLocked);
 }
 
@@ -234,6 +252,11 @@ export function resume(): Promise<RecordResult<undefined>> {
 
 export function isRecording(): boolean {
   return recorder?.isRecording === true;
+}
+
+/** The system took the recorder down: it will not go on. */
+export function isBroken(): boolean {
+  return active?.getStatus().mediaServicesDidReset === true;
 }
 
 /** Current recorder for metering, or `null` when not capturing. */

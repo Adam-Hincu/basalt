@@ -1,7 +1,7 @@
 const PREVIEW_ID = "6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441";
 
-/** Placeholder content: one note shows everything, the others share samples. */
-export async function loadNoteMarkdown(id: string): Promise<string> {
+/** One note shows everything, the others share samples. */
+export async function placeholderNoteSource(id: string): Promise<string> {
   if (id === PREVIEW_ID) {
     const meta = await import(
       "@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/meta.json"

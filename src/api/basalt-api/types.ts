@@ -73,6 +73,8 @@ export type ProcessInput = {
   fileUri: string;
   mimeType: string;
   fileName?: string;
+  /** What the person calls it. For the Live Activity, never sent. */
+  title?: string;
   byteSize: number;
 };
 
@@ -120,6 +122,7 @@ export type PersistedJob = {
   fileUri: string;
   mimeType: string;
   fileName?: string;
+  title?: string;
   byteSize: number;
   geminiFileName?: string;
   geminiFileUri?: string;

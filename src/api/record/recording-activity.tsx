@@ -1,8 +1,18 @@
-import { Button, Circle, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
+import {
+  Button,
+  HStack,
+  Image,
+  RoundedRectangle,
+  Spacer,
+  Text,
+  ZStack,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   activityBackgroundTint,
+  aspectRatio,
   buttonStyle,
+  contentShape,
   font,
   foregroundStyle,
   frame,
@@ -10,12 +20,17 @@ import {
   monospacedDigit,
   multilineTextAlignment,
   padding,
+  resizable,
+  shapes,
+  strokeBorder,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
 
 import type { liveActivity } from "@/constants/tokens";
 
 export type RecordingActivityProps = {
+  iconUri?: string;
+  logoUri?: string;
   /** "Recording" or "Paused". */
   status: string;
   paused: boolean;
@@ -32,8 +47,8 @@ export type RecordingActivityProps = {
 };
 
 /**
- * Lock Screen and Dynamic Island while recording. Always white on black, like
- * the island itself.
+ * Lock Screen and Dynamic Island while recording: one row, with the icon, the
+ * time, and a stop button. Pausing is for the app.
  */
 const RecordingActivity = (
   props: RecordingActivityProps,
@@ -41,15 +56,35 @@ const RecordingActivity = (
 ) => {
   "widget";
 
-  const { paused, style } = props;
-  const accent = paused ? style.secondaryLabel : style.record;
-  const symbol = paused ? "pause.fill" : "mic.fill";
+  const { paused, long, style } = props;
   const day = 24 * 60 * 60 * 1000;
 
-  const time = (modifiers: NonNullable<Parameters<typeof Text>[0]["modifiers"]>) => {
-    const all = [monospacedDigit(), lineLimit(1), ...modifiers];
+  const square = (size: number) => frame({ width: size, height: size });
+
+  const image = (uri: string | undefined, size: number) =>
+    uri ? (
+      <Image
+        uiImage={uri}
+        modifiers={[
+          resizable(),
+          aspectRatio({ ratio: 1, contentMode: "fit" }),
+          square(size),
+        ]}
+      />
+    ) : null;
+
+  // A running timer takes all the width it can get, so it needs a fixed one.
+  const time = (size: number, width: number) => {
+    const modifiers = [
+      font({ size, weight: "medium" }),
+      monospacedDigit(),
+      lineLimit(1),
+      foregroundStyle(paused ? style.secondaryLabel : style.record),
+      multilineTextAlignment("trailing"),
+      frame({ width, alignment: "trailing" }),
+    ];
     return paused ? (
-      <Text modifiers={all}>{props.elapsed}</Text>
+      <Text modifiers={modifiers}>{props.elapsed}</Text>
     ) : (
       <Text
         timerInterval={{
@@ -57,39 +92,10 @@ const RecordingActivity = (
           upper: new Date(props.startedAt + day),
         }}
         countsDown={false}
-        modifiers={all}
+        modifiers={modifiers}
       />
     );
   };
-
-  const badge = () => (
-    <ZStack
-      alignment="center"
-      modifiers={[frame({ width: style.control, height: style.control })]}
-    >
-      <Circle modifiers={[foregroundStyle(accent)]} />
-      <Image systemName={symbol} size={style.icon} color={style.label} />
-    </ZStack>
-  );
-
-  const copy = () => (
-    <VStack alignment="leading" spacing={0}>
-      {time([
-        font({ textStyle: "title2", weight: "semibold" }),
-        foregroundStyle(style.label),
-        multilineTextAlignment("leading"),
-      ])}
-      <Text
-        modifiers={[
-          font({ textStyle: "subheadline" }),
-          foregroundStyle(style.secondaryLabel),
-          lineLimit(1),
-        ]}
-      >
-        {props.status}
-      </Text>
-    </VStack>
-  );
 
   const stop = () => (
     <Button
@@ -99,57 +105,63 @@ const RecordingActivity = (
     >
       <ZStack
         alignment="center"
-        modifiers={[frame({ width: style.control, height: style.control })]}
+        modifiers={[
+          square(style.stop),
+          strokeBorder({
+            content: style.label,
+            style: { lineWidth: style.stopRing },
+            shape: "circle",
+          }),
+          contentShape(shapes.circle()),
+        ]}
       >
-        <Circle modifiers={[foregroundStyle(style.controlFill)]} />
-        <Image systemName="stop.fill" size={style.icon} color={style.record} />
+        <RoundedRectangle
+          cornerRadius={style.stopIconRadius}
+          modifiers={[foregroundStyle(style.record), square(style.stopIcon)]}
+        />
       </ZStack>
     </Button>
   );
 
-  const banner = () => (
+  const row = (around: Parameters<typeof padding>[0]) => (
     <HStack
       alignment="center"
       spacing={style.gap}
       modifiers={[
-        padding({ all: style.padding }),
+        padding(around),
         activityBackgroundTint(style.background),
       ]}
     >
-      {badge()}
-      {copy()}
+      {image(props.iconUri, style.icon)}
+      <Text
+        modifiers={[
+          font({ textStyle: "headline" }),
+          foregroundStyle(style.label),
+          lineLimit(1),
+        ]}
+      >
+        {props.status}
+      </Text>
       <Spacer />
+      {time(style.time, long ? style.timeWidthLong : style.timeWidth)}
       {stop()}
     </HStack>
   );
 
   return {
-    banner: banner(),
-    bannerSmall: banner(),
-    expandedLeading: badge(),
-    expandedCenter: (
-      <HStack modifiers={[padding({ leading: style.gap })]}>
-        {copy()}
-        <Spacer />
-      </HStack>
+    banner: row({ all: style.padding }),
+    bannerSmall: row({ all: style.padding }),
+    // All of it under the camera, which would cut the time in two.
+    expandedBottom: row({
+      top: style.expandedTop,
+      horizontal: style.expandedSide,
+    }),
+    compactLeading: image(props.logoUri, style.compactIcon),
+    compactTrailing: time(
+      style.compactTime,
+      long ? style.compactTimeWidthLong : style.compactTimeWidth,
     ),
-    expandedTrailing: stop(),
-    compactLeading: (
-      <Image systemName={symbol} size={style.compactIcon} color={accent} />
-    ),
-    // A running timer takes all the width it can get, so it needs a fixed one.
-    compactTrailing: time([
-      font({ textStyle: "subheadline", weight: "semibold" }),
-      foregroundStyle(accent),
-      multilineTextAlignment("trailing"),
-      frame({
-        width: props.long ? style.compactTimeLong : style.compactTime,
-        alignment: "trailing",
-      }),
-    ]),
-    minimal: (
-      <Image systemName={symbol} size={style.compactIcon} color={accent} />
-    ),
+    minimal: image(props.logoUri, style.compactIcon),
   };
 };
 

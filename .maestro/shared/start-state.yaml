@@ -1,0 +1,15 @@
+# Starts in one of `src/preview/states.json`, given as STATE.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    stopApp: true
+    permissions:
+      microphone: allow
+    arguments:
+      "-previewState": ${STATE}
+      "-previewSignedIn": ${SIGNED_IN}
+- extendedWaitUntil:
+    visible: "Open Sidebar"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 4000

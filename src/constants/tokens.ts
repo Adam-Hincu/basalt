@@ -103,15 +103,8 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
      * More generous than default form rows.
      */
     profileInset: space.lg,
-    /**
-     * Apple Account detail header photo diameter.
-     * Measured against system Settings → Apple Account profile hero.
-     */
-    header: 100,
-    /** Vertical gap between the account header avatar and the display name. */
-    headerToName: space.lg,
-    /** Vertical gap between the account header name and email. */
-    nameToEmail: space.xs,
+    /** Photo at the top of the account sheet. */
+    sheet: 2 * space.xxxl + space.sm,
   } as const;
 
   /**
@@ -121,6 +114,61 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   export const recordControl = {
     size: space.xxxl * 2 + space.sm,
     icon: space.xxl,
+  } as const;
+
+  /**
+   * Card for a step or a problem: an icon, a title over a short text, and one
+   * control. Also the shorter one in a chat, with only a line of text.
+   */
+  export const statusCard = {
+    icon: space.xxl,
+    /** Room the icon or spinner takes, so the text of every card lines up. */
+    iconWidth: space.xxl + space.xs,
+    gap: space.md,
+    padding: space.lg,
+    /** Around a button inside, which has a shape of its own. */
+    tightPadding: space.md,
+    /** Text to the progress bar under it. */
+    progressGap: space.md + space.xxs,
+    control: space.xxxl + space.md,
+    controlIcon: space.lg,
+  } as const;
+
+  /** Small capsule button in a card or an empty state. */
+  export const pillButton = {
+    height: space.xxxl + space.md,
+    padding: space.lg + space.xxs,
+  } as const;
+
+  /** What a control that cannot be used right now fades to. */
+  export const dimmed = 0.35;
+
+  /** Bars in place of rows that still load. */
+  export const placeholderBar = {
+    height: space.md + space.xxs,
+    fill: color.tertiaryFill,
+    /** As long as titles are. */
+    notes: [180, 230, 160, 206],
+    recordings: [194, 142],
+  } as const;
+
+  /** Small sheet with a message and up to three full-width buttons. */
+  export const messageSheet = {
+    icon: space.xxxl + space.lg,
+    /** Icon to title. */
+    iconGap: space.lg,
+    /** Title to description. */
+    textGap: space.xs + space.xxs,
+    button: space.xxxl + space.lg + space.xxs,
+    buttonGap: space.sm + space.xxs,
+    /** Google's or Apple's logo. */
+    logo: space.xl,
+    paddingTop: space.xxxl + space.xs,
+    paddingX: space.xxl,
+    paddingBottom: space.xl,
+    /** Text to buttons, when the sheet is as tall as they need. */
+    gap: space.xxxl + space.xs,
+    maxWidth: space.xxxl * 13,
   } as const;
 
   /**
@@ -198,6 +246,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     control: space.xxxl + space.xs,
     inset: space.sm + space.xxs,
     icon: space.lg,
+    stopIcon: space.md + space.xxs,
     /** One line at rest. Its half is the radius, so the closed field is a capsule. */
     height: space.xxxl + space.xxl,
     radius: (space.xxxl + space.xxl) / 2,
@@ -285,6 +334,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The active row's fill reaches this far past its text on both sides. */
     rowInset: space.md,
     activeFill: color.tertiaryFill,
+    /** At the end of a row: how generating its notes goes. */
+    badge: space.lg + space.xxs,
+    badgeGap: space.sm + space.xxs,
+    /** What the empty and failed states take, to sit in the middle. */
+    messageHeight: space.xxxl * 17,
 
     /** Rows before "Show more", and how many more each tap adds. */
     initialPinned: 3,
@@ -325,6 +379,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     /** The blur starts this far above the input, and is full behind it. */
     inputBlurRise: 2 * space.xxxl,
     inputBlurRamp: 3 * space.xxxl,
+    /** The shine that goes over the text while an answer is on its way. */
+    shineWidth: 2 * space.xxxl,
+    /** The path it takes. Longer than any of the texts, so it is gone between two. */
+    shineTravel: space.xxxl * 8,
+    shineSeconds: 1.8,
     /** Button that scrolls to the newest message, above the input. */
     scrollButton: space.xxxl + space.sm,
     scrollButtonIcon: space.lg + space.xxs,
@@ -335,24 +394,42 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   } as const;
 
   /**
-   * Live Activity while recording. Plain values: it is drawn in another process,
-   * where system colors do not get to, and it is black in either appearance. The
-   * colors are the system's dark ones.
+   * Live Activities. Plain values: they are drawn in another process, where
+   * system colors do not get to, and they are dark in either appearance. The
+   * colors are the system's dark ones, with a softer red.
    */
   export const liveActivity = {
-    background: "#000000",
+    /** On the Lock Screen. The Dynamic Island is always black. */
+    background: "#1C1C1E",
     label: "#FFFFFF",
     secondaryLabel: "#98989F",
-    record: "#FF453A",
-    controlFill: "#2C2C2E",
-    control: space.xxxl + space.md,
-    icon: space.lg + space.xxs,
+    record: "#F0655F",
+    icon: space.xxxl + space.md,
     gap: space.md,
     padding: space.lg,
-    compactIcon: space.lg,
+    jobPadding: space.md + space.xxs,
+    /** Recording: a white ring around a red square. */
+    stop: space.xxxl + space.lg,
+    stopRing: 3.5,
+    stopIcon: space.xl + 1,
+    stopIconRadius: 5,
+    time: space.xxl,
     /** Room for `12:34`, and for `1:02:03`. */
-    compactTime: space.xxxl + space.lg,
-    compactTimeLong: 2 * space.xxxl,
+    timeWidth: space.xxxl * 2 + space.sm,
+    timeWidthLong: space.xxxl * 3 + space.md,
+    /** Generating notes: a ring around a white square. */
+    ring: space.xxxl + space.md,
+    ringIcon: space.lg,
+    ringIconRadius: space.xs,
+    statusIcon: space.xxl,
+    compactIcon: space.xxl,
+    compactStatusIcon: space.xl,
+    compactTime: 15,
+    compactTimeWidth: space.xxxl + space.md,
+    compactTimeWidthLong: 2 * space.xxxl,
+    /** Under the camera, in the opened Dynamic Island. */
+    expandedTop: space.xs,
+    expandedSide: space.xs,
   } as const;
 
   /** Note playback bar — standard liquid-glass control diameter. */
@@ -672,6 +749,11 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     supportsLiquidGlass ? "glass" : "bordered",
   );
 
+  /** The main button of a sheet: filled with the tint. */
+  export const prominentButton = buttonStyle(
+    supportsLiquidGlass ? "glassProminent" : "borderedProminent",
+  );
+
   /** Inset grouped cell chrome — same material and corner radius as Form/List sections. */
   export function insetGroupedSurface(role: Radius = "section") {
     return [
@@ -684,6 +766,12 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
   export const presentationFill = createModifier("presentationBackground", {
     color: color.background,
   });
+
+  /** For a sheet whose own buttons are white. */
+  export const presentationGroupedFill = createModifier(
+    "presentationBackground",
+    { color: color.groupedBackground },
+  );
 
   /**
    * Full-screen Host fill. Do not set `backgroundColor` here — painted wrappers

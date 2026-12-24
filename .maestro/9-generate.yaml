@@ -1,0 +1,45 @@
+# From a recording to its notes: signing in, stopping, and starting again.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start.yaml
+- runFlow: shared/open-sidebar.yaml
+- scrollUntilVisible:
+    element: "Walk to the office"
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn: "Walk to the office"
+- waitForAnimationToEnd
+# By place, like in 4-recording-page.yaml.
+- tapOn:
+    point: 50%, 41%
+- extendedWaitUntil:
+    visible: "Sign In to Generate Notes"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-70-sign-in-generate
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 15000
+- takeScreenshot: ${THEME}-71-uploading
+- tapOn: "Stop"
+- extendedWaitUntil:
+    visible: "Stop Generating Notes\\?"
+    timeout: 15000
+- takeScreenshot: ${THEME}-72-stop-generating
+- tapOn:
+    text: "Stop"
+    below: "The recording stays.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-73-stopped
+- tapOn:
+    point: 50%, 41%
+# Its notes open by themselves.
+- extendedWaitUntil:
+    visible: "Generating Notes"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "Generating Notes"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-74-notes-ready

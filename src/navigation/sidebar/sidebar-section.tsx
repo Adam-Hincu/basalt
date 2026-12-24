@@ -13,6 +13,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useState, type ComponentProps } from "react";
 
+import { SidebarPlaceholder } from "./sidebar-placeholder";
 import { SidebarRow } from "./sidebar-row";
 
 type SidebarSectionProps = {
@@ -21,6 +22,8 @@ type SidebarSectionProps = {
   items: readonly LibraryItem[];
   /** Shown in place of the rows when there are none. */
   empty?: string;
+  /** Bars of these widths take the place of the rows while they load. */
+  loading?: readonly number[];
   /** Rows before "Show more". All of them if left out. */
   initialCount?: number;
   activeId: string | null;
@@ -44,6 +47,7 @@ export function SidebarSection({
   systemImage,
   items,
   empty,
+  loading,
   initialCount = Infinity,
   activeId,
   onOpen,
@@ -75,7 +79,8 @@ export function SidebarSection({
           {title}
         </Text>
       </HStack>
-      {items.length === 0 && empty ? (
+      {loading ? <SidebarPlaceholder widths={loading} /> : null}
+      {items.length === 0 && empty && !loading ? (
         <Text modifiers={[fontStyle("body"), fg.tertiary, ...line]}>
           {empty}
         </Text>

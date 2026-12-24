@@ -9,7 +9,12 @@
     "showMore": "Show more",
     "record": "Record",
     "pinned": "Pinned",
-    "noNotes": "No Notes"
+    "noNotes": "No Notes",
+    "emptyDescription": "Your notes and recordings will appear here.",
+    "offline": "Offline. Showing saved notes.",
+    "generating": "Generating notes",
+    "failed": "Notes could not be generated",
+    "loading": "Loading notes"
   },
   "devTools": {
     "title": "Development Tools",
@@ -23,6 +28,10 @@
       "progress": "Progress",
       "percent": "{{percent}}%",
       "response": "Response"
+    },
+    "previews": {
+      "section": "States",
+      "reset": "Everything as Usual"
     }
   },
   "actions": {
@@ -35,7 +44,11 @@
     "rename": "Rename",
     "share": "Share",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "ok": "OK",
+    "tryAgain": "Try Again",
+    "openSettings": "Open Settings",
+    "continue": "Continue"
   },
   "trash": {
     "title": "Trash",
@@ -57,13 +70,27 @@
       "progressBar": "Playback position",
       "skipBack": "Skip back 10 seconds",
       "skipForward": "Skip forward 10 seconds",
-      "loading": "Loading audio"
+      "loading": "Loading audio",
+      "failed": "Couldn't Load Audio",
+      "missing": "Audio Not Available",
+      "missingDescription": "The audio file is no longer on this iPhone.",
+      "unknownLength": "--:--"
     },
     "generateNotes": "Generate Notes",
     "chat": "Chat",
     "empty": {
       "title": "No Notes",
-      "description": "Record something to start your first note."
+      "description": "Record something to start your first note.",
+      "action": "Record"
+    },
+    "failed": {
+      "title": "Couldn't Load Note",
+      "description": "Check your connection and try again."
+    },
+    "blank": {
+      "title": "Nothing Here Yet",
+      "description": "These notes came out empty. You can generate them again.",
+      "action": "Generate Again"
     }
   },
   "liveActivity": {
@@ -73,7 +100,12 @@
     "generating": "Generating Notes",
     "recording": "Recording",
     "paused": "Paused",
-    "stop": "Stop"
+    "stop": "Stop",
+    "waiting": "Waiting for connection",
+    "ready": "Notes Ready",
+    "failed": "Couldn't Generate Notes",
+    "failedDescription": "Open Basalt to try again",
+    "openDescription": "Open Basalt to read them"
   },
   "markdown": {
     "imageUnsupported": "Images are not supported",
@@ -93,7 +125,8 @@
     "placeholder": "Ask Basalt",
     "add": "Add",
     "send": "Send",
-    "scrollToEnd": "Scroll to Latest"
+    "scrollToEnd": "Scroll to Latest",
+    "stop": "Stop"
   },
   "settings": {
     "title": "Settings",
@@ -102,7 +135,21 @@
     },
     "account": {
       "title": "Basalt Account",
-      "signIn": "Sign In"
+      "signIn": "Sign In",
+      "signOut": "Sign Out",
+      "delete": "Delete Account",
+      "signOutConfirm": {
+        "title": "Sign Out?",
+        "message": "Your notes stay in your account."
+      },
+      "deleteConfirm": {
+        "title": "Delete Account?",
+        "message": "Your account and all its notes will be deleted for good."
+      },
+      "deleteFailed": {
+        "title": "Couldn't Delete Account",
+        "message": "Check your connection and try again."
+      }
     },
     "language": {
       "title": "Language",
@@ -144,6 +191,161 @@
     "title": "Recording"
   },
   "chat": {
-    "empty": "Ask about this note, or have it rewritten, summarized, or explained."
+    "empty": {
+      "title": "Ask About This Note",
+      "description": "Have it rewritten, summarized, or explained."
+    },
+    "noteLoading": "Loading the note",
+    "noteFailed": "Chat needs the note to answer. Check your connection and try again.",
+    "thinking": {
+      "start": "Thinking",
+      "reading": "Reading your note",
+      "long": "Still thinking"
+    },
+    "problem": {
+      "stopped": "Response stopped",
+      "failed": "Response failed",
+      "cut": "Response cut off",
+      "offline": "You are offline",
+      "busy": "Basalt is busy",
+      "length": "Response too long"
+    }
+  },
+  "library": {
+    "loading": "Loading notes",
+    "failed": {
+      "title": "Couldn't Load Notes",
+      "description": "Check your connection and try again."
+    },
+    "changeFailed": {
+      "message": "Check your connection and try again.",
+      "renameMessage": "The old name is back. Check your connection and try again.",
+      "rename": {
+        "note": "Couldn't Rename Note",
+        "recording": "Couldn't Rename Recording"
+      },
+      "pin": {
+        "note": "Couldn't Pin Note",
+        "recording": "Couldn't Pin Recording"
+      },
+      "unpin": {
+        "note": "Couldn't Unpin Note",
+        "recording": "Couldn't Unpin Recording"
+      },
+      "delete": {
+        "note": "Couldn't Delete Note",
+        "recording": "Couldn't Delete Recording"
+      },
+      "recover": {
+        "note": "Couldn't Recover Note",
+        "recording": "Couldn't Recover Recording"
+      },
+      "emptyTrash": "Couldn't Empty Trash"
+    }
+  },
+  "generation": {
+    "uploading": {
+      "title": "Uploading",
+      "description": "{{percent}}%"
+    },
+    "generating": {
+      "title": "Generating Notes",
+      "description": "You can leave the app."
+    },
+    "slow": {
+      "title": "Still Generating",
+      "description": "Long recordings take a few minutes. You can leave the app."
+    },
+    "queued": {
+      "title": "Waiting in Queue",
+      "description": "It starts by itself."
+    },
+    "inLine": {
+      "title": "Up Next",
+      "description": "Waiting for “{{title}}” to finish.",
+      "descriptionUnnamed": "It starts by itself."
+    },
+    "offline": {
+      "title": "Waiting for Connection",
+      "description": "The upload continues from {{percent}}% once you are online."
+    },
+    "stop": "Stop",
+    "stopConfirm": {
+      "title": "Stop Generating Notes?",
+      "message": "The recording stays. You can start again at any time.",
+      "continue": "Continue",
+      "stop": "Stop"
+    },
+    "problem": {
+      "general": {
+        "title": "Couldn't Generate Notes",
+        "description": "Something went wrong. Your recording is safe."
+      },
+      "offline": {
+        "title": "No Connection",
+        "description": "Generating notes needs the internet."
+      },
+      "busy": {
+        "title": "Basalt Is Busy",
+        "description": "Too many recordings right now. Try again in a few minutes."
+      },
+      "noSpeech": {
+        "title": "No Speech Found",
+        "description": "There was nothing to take notes from in this recording."
+      },
+      "file": {
+        "title": "This Recording Can't Be Used",
+        "description": "The file is damaged, too large, or not a supported audio type."
+      }
+    }
+  },
+  "record": {
+    "intro": {
+      "title": "Record Your Notes",
+      "description": "Basalt needs the microphone to record. Next, your iPhone asks you to allow it."
+    },
+    "denied": {
+      "title": "Microphone Is Off",
+      "description": "Allow the microphone for Basalt in Settings to record."
+    },
+    "failed": {
+      "title": "Couldn't Start Recording",
+      "description": "Another app may be using the microphone."
+    },
+    "broken": {
+      "title": "Recording Stopped",
+      "description": "It ended unexpectedly. The first {{time}} is saved.",
+      "open": "Open Recording"
+    },
+    "starting": "Getting ready",
+    "interrupted": "Interrupted",
+    "newTitle": "New Recording",
+    "newTitleNumbered": "New Recording {{number}}"
+  },
+  "signIn": {
+    "google": "Continue with Google",
+    "apple": "Continue with Apple",
+    "notNow": "Not Now",
+    "failed": {
+      "title": "Couldn't Sign In",
+      "message": "Check your connection and try again."
+    },
+    "generate": {
+      "title": "Sign In to Generate Notes",
+      "description": "Your recording is saved and waits here."
+    },
+    "chat": {
+      "title": "Sign In to Chat",
+      "description": "Ask anything about your notes."
+    },
+    "settings": {
+      "title": "Sign In to Basalt",
+      "description": "Your account keeps your notes safe."
+    },
+    "expired": {
+      "title": "Sign In Again",
+      "descriptionRecording": "You were signed out. Your recording is still here.",
+      "description": "You were signed out. Your notes are still here."
+    }
   }
 }

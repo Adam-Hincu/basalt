@@ -1,4 +1,5 @@
 import { API_TIMEOUT_MS, RETRY_LIMIT, authHeaders, readConfig } from "./config";
+import { setOnline } from "./connection";
 import { error, fail, isBasaltError, ok } from "./error";
 import type { BasaltError, BasaltResult } from "./types";
 
@@ -77,6 +78,7 @@ async function send<T>(
     }
 
     const response = await fetch(url, init);
+    setOnline(true);
     const parsed = await readJson(response);
 
     if (response.ok) {
@@ -88,7 +90,11 @@ async function send<T>(
 
     return fail(fromHttp(response.status, parsed.ok ? parsed.data : undefined));
   } catch (cause) {
-    return fail(fromNetwork(cause));
+    const failure = fromNetwork(cause);
+    if (failure.code === "NETWORK") {
+      setOnline(false);
+    }
+    return fail(failure);
   } finally {
     clearTimeout(timer);
   }

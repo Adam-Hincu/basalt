@@ -1,150 +1,194 @@
 import {
-    Button,
-    HStack,
-    Image,
-    ProgressView,
-    RoundedRectangle,
-    Spacer,
-    Text,
-    VStack,
-    ZStack,
+  Button,
+  HStack,
+  Image,
+  ProgressView,
+  RoundedRectangle,
+  Spacer,
+  Text,
+  VStack,
+  ZStack,
 } from "@expo/ui/swift-ui";
 import {
-    aspectRatio,
-    buttonStyle,
-    font,
-    foregroundStyle,
-    frame,
-    labelStyle,
-    lineLimit,
-    padding,
-    progressViewStyle,
-    resizable,
-    truncationMode,
+  accessibilityLabel,
+  activityBackgroundTint,
+  aspectRatio,
+  buttonStyle,
+  contentShape,
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  padding,
+  progressViewStyle,
+  resizable,
+  shapes,
+  tint,
+  truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createLiveActivity, type LiveActivityEnvironment } from "expo-widgets";
+import type { ComponentProps } from "react";
+
+import type { liveActivity } from "@/constants/tokens";
 
 export type JobActivityProps = {
-  iconUri: string;
-  compactIconUri: string;
+  iconUri?: string;
+  logoUri?: string;
   title: string;
   subtitle: string;
-  progress: number;
-  spinning: boolean;
+  /** 0 to 1: a ring with a stop button in it. Empty while waiting in the queue. */
+  progress?: number;
+  /** Takes the place of the ring, when there is nothing to stop. */
+  symbol?: ComponentProps<typeof Image>["systemName"];
   stopLabel: string;
+  stopTarget: string;
+  /** The layout runs in the widget's process, which cannot import tokens. */
+  style: typeof liveActivity;
 };
 
-const JobActivity = (props: JobActivityProps, _environment: LiveActivityEnvironment) => {
+/** Lock Screen and Dynamic Island while notes are generated. */
+const JobActivity = (
+  props: JobActivityProps,
+  _environment: LiveActivityEnvironment,
+) => {
   "widget";
 
-  const progress = Math.min(1, Math.max(0, props.progress));
-  const iconUri = props.iconUri;
-  const compactIconUri = props.compactIconUri;
-  const title = props.title;
-  const subtitle = props.subtitle;
-  const spinning = props.spinning;
-  const knownProgress = spinning ? undefined : progress;
-  const iconTextGap = 12;
+  const { style, symbol } = props;
+  const progress = Math.min(1, Math.max(0, props.progress ?? 0));
 
-  const compactSize = frame({ width: 24, height: 24 });
-  const expandedSize = frame({ width: 44, height: 44 });
-  const compactIconStyle = [
-    resizable(),
-    aspectRatio({ ratio: 1, contentMode: "fit" }),
-    compactSize,
-  ];
-  const expandedIconStyle = [
-    resizable(),
-    aspectRatio({ ratio: 1, contentMode: "fit" }),
-    expandedSize,
-  ];
-  const titleStyle = [
-    font({ textStyle: "headline", weight: "semibold" }),
-    lineLimit(1),
-    truncationMode("tail"),
-  ];
-  const subtitleStyle = [
-    font({ textStyle: "subheadline" }),
-    foregroundStyle({ type: "hierarchical", style: "secondary" }),
-    lineLimit(1),
-    truncationMode("tail"),
-  ];
-  const circularStyle = [progressViewStyle("circular"), expandedSize];
-  const compactCircularStyle = [progressViewStyle("circular"), compactSize];
-  const fillHeight = frame({ maxHeight: Infinity, alignment: "center" });
+  const square = (size: number) => frame({ width: size, height: size });
 
-  const circularProgress = () =>
-    knownProgress == null ? (
-      <ProgressView modifiers={circularStyle} />
-    ) : (
-      <ProgressView value={knownProgress} modifiers={circularStyle} />
-    );
+  const image = (uri: string | undefined, size: number) =>
+    uri ? (
+      <Image
+        uiImage={uri}
+        modifiers={[
+          resizable(),
+          aspectRatio({ ratio: 1, contentMode: "fit" }),
+          square(size),
+        ]}
+      />
+    ) : null;
+
+  const ring = (size: number) => (
+    <ProgressView
+      value={progress}
+      modifiers={[
+        progressViewStyle("circular"),
+        tint(style.label),
+        square(size),
+      ]}
+    />
+  );
 
   const copy = () => (
-    <VStack alignment="leading">
-      <Text modifiers={titleStyle}>{title}</Text>
-      <Text modifiers={subtitleStyle}>{subtitle}</Text>
+    <VStack alignment="leading" spacing={0}>
+      <Text
+        modifiers={[
+          font({ textStyle: "headline" }),
+          foregroundStyle(style.label),
+          lineLimit(1),
+          truncationMode("tail"),
+        ]}
+      >
+        {props.title}
+      </Text>
+      <Text
+        modifiers={[
+          font({ textStyle: "subheadline" }),
+          foregroundStyle(style.secondaryLabel),
+          lineLimit(1),
+          truncationMode("tail"),
+        ]}
+      >
+        {props.subtitle}
+      </Text>
     </VStack>
   );
 
-  const iconAndText = () => (
-    <HStack alignment="center" spacing={iconTextGap}>
-      <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+  const control = () =>
+    symbol ? (
+      <Image
+        systemName={symbol}
+        size={style.statusIcon}
+        color={style.label}
+        modifiers={[square(style.ring)]}
+      />
+    ) : (
+      <ZStack alignment="center" modifiers={[square(style.ring)]}>
+        {ring(style.ring)}
+        <Button
+          target={props.stopTarget}
+          onPress={() => props}
+          modifiers={[
+            buttonStyle("plain"),
+            accessibilityLabel(props.stopLabel),
+          ]}
+        >
+          <ZStack
+            alignment="center"
+            modifiers={[square(style.ring), contentShape(shapes.circle())]}
+          >
+            <RoundedRectangle
+              cornerRadius={style.ringIconRadius}
+              modifiers={[
+                foregroundStyle(style.label),
+                square(style.ringIcon),
+              ]}
+            />
+          </ZStack>
+        </Button>
+      </ZStack>
+    );
+
+  const banner = () => (
+    <HStack
+      alignment="center"
+      spacing={style.gap}
+      modifiers={[
+        padding({ all: style.jobPadding }),
+        activityBackgroundTint(style.background),
+      ]}
+    >
+      {image(props.iconUri, style.icon)}
       {copy()}
-    </HStack>
-  );
-
-  const progressControl = () => (
-    <ZStack alignment="center" modifiers={[expandedSize]}>
-      {circularProgress()}
-      <Button
-        target="stop"
-        onPress={() => props}
-        modifiers={[labelStyle("iconOnly"), buttonStyle("plain"), expandedSize]}
-      >
-        <RoundedRectangle
-          cornerRadius={4}
-          modifiers={[frame({ width: 16, height: 16 }), foregroundStyle("primary")]}
-        />
-      </Button>
-    </ZStack>
-  );
-
-  const banner = (
-    <HStack alignment="center" modifiers={[padding({ all: 14 })]}>
-      {iconAndText()}
       <Spacer />
-      {progressControl()}
+      {control()}
     </HStack>
   );
+
+  const middle = frame({ maxHeight: Infinity, alignment: "center" });
 
   return {
-    banner,
-    bannerSmall: banner,
+    banner: banner(),
+    bannerSmall: banner(),
     expandedLeading: (
-      <ZStack alignment="center" modifiers={[fillHeight]}>
-        <Image uiImage={iconUri} modifiers={expandedIconStyle} />
+      <ZStack alignment="center" modifiers={[middle]}>
+        {image(props.iconUri, style.icon)}
       </ZStack>
     ),
     expandedCenter: (
-      <HStack alignment="center" modifiers={[padding({ leading: iconTextGap })]}>
+      <HStack alignment="center" modifiers={[padding({ leading: style.gap })]}>
         {copy()}
         <Spacer />
       </HStack>
     ),
     expandedTrailing: (
-      <ZStack alignment="center" modifiers={[fillHeight]}>
-        {progressControl()}
+      <ZStack alignment="center" modifiers={[middle]}>
+        {control()}
       </ZStack>
     ),
-    compactLeading: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
-    compactTrailing:
-      knownProgress == null ? (
-        <ProgressView modifiers={compactCircularStyle} />
-      ) : (
-        <ProgressView value={knownProgress} modifiers={compactCircularStyle} />
-      ),
-    minimal: <Image uiImage={compactIconUri} modifiers={compactIconStyle} />,
+    compactLeading: image(props.logoUri, style.compactIcon),
+    compactTrailing: symbol ? (
+      <Image
+        systemName={symbol}
+        size={style.compactStatusIcon}
+        color={style.label}
+      />
+    ) : (
+      ring(style.compactIcon)
+    ),
+    minimal: image(props.logoUri, style.compactIcon),
   };
 };
 

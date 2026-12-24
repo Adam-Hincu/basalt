@@ -1,4 +1,4 @@
-import type { Exchange } from "./use-conversation";
+import type { Exchange } from "./conversation";
 
 /** By note id. */
 export const PLACEHOLDER_CONVERSATIONS: Record<string, readonly Exchange[]> = {
@@ -13,6 +13,7 @@ export const PLACEHOLDER_CONVERSATIONS: Record<string, readonly Exchange[]> = {
 3. **Leave recordings simple**: the player, and a button that generates the notes.
 
 Nobody objected, but the wording of the button is still open.`,
+      state: { step: "done" },
     },
   ],
 };

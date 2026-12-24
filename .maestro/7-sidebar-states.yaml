@@ -1,0 +1,41 @@
+# The sidebar while it loads, without a connection, and with recordings on
+# their way to being notes.
+appId: com.adamhincu.basalt
+---
+- runFlow:
+    file: shared/sidebar-state.yaml
+    env:
+      STATE: library-loading
+- runFlow:
+    file: shared/sidebar-state.yaml
+    env:
+      STATE: library-failed
+- runFlow:
+    file: shared/sidebar-state.yaml
+    env:
+      STATE: library-empty
+- runFlow:
+    file: shared/sidebar-state.yaml
+    env:
+      STATE: library-offline
+- runFlow:
+    file: shared/sidebar-state.yaml
+    env:
+      STATE: library-badges
+# A change that does not get through is taken back.
+- runFlow:
+    file: shared/start-state.yaml
+    env:
+      STATE: library-changes-fail
+      SIGNED_IN: "yes"
+- runFlow:
+    file: shared/open-menu.yaml
+    env:
+      ROW: "Interview with Maya"
+- tapOn: "Pin"
+- extendedWaitUntil:
+    visible: "Couldn't Pin Note"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-41-change-failed
+- tapOn: "OK"

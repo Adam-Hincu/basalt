@@ -1,20 +1,32 @@
+import { ContentUnavailable } from "@/components/ui/empty-state";
 import { HostScrollView } from "@/components/ui/host-scroll-view";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
 import { DEVELOPMENT_MODE } from "@/constants/development";
-import { color, fg, flexLeading, fontStyle, sidebar } from "@/constants/tokens";
+import {
+  color,
+  fg,
+  flexLeading,
+  fontStyle,
+  placeholderBar,
+  sidebar,
+} from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import {
+  loadLibrary,
   openItem,
   useActiveId,
   useLibraryItems,
+  useLibraryStatus,
   type LibraryItem,
 } from "@/library";
-import { Button, Host, Image as Icon, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, Host, HStack, Image as Icon, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  accessibilityElement,
   accessibilityLabel,
   buttonStyle,
   contentShape,
   frame,
+  padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { Image } from "expo-image";
@@ -57,10 +69,32 @@ export function Sidebar() {
   const { close, docked } = useSideDrawer();
   const items = useLibraryItems();
   const activeId = useActiveId();
+  const status = useLibraryStatus();
+  const loading = status === "loading";
   const { pinned, notes, recordings } = useMemo(
     () => sectionsOf(items),
     [items],
   );
+
+  const isEmpty = pinned.length + notes.length + recordings.length === 0;
+  const message =
+    status === "failed" ? (
+      <ContentUnavailable
+        title={t("library.failed.title")}
+        description={t("library.failed.description")}
+        systemImage="exclamationmark.triangle"
+        action={{
+          label: t("actions.tryAgain"),
+          onPress: () => void loadLibrary(),
+        }}
+      />
+    ) : isEmpty && !loading ? (
+      <ContentUnavailable
+        title={t("sidebar.noNotes")}
+        description={t("sidebar.emptyDescription")}
+        systemImage="note.text"
+      />
+    ) : null;
 
   // Docked, the status bar is over the screen beside it.
   const headerTop = docked
@@ -92,40 +126,66 @@ export function Sidebar() {
           paddingRight: sidebar.margin - sidebar.rowInset,
         }}
       >
-        <VStack
-          alignment="leading"
-          spacing={sidebar.sectionGap}
-          modifiers={[flexLeading]}
-        >
-          {pinned.length > 0 ? (
+        {message ? (
+          <VStack modifiers={[frame({ height: sidebar.messageHeight })]}>
+            {message}
+          </VStack>
+        ) : (
+          <VStack
+            alignment="leading"
+            spacing={sidebar.sectionGap}
+            modifiers={[flexLeading]}
+          >
+            {status === "offline" ? (
+              <HStack
+                spacing={sidebar.sectionIconGap}
+                modifiers={[
+                  padding({ horizontal: sidebar.rowInset }),
+                  accessibilityElement("combine"),
+                ]}
+              >
+                <Icon
+                  systemName="wifi.slash"
+                  color={color.secondaryLabel}
+                  modifiers={[fontStyle("footnote")]}
+                />
+                <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
+                  {t("sidebar.offline")}
+                </Text>
+              </HStack>
+            ) : null}
+            {pinned.length > 0 ? (
+              <SidebarSection
+                title={t("sidebar.pinned")}
+                systemImage="pin"
+                items={pinned}
+                initialCount={sidebar.initialPinned}
+                activeId={activeId}
+                onOpen={open}
+              />
+            ) : null}
             <SidebarSection
-              title={t("sidebar.pinned")}
-              systemImage="pin"
-              items={pinned}
-              initialCount={sidebar.initialPinned}
+              title={t("sidebar.notes")}
+              systemImage="note.text"
+              items={notes}
+              empty={t("sidebar.noNotes")}
+              loading={loading ? placeholderBar.notes : undefined}
+              initialCount={sidebar.initialNotes}
               activeId={activeId}
               onOpen={open}
             />
-          ) : null}
-          <SidebarSection
-            title={t("sidebar.notes")}
-            systemImage="note.text"
-            items={notes}
-            empty={t("sidebar.noNotes")}
-            initialCount={sidebar.initialNotes}
-            activeId={activeId}
-            onOpen={open}
-          />
-          <SidebarSection
-            title={t("sidebar.recordings")}
-            systemImage="waveform"
-            items={recordings}
-            empty={t("sidebar.noRecordings")}
-            initialCount={sidebar.initialRecordings}
-            activeId={activeId}
-            onOpen={open}
-          />
-        </VStack>
+            <SidebarSection
+              title={t("sidebar.recordings")}
+              systemImage="waveform"
+              items={recordings}
+              empty={t("sidebar.noRecordings")}
+              loading={loading ? placeholderBar.recordings : undefined}
+              initialCount={sidebar.initialRecordings}
+              activeId={activeId}
+              onOpen={open}
+            />
+          </VStack>
+        )}
       </HostScrollView>
 
       <ProgressiveBlur

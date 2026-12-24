@@ -1,0 +1,26 @@
+# The Live Activity of a job in one of `src/preview/states.json`, given as
+# STATE: in the Dynamic Island, held open there, and on the Lock Screen.
+appId: com.adamhincu.basalt
+---
+- runFlow:
+    file: start-state.yaml
+    env:
+      STATE: ${STATE}
+      SIGNED_IN: "yes"
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-60-${STATE}-island
+- longPressOn:
+    point: 50%, 3%
+- takeScreenshot: ${THEME}-60-${STATE}-island-expanded
+- pressKey: Home
+- pressKey: Lock
+- waitForAnimationToEnd:
+    timeout: 3000
+- pressKey: Lock
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-60-${STATE}-lock-screen
+- runFlow: allow.yaml
+- pressKey: Home

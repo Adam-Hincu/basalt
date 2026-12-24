@@ -1,7 +1,14 @@
 import { Markdown } from "@/components/markdown";
 import { PromptInput } from "@/components/prompt-input";
+import {
+  SignInSheet,
+  useSignInGate,
+  useSignInText,
+} from "@/components/sign-in";
+import { ContentUnavailable } from "@/components/ui/empty-state";
 import { scrollEdgeEffectHidden } from "@/components/ui/navigation-stack";
 import { ProgressiveBlur } from "@/components/ui/progressive-blur";
+import { Spinner } from "@/components/ui/spinner";
 import {
   chat,
   color,
@@ -16,6 +23,7 @@ import {
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { useTabBarInset } from "@/navigation/sliding-tabs";
+import { loadNoteContent, useNoteContent } from "@/note-content";
 import {
   Button,
   Group,
@@ -42,7 +50,6 @@ import {
   disabled,
   frame,
   id,
-  multilineTextAlignment,
   onGeometryChange,
   onTapGesture,
   opacity,
@@ -54,14 +61,23 @@ import {
   shapes,
   useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { dismissKeyboard } from "../../../modules/native-window";
-import { useConversation } from "./use-conversation";
+import {
+  isAnswering,
+  resolveProblem,
+  sendMessage,
+  stopAnswer,
+  useConversation,
+  type Exchange,
+} from "./conversation";
+import { ProblemCard } from "./problem-card";
+import { Thinking } from "./thinking";
 
 const spring = Animation.spring(promptInput.spring);
 
@@ -130,37 +146,20 @@ function ScrollToEndButton({
   );
 }
 
-/** What a chat with no messages yet shows. */
-function EmptyChat({ title }: { title: string }) {
-  const { t } = useTranslation();
+/** In place of the messages, centered between the bars. */
+function ChatPlaceholder({ children }: { children: ReactNode }) {
   const { aboveSafeArea } = useTabBarInset();
 
   return (
     <VStack
-      spacing={space.sm}
-      modifiers={[
-        padding({ horizontal: space.xxxl }),
-        containerRelativeFrame({ axes: "vertical" }),
-      ]}
+      spacing={0}
+      modifiers={[containerRelativeFrame({ axes: "vertical" })]}
     >
-      <Text
-        modifiers={[
-          fontStyle("title2", { weight: "semibold" }),
-          fg.primary,
-          multilineTextAlignment("center"),
-        ]}
+      <VStack
+        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
       >
-        {title}
-      </Text>
-      <Text
-        modifiers={[
-          fontStyle("subheadline"),
-          fg.secondary,
-          multilineTextAlignment("center"),
-        ]}
-      >
-        {t("chat.empty")}
-      </Text>
+        {children}
+      </VStack>
       <Spacer
         modifiers={[frame({ height: promptInput.height + aboveSafeArea })]}
       />
@@ -168,19 +167,55 @@ function EmptyChat({ title }: { title: string }) {
   );
 }
 
+/** Not before it is worth it: a note is usually there right away. */
+function LateSpinner({ label }: { label: string }) {
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setShown(true), 300);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  return shown ? <Spinner label={label} /> : null;
+}
+
+/** A question and its answer, as far as it got. */
+function ExchangeView({
+  exchange: { prompt, response, state },
+  onResolve,
+}: {
+  exchange: Exchange;
+  /** Left out for all but the newest. */
+  onResolve?: () => void;
+}) {
+  return (
+    <>
+      <PromptBubble>{prompt}</PromptBubble>
+      {response ? <Markdown source={response} /> : null}
+      {state.step === "waiting" ? <Thinking since={state.since} /> : null}
+      {state.step === "problem" ? (
+        <ProblemCard problem={state.problem} onResolve={onResolve} />
+      ) : null}
+    </>
+  );
+}
+
 type ChatPageProps = {
   noteId: string;
-  title: string;
 };
 
 /**
  * The chat about a note. The input rests above the tab bar, and moves down to
  * the keyboard, which covers the bar.
  */
-export function ChatPage({ noteId, title }: ChatPageProps) {
+export function ChatPage({ noteId }: ChatPageProps) {
+  const { t } = useTranslation();
   const { aboveSafeArea } = useTabBarInset();
   const insets = useSafeAreaInsets();
-  const { exchanges, send } = useConversation(noteId);
+  const exchanges = useConversation(noteId);
+  const note = useNoteContent(noteId);
+  const gate = useSignInGate();
+  const signInText = useSignInText("chat");
   const [typing, setTyping] = useState(false);
   const position = useNativeState<string | null>(null);
 
@@ -199,7 +234,10 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
     scheduleOnRN(setAwayFromEnd, away);
   });
 
-  const latest = exchanges.at(-1)?.id;
+  const newest = exchanges.at(-1);
+  const latest = newest?.id;
+  const answering = isAnswering(newest);
+  const noteFailed = exchanges.length === 0 && note.status === "failed";
   // Before iOS 18 there is no scroll geometry: compare where the two end.
   const contentEnd = useSharedValue(0);
   const viewEnd = useSharedValue(0);
@@ -232,108 +270,147 @@ export function ChatPage({ noteId, title }: ChatPageProps) {
     return () => cancelAnimationFrame(frameId);
   }, [latest, scrollTo]);
 
+  const send = (prompt: string, clear: () => void) =>
+    gate.run(() => {
+      clear();
+      sendMessage(noteId, prompt);
+    });
+
   return (
-    <Host style={hostStyle.screen} seedColor={color.tint}>
-      <ZStack
-        alignment="bottom"
-        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
-      >
-        <ScrollView
-          modifiers={[
-            scrollEdgeEffectHidden(),
-            scrollDismissesKeyboard("interactively"),
-            scrollPosition(position, { anchor: "top" }),
-            contentShape(shapes.rectangle()),
-            onTapGesture(dismissKeyboard),
-            ...(trackEnd ? [trackEnd] : []),
-            ...(reportsScrollGeometry
-              ? []
-              : [
-                  onGeometryChange(({ y, height }) => {
-                    viewEnd.set(y + height);
-                    compareEnds();
-                  }),
-                ]),
-          ]}
+    <>
+      <Host style={hostStyle.screen} seedColor={color.tint}>
+        <ZStack
+          alignment="bottom"
+          modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
         >
-          {exchanges.length === 0 ? (
-            <EmptyChat title={title} />
-          ) : (
-            <VStack
-              alignment="leading"
-              spacing={chat.gap - chat.exchangeTop}
-              modifiers={[
-                scrollTargetLayout(),
-                padding({ horizontal: space.lg }),
-              ]}
-            >
-              {exchanges.map((exchange) => (
-                <VStack
-                  key={exchange.id}
-                  alignment="leading"
-                  spacing={chat.gap}
-                  modifiers={[
-                    flexLeading,
-                    padding({ top: chat.exchangeTop }),
-                    id(exchange.id),
-                  ]}
-                >
-                  <PromptBubble>{exchange.prompt}</PromptBubble>
-                  <Markdown source={exchange.response} />
-                </VStack>
-              ))}
-              {/* Room for the input, so the end of the chat clears it. */}
-              <Spacer
+          <ScrollView
+            modifiers={[
+              scrollEdgeEffectHidden(),
+              scrollDismissesKeyboard("interactively"),
+              scrollPosition(position, { anchor: "top" }),
+              contentShape(shapes.rectangle()),
+              onTapGesture(dismissKeyboard),
+              ...(trackEnd ? [trackEnd] : []),
+              ...(reportsScrollGeometry
+                ? []
+                : [
+                    onGeometryChange(({ y, height }) => {
+                      viewEnd.set(y + height);
+                      compareEnds();
+                    }),
+                  ]),
+            ]}
+          >
+            {exchanges.length === 0 ? (
+              <ChatPlaceholder>
+                {note.status === "ready" ? (
+                  <ContentUnavailable
+                    title={t("chat.empty.title")}
+                    description={t("chat.empty.description")}
+                    systemImage="bubble.left"
+                  />
+                ) : note.status === "failed" ? (
+                  <ContentUnavailable
+                    title={t("note.failed.title")}
+                    description={t("chat.noteFailed")}
+                    systemImage="exclamationmark.triangle"
+                    action={{
+                      label: t("actions.tryAgain"),
+                      onPress: () => void loadNoteContent(noteId),
+                    }}
+                  />
+                ) : (
+                  <LateSpinner label={t("chat.noteLoading")} />
+                )}
+              </ChatPlaceholder>
+            ) : (
+              <VStack
+                alignment="leading"
+                spacing={chat.gap - chat.exchangeTop}
                 modifiers={[
-                  frame({ height: aboveSafeArea + promptInput.height + space.md }),
-                  id(END),
-                  ...(reportsScrollGeometry
-                    ? []
-                    : [
-                        onGeometryChange(({ y, height }) => {
-                          contentEnd.set(y + height);
-                          compareEnds();
-                        }),
-                      ]),
+                  scrollTargetLayout(),
+                  padding({ horizontal: space.lg }),
                 ]}
+              >
+                {exchanges.map((exchange) => (
+                  <VStack
+                    key={exchange.id}
+                    alignment="leading"
+                    spacing={chat.gap}
+                    modifiers={[
+                      flexLeading,
+                      padding({ top: chat.exchangeTop }),
+                      id(exchange.id),
+                    ]}
+                  >
+                    <ExchangeView
+                      exchange={exchange}
+                      onResolve={
+                        exchange === newest
+                          ? () => gate.run(() => resolveProblem(noteId))
+                          : undefined
+                      }
+                    />
+                  </VStack>
+                ))}
+                {/* Room for the input, so the end of the chat clears it. */}
+                <Spacer
+                  modifiers={[
+                    frame({ height: aboveSafeArea + promptInput.height + space.md }),
+                    id(END),
+                    ...(reportsScrollGeometry
+                      ? []
+                      : [
+                          onGeometryChange(({ y, height }) => {
+                            contentEnd.set(y + height);
+                            compareEnds();
+                          }),
+                        ]),
+                  ]}
+                />
+              </VStack>
+            )}
+          </ScrollView>
+          {/* Full behind the input, so nothing shows around it. It runs on into
+              the safe area, and rides on the keyboard with it. */}
+          <Group
+            modifiers={[
+              frame({ height: inputBlurHeight }),
+              padding({ bottom: -insets.bottom }),
+            ]}
+          >
+            <RNHostView>
+              <ProgressiveBlur
+                edge="bottom"
+                height={inputBlurHeight}
+                ramp={chat.inputBlurRamp}
+                color={color.groupedBackground}
               />
-            </VStack>
-          )}
-        </ScrollView>
-        {/* Full behind the input, so nothing shows around it. It runs on into
-            the safe area, and rides on the keyboard with it. */}
-        <Group
-          modifiers={[
-            frame({ height: inputBlurHeight }),
-            padding({ bottom: -insets.bottom }),
-          ]}
-        >
-          <RNHostView>
-            <ProgressiveBlur
-              edge="bottom"
-              height={inputBlurHeight}
-              ramp={chat.inputBlurRamp}
-              color={color.groupedBackground}
+            </RNHostView>
+          </Group>
+          <VStack
+            spacing={chat.scrollButtonGap}
+            modifiers={[
+              padding({ bottom: typing ? 0 : aboveSafeArea }),
+              animation(spring, typing),
+            ]}
+          >
+            <ScrollToEndButton
+              shown={awayFromEnd}
+              onPress={() => scrollTo(END)}
             />
-          </RNHostView>
-        </Group>
-        <VStack
-          spacing={chat.scrollButtonGap}
-          modifiers={[
-            padding({ bottom: typing ? 0 : aboveSafeArea }),
-            animation(spring, typing),
-          ]}
-        >
-          <ScrollToEndButton
-            shown={awayFromEnd}
-            onPress={() => scrollTo(END)}
-          />
-          <PromptInput
-            onSend={send}
-            onFocusChange={setTyping}
-          />
-        </VStack>
-      </ZStack>
-    </Host>
+            {noteFailed ? null : (
+              <PromptInput
+                onSend={send}
+                answering={answering}
+                onStop={() => stopAnswer(noteId)}
+                onFocusChange={setTyping}
+              />
+            )}
+          </VStack>
+        </ZStack>
+      </Host>
+      <SignInSheet {...gate.sheet} {...signInText} />
+    </>
   );
 }

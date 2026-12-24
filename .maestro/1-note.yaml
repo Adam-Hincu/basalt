@@ -8,11 +8,29 @@ appId: com.adamhincu.basalt
 - inputText: "Summarize this in one line"
 - takeScreenshot: ${THEME}-02-chat-typing
 - tapOn: "Send"
+# Signed out until now. The question goes out by itself after that.
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
 - waitForAnimationToEnd
+- takeScreenshot: ${THEME}-02b-chat-sign-in
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    notVisible: "Continue with Google"
+    timeout: 15000
 - takeScreenshot: ${THEME}-03-chat-sent
+- extendedWaitUntil:
+    visible: "Send"
+    timeout: 20000
+- waitForAnimationToEnd
 - tapOn: "Ask Basalt"
 - inputText: "And what is still open?"
 - tapOn: "Send"
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Send"
+    timeout: 20000
 - waitForAnimationToEnd
 # A tap on the chat puts the keyboard away.
 - tapOn:

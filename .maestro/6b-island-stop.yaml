@@ -17,7 +17,7 @@ appId: com.adamhincu.basalt
     point: 50%, 3%
 # By place: the island closes before the button is found by name.
 - tapOn:
-    point: 87%, 6%
+    point: 86%, 9%
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: ${THEME}-34-island-stopped

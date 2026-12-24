@@ -24,7 +24,7 @@ appId: com.adamhincu.basalt
 - longPressOn:
     point: 50%, 3%
 - tapOn:
-    point: 87%, 6%
+    point: 86%, 9%
 - waitForAnimationToEnd:
     timeout: 4000
 - launchApp:

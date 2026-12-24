@@ -22,6 +22,7 @@ import {
   accessibilityLabel,
   animation,
   Animation,
+  background,
   buttonStyle,
   contentShape,
   disabled,
@@ -51,7 +52,11 @@ const controlGlass = glassSurface("circle", {
 });
 
 export type PromptInputProps = {
-  onSend: (text: string) => void;
+  /** Call `clear` once it is sent. Until then the text stays. */
+  onSend: (text: string, clear: () => void) => void;
+  /** An answer is on its way: a stop button takes the place of send. */
+  answering?: boolean;
+  onStop?: () => void;
   onAdd?: () => void;
   /** The field gained or lost the keyboard. */
   onFocusChange?: (focused: boolean) => void;
@@ -59,12 +64,14 @@ export type PromptInputProps = {
 };
 
 /**
- * Glass field with an add button and a send button. It is a compact capsule
+ * Glass field with an add button and a send button, or stop during an answer. It is a compact capsule
  * until it is focused, then it widens and the text moves above the buttons.
  * Closed, it grows with text of more than one line rather than cutting it off.
  */
 export function PromptInput({
   onSend,
+  answering = false,
+  onStop,
   onAdd,
   onFocusChange,
   placeholder,
@@ -78,9 +85,10 @@ export function PromptInput({
   const send = () => {
     const message = text.get().trim();
     if (!message) return;
-    text.set("");
-    setCanSend(false);
-    onSend(message);
+    onSend(message, () => {
+      text.set("");
+      setCanSend(false);
+    });
   };
 
   return (
@@ -159,25 +167,48 @@ export function PromptInput({
           />
         </Button>
         <Spacer />
-        <Button
-          onPress={send}
-          modifiers={[
-            buttonStyle("plain"),
-            accessibilityLabel(t("promptInput.send")),
-            disabled(!canSend),
-          ]}
-        >
-          <Image
-            systemName="arrow.up"
-            size={promptInput.icon}
-            color={canSend ? color.label : color.tertiaryLabel}
+        {answering ? (
+          <Button
+            key="stop"
+            onPress={onStop}
             modifiers={[
-              controlFrame,
-              controlGlass,
-              contentShape(shapes.circle()),
+              buttonStyle("plain"),
+              accessibilityLabel(t("promptInput.stop")),
             ]}
-          />
-        </Button>
+          >
+            <Image
+              systemName="stop.fill"
+              size={promptInput.stopIcon}
+              color={color.background}
+              modifiers={[
+                controlFrame,
+                background(color.label, shapes.circle()),
+                contentShape(shapes.circle()),
+              ]}
+            />
+          </Button>
+        ) : (
+          <Button
+            key="send"
+            onPress={send}
+            modifiers={[
+              buttonStyle("plain"),
+              accessibilityLabel(t("promptInput.send")),
+              disabled(!canSend),
+            ]}
+          >
+            <Image
+              systemName="arrow.up"
+              size={promptInput.icon}
+              color={canSend ? color.label : color.tertiaryLabel}
+              modifiers={[
+                controlFrame,
+                controlGlass,
+                contentShape(shapes.circle()),
+              ]}
+            />
+          </Button>
+        )}
       </HStack>
     </ZStack>
   );

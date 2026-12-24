@@ -1,4 +1,5 @@
-# Recording, from the sidebar and from the navigation bar.
+# Recording, from the sidebar and from the navigation bar. Once stopped, it is
+# saved and opens.
 appId: com.adamhincu.basalt
 ---
 - runFlow: shared/start.yaml

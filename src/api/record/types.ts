@@ -8,6 +8,11 @@ export type MicrophonePermission = {
   status: MicrophonePermissionStatus;
 };
 
+export type RecordedFile = {
+  uri: string;
+  seconds: number;
+};
+
 export type RecordErrorCode =
   | "permission"
   | "unavailable"

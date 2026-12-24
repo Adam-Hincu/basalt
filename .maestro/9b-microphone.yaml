@@ -1,0 +1,36 @@
+# The first recording: our own words, then iOS asks. And after saying no.
+appId: com.adamhincu.basalt
+---
+- launchApp:
+    clearState: true
+    permissions:
+      microphone: unset
+- extendedWaitUntil:
+    visible: "What did we decide about the prototype?"
+    timeout: 120000
+- waitForAnimationToEnd
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "Record Your Notes"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-80-microphone-intro
+- tapOn: "Continue"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${THEME}-81-microphone-ios
+- tapOn: "Don.t Allow"
+- extendedWaitUntil:
+    notVisible: "Record Your Notes"
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn: "Record"
+- extendedWaitUntil:
+    visible: "Microphone Is Off"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-82-microphone-off
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Microphone Is Off"
+    timeout: 15000

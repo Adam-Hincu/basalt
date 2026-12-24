@@ -1,3 +1,4 @@
+import { Spinner } from "@/components/ui/spinner";
 import {
   color,
   ellipsis,
@@ -6,16 +7,20 @@ import {
   sidebar,
   squircle,
 } from "@/constants/tokens";
+import { useGenerationBadge } from "@/generation";
 import { useTranslation } from "@/i18n";
+import { useItemActions, type LibraryItem } from "@/library";
 import {
-  renameItem,
-  setPinned,
-  trashItem,
-  type LibraryItem,
-} from "@/library";
-import { Button, ContextMenu, Divider, Text } from "@expo/ui/swift-ui";
+  Button,
+  ContextMenu,
+  Divider,
+  HStack,
+  Image,
+  Text,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityAddTraits,
+  accessibilityLabel,
   background,
   buttonStyle,
   contentShape,
@@ -28,10 +33,9 @@ import { Alert, Share } from "react-native";
 
 const shape = squircle("row");
 
+const titleStyle = [fontStyle("body"), fg.primary, ...ellipsis];
+
 const row = [
-  fontStyle("body"),
-  fg.primary,
-  ...ellipsis,
   padding({ horizontal: sidebar.rowInset }),
   frame({ minHeight: sidebar.row }),
 ] as const;
@@ -63,6 +67,8 @@ export const SidebarRow = memo(function SidebarRow({
 }: SidebarRowProps) {
   const { t } = useTranslation();
   const { id, title, description, pinned } = item;
+  const badge = useGenerationBadge(id);
+  const actions = useItemActions();
 
   const rename = () => {
     Alert.prompt(
@@ -74,7 +80,7 @@ export const SidebarRow = memo(function SidebarRow({
           text: t("actions.save"),
           onPress: (value?: string) => {
             const next = value?.trim();
-            if (next) renameItem(id, next);
+            if (next) actions.rename(item, next);
           },
         },
       ],
@@ -96,14 +102,29 @@ export const SidebarRow = memo(function SidebarRow({
           onPress={() => onOpen(id)}
           modifiers={active ? activeButton : restingButton}
         >
-          <Text modifiers={active ? activeRow : restingRow}>{title}</Text>
+          <HStack
+            spacing={sidebar.badgeGap}
+            modifiers={active ? activeRow : restingRow}
+          >
+            <Text modifiers={titleStyle}>{title}</Text>
+            {badge === "running" ? (
+              <Spinner label={t("sidebar.generating")} />
+            ) : badge === "failed" ? (
+              <Image
+                systemName="exclamationmark.triangle"
+                size={sidebar.badge}
+                color={color.destructive}
+                modifiers={[accessibilityLabel(t("sidebar.failed"))]}
+              />
+            ) : null}
+          </HStack>
         </Button>
       </ContextMenu.Trigger>
       <ContextMenu.Items>
         <Button
           label={pinned ? t("actions.unpin") : t("actions.pin")}
           systemImage={pinned ? "pin.slash" : "pin"}
-          onPress={() => setPinned(id, !pinned)}
+          onPress={() => actions.setPinned(item, !pinned)}
         />
         <Divider />
         <Button
@@ -123,7 +144,7 @@ export const SidebarRow = memo(function SidebarRow({
           role="destructive"
           // The role only colors the text once the menu has a tint.
           modifiers={[tint(color.destructive)]}
-          onPress={() => trashItem(id)}
+          onPress={() => actions.trash(item)}
         />
       </ContextMenu.Items>
     </ContextMenu>

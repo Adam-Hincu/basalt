@@ -26,6 +26,8 @@ final class Duo {
 
   func start(_ pose: Pose) {
     hold(pose)
+    // Chatting and generating notes ask for an account otherwise.
+    app.launchArguments = ["-previewSignedIn", "yes"]
     app.launch()
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
     see(app.staticTexts["What did we decide about the prototype?"], timeout: 60)

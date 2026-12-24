@@ -1,5 +1,9 @@
+import { PillButton } from "@/components/ui/pill-button";
+import { Spinner } from "@/components/ui/spinner";
+import { StatusCard } from "@/components/ui/status-card";
 import {
   color,
+  dimmed,
   flexLeading,
   glassSurface,
   insetGroupedSurface,
@@ -10,13 +14,14 @@ import {
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { ProgressBar } from "@/pages/note/components/progress-bar";
-import { Button, HStack, Image, ProgressView, Spacer, VStack } from "@expo/ui/swift-ui";
+import { Button, HStack, Image, Spacer, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
   contentShape,
+  disabled,
   frame,
-  progressViewStyle,
+  opacity,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import {
@@ -45,20 +50,40 @@ const onIcon = supportsLiquidGlass
 const onButton = supportsLiquidGlass ? [] : [controlFrame, controlSurface];
 
 export type NoteAudioPlayerProps = {
-  source: AudioSource;
+  /** Null if the file is not there anymore. */
+  source: AudioSource | null;
+  /** For the development tools. */
+  pretend?: "loading" | "failed";
   durationMs: number;
   options?: AudioPlayerOptions;
 };
 
-export function NoteAudioPlayer({
+/** Plays a recording, or says why it cannot. */
+export function NoteAudioPlayer({ source, ...props }: NoteAudioPlayerProps) {
+  const { t } = useTranslation();
+
+  return source === null ? (
+    <StatusCard
+      icon="waveform"
+      title={t("note.audioPlayer.missing")}
+      description={t("note.audioPlayer.missingDescription")}
+    />
+  ) : (
+    <Player source={source} {...props} />
+  );
+}
+
+function Player({
   source,
+  pretend,
   durationMs,
   options,
-}: NoteAudioPlayerProps) {
+}: NoteAudioPlayerProps & { source: AudioSource }) {
   const { t } = useTranslation();
   const player = useAudioPlayer(null, { updateInterval: 100, ...options });
   const status = useAudioPlayerStatus(player);
   const [hasSource, setHasSource] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [isSeeking, setIsSeeking] = useState(false);
   const [scrubProgress, setScrubProgress] = useState(0);
@@ -69,7 +94,9 @@ export function NoteAudioPlayer({
 
   const previewDurationSec = Math.max(0, durationMs) / 1000;
   const audioReady = hasSource && status.isLoaded && !status.error;
-  const isLoading = hasSource && !status.isLoaded && !status.error;
+  const isLoading =
+    pretend === "loading" ||
+    (hasSource && !status.isLoaded && !status.error);
   const durationSec =
     audioReady && status.duration > 0 ? status.duration : previewDurationSec;
   const holdingScrub = isScrubbing || isSeeking;
@@ -155,6 +182,7 @@ export function NoteAudioPlayer({
     if (status.error) {
       pendingPlayRef.current = false;
       setHasSource(false);
+      setFailed(true);
       return;
     }
 
@@ -233,6 +261,27 @@ export function NoteAudioPlayer({
     status.currentTime,
   ]);
 
+  if (failed || pretend === "failed") {
+    return (
+      <StatusCard icon="waveform" title={t("note.audioPlayer.failed")}>
+        <PillButton
+          label={t("actions.tryAgain")}
+          onPress={() => {
+            setFailed(false);
+            togglePlayback();
+          }}
+        />
+      </StatusCard>
+    );
+  }
+
+  const skipModifiers = [
+    buttonStyle("plain"),
+    ...onButton,
+    disabled(isLoading),
+    opacity(isLoading ? dimmed : 1),
+  ];
+
   return (
     <VStack
       alignment="leading"
@@ -255,6 +304,9 @@ export function NoteAudioPlayer({
           progress={progress}
           positionSec={positionSec}
           durationSec={durationSec}
+          durationText={
+            isLoading ? t("note.audioPlayer.unknownLength") : undefined
+          }
           label={t("note.audioPlayer.progressBar")}
           onProgressChange={handleProgressChange}
           onInteractionChange={handleInteractionChange}
@@ -269,8 +321,7 @@ export function NoteAudioPlayer({
           <Button
             onPress={() => skipBy(-SKIP_SECONDS)}
             modifiers={[
-              buttonStyle("plain"),
-              ...onButton,
+              ...skipModifiers,
               accessibilityLabel(t("note.audioPlayer.skipBack")),
             ]}
           >
@@ -295,9 +346,9 @@ export function NoteAudioPlayer({
             ]}
           >
             {isLoading ? (
-              <ProgressView
+              <Spinner
+                label={t("note.audioPlayer.loading")}
                 modifiers={[
-                  progressViewStyle("circular"),
                   frame({
                     width: playbackControl.icon,
                     height: playbackControl.icon,
@@ -316,8 +367,7 @@ export function NoteAudioPlayer({
           <Button
             onPress={() => skipBy(SKIP_SECONDS)}
             modifiers={[
-              buttonStyle("plain"),
-              ...onButton,
+              ...skipModifiers,
               accessibilityLabel(t("note.audioPlayer.skipForward")),
             ]}
           >

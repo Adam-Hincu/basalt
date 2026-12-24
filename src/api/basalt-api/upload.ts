@@ -6,6 +6,7 @@ import {
   NATIVE_UPLOAD_WAIT_TRIES,
 } from "./config";
 import { isJobHalted } from "./cancel-state";
+import { setOnline } from "./connection";
 import { error, fail, ok } from "./error";
 import { jobChanged } from "./notify";
 import { savePersisted } from "./persist";
@@ -315,6 +316,7 @@ async function sendChunk(input: {
       },
     });
 
+    setOnline(true);
     if (result.status >= 400) {
       return fail(
         error(
@@ -328,6 +330,7 @@ async function sendChunk(input: {
 
     return ok({ body: result.body });
   } catch (cause) {
+    setOnline(false);
     return fail(
       error("UPLOAD", "Gemini upload was interrupted", true, { cause: String(cause) }),
     );

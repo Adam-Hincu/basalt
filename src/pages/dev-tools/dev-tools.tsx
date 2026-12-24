@@ -12,6 +12,7 @@ import {
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { previewNames, resetPreviews, showPreview } from "@/preview";
 import {
   Button,
   Form,
@@ -23,8 +24,11 @@ import {
 import { disabled, progressViewStyle } from "@expo/ui/swift-ui/modifiers";
 import { getDocumentAsync } from "expo-document-picker";
 import { File } from "expo-file-system";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+
+/** How long a sheet takes to close. */
+const SHEET_MS = 700;
 
 type PickedFile = {
   uri: string;
@@ -55,6 +59,7 @@ function formatResult(result: BasaltResult<Job>): string {
 
 export function DevToolsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [file, setFile] = useState<PickedFile | null>(null);
   const [sending, setSending] = useState(false);
   const [snapshot, setSnapshot] = useState<PersistedJob | null>(readSnapshot);
@@ -125,6 +130,12 @@ export function DevToolsPage() {
     setSending(false);
   }
 
+  /** They show on the main screen, once this sheet is gone. */
+  function leave(then: () => void) {
+    router.back();
+    setTimeout(then, SHEET_MS);
+  }
+
   return (
     <>
       <Stack.Header
@@ -166,6 +177,17 @@ export function DevToolsPage() {
                 />
               </>
             ) : null}
+          </Section>
+          <Section title={t("devTools.previews.section")}>
+            <Button
+              label={t("devTools.previews.reset")}
+              onPress={() => leave(resetPreviews)}
+            />
+            {previewNames.map((name) => (
+              <FormRow key={name} onPress={() => leave(() => showPreview(name))}>
+                <Text modifiers={[flexLeading]}>{name}</Text>
+              </FormRow>
+            ))}
           </Section>
           {response ? (
             <Section title={t("devTools.basaltApi.response")}>

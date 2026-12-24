@@ -6,7 +6,7 @@ import {
 import { SheetStatusBar } from "@/components/ui/sheet-status-bar";
 import { color, fg } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { emptyTrash } from "@/library";
+import { useItemActions } from "@/library";
 import { Button } from "@expo/ui/swift-ui";
 import { presentationDetents, tint } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
@@ -28,11 +28,16 @@ export function TrashSheet({
 }: TrashSheetProps) {
   const { t } = useTranslation();
   const toolbarButton = useToolbarButton();
+  const actions = useItemActions();
 
   const confirmDeleteAll = () => {
     Alert.alert(t("trash.deleteAll"), t("trash.deleteAllMessage"), [
       { text: t("actions.cancel"), style: "cancel" },
-      { text: t("trash.deleteAll"), style: "destructive", onPress: emptyTrash },
+      {
+        text: t("trash.deleteAll"),
+        style: "destructive",
+        onPress: actions.emptyTrash,
+      },
     ]);
   };
 

@@ -1,4 +1,7 @@
-import { presentationFill } from "@/constants/tokens";
+import {
+  presentationFill,
+  presentationGroupedFill,
+} from "@/constants/tokens";
 import {
   Group,
   BottomSheet as NativeBottomSheet,
@@ -11,11 +14,14 @@ import { zoomTransition } from "../../../modules/zoom-transition";
 export type BottomSheetProps = NativeBottomSheetProps & {
   /** Grow out of the view marked with this `zoomTransitionSource` scope. */
   zoomScope?: string;
+  /** The gray canvas of a form, which white buttons stand out from. */
+  grouped?: boolean;
 };
 
 export function BottomSheet({
   children,
   zoomScope,
+  grouped = false,
   ...props
 }: BottomSheetProps) {
   return (
@@ -23,7 +29,7 @@ export function BottomSheet({
       <Group
         modifiers={[
           presentationDragIndicator("hidden"),
-          presentationFill,
+          grouped ? presentationGroupedFill : presentationFill,
           ...(zoomScope ? [zoomTransition(zoomScope)] : []),
         ]}
       >

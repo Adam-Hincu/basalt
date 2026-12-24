@@ -1,0 +1,30 @@
+# The Live Activity while notes are generated, in all of its states. They are
+# pretended: there is no job.
+appId: com.adamhincu.basalt
+---
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-queue
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-upload
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-generate
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-offline
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-done
+- runFlow:
+    file: shared/job-activity.yaml
+    env:
+      STATE: activity-failed
+# The next start ends it.
+- runFlow: shared/start-again.yaml

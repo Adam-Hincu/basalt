@@ -334,6 +334,8 @@ export type ProgressBarProps = {
   progress: number;
   positionSec: number;
   durationSec: number;
+  /** In place of the length, while it is not known. */
+  durationText?: string;
   label: string;
   onProgressChange: (progress: number) => void;
   onInteractionChange?: (active: boolean) => void;
@@ -643,6 +645,7 @@ export function ProgressBar({
   progress,
   positionSec,
   durationSec,
+  durationText,
   label,
   onProgressChange,
   onInteractionChange,
@@ -710,7 +713,7 @@ export function ProgressBar({
               fg.secondary,
             ]}
           >
-            {formatClock(durationSec, durationSec)}
+            {durationText ?? formatClock(durationSec, durationSec)}
           </Text>
         </HStack>
       </VStack>

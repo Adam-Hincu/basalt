@@ -3,6 +3,7 @@ import type { LiveActivity } from "expo-widgets";
 import { liveActivity } from "@/constants/tokens";
 import i18n from "@/i18n";
 
+import { prepareWidgetImages, widgetImages } from "../widget-images";
 import { formatElapsed } from "./format-elapsed";
 import RecordingActivity, {
   type RecordingActivityProps,
@@ -34,7 +35,16 @@ export function showRecordingActivity(seconds: number, paused: boolean) {
   const key = `${paused}:${long}`;
   if (key === lastKey) return;
 
+  // The recorder is checked again soon, with the images ready by then.
+  const images = widgetImages();
+  if (!images) {
+    void prepareWidgetImages();
+    return;
+  }
+
   const props: RecordingActivityProps = {
+    iconUri: images.icon ?? undefined,
+    logoUri: images.logo ?? undefined,
     status: i18n.t(paused ? "liveActivity.paused" : "liveActivity.recording"),
     paused,
     startedAt: Date.now() - seconds * 1000,

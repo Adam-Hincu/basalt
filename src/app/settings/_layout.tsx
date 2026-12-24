@@ -56,12 +56,6 @@ export default function SettingsLayout() {
           {backButton(settingsBack, goBack)}
         </Stack.Screen>
         <Stack.Screen
-          name="account"
-          options={{ title: t("settings.account.title") }}
-        >
-          {backButton(settingsBack, goBack)}
-        </Stack.Screen>
-        <Stack.Screen
           name="language/index"
           options={{ title: t("settings.language.title") }}
         >

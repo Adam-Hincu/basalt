@@ -1,3 +1,10 @@
+import { useAccount } from "@/account";
+import { AccountSheet } from "@/components/account/account-sheet";
+import {
+  SignInSheet,
+  useSignInGate,
+  useSignInText,
+} from "@/components/sign-in";
 import { Avatar } from "@/components/ui/avatar";
 import { FormRow } from "@/components/ui/form-row";
 import {
@@ -21,21 +28,21 @@ import {
 } from "@expo/ui/swift-ui";
 import { listRowInsets } from "@expo/ui/swift-ui/modifiers";
 import { Stack, useRouter, type Href } from "expo-router";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 
 type SystemImage = NonNullable<ComponentProps<typeof Label>["systemImage"]>;
 
-function AccountRow() {
+/** Who is signed in, or a way to. */
+function AccountRow({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
+  const state = useAccount();
+  const account = state.status === "signedIn" ? state.account : null;
 
   return (
     <FormRow
       spacing={space.md}
       alignment="center"
-      onPress={() => {
-        router.push("/settings/account");
-      }}
+      onPress={onPress}
       modifiers={[
         listRowInsets({
           top: avatar.profileInset,
@@ -45,17 +52,17 @@ function AccountRow() {
         }),
       ]}
     >
-      <Avatar size={avatar.profile} />
+      <Avatar image={account?.imageUri} size={avatar.profile} />
       <VStack
         alignment="leading"
         spacing={space.xxs}
         modifiers={[flexLeading]}
       >
         <Text modifiers={[fontStyle("title3", { weight: "bold" }), fg.primary]}>
-          {t("settings.account.signIn")}
+          {account?.name ?? t("settings.account.signIn")}
         </Text>
         <Text modifiers={[fontStyle("subheadline"), fg.secondary]}>
-          {t("settings.account.title")}
+          {account?.email ?? t("settings.account.title")}
         </Text>
       </VStack>
       <Image
@@ -102,6 +109,13 @@ function SettingsLink({
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const gate = useSignInGate();
+  const signInText = useSignInText("settings");
+  const signedIn = useAccount().status === "signedIn";
+
+  const openAccount = () =>
+    signedIn ? setAccountOpen(true) : gate.run(() => {});
 
   return (
     <>
@@ -112,7 +126,7 @@ export function SettingsPage() {
       <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
         <Form>
           <Section>
-            <AccountRow />
+            <AccountRow onPress={openAccount} />
           </Section>
           <Section>
             <SettingsLink
@@ -162,6 +176,11 @@ export function SettingsPage() {
           </Section>
         </Form>
       </Host>
+      <SignInSheet {...gate.sheet} {...signInText} />
+      <AccountSheet
+        isPresented={accountOpen}
+        onIsPresentedChange={setAccountOpen}
+      />
     </>
   );
 }

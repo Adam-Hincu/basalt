@@ -14,8 +14,7 @@ import { padding } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 import { NoteAudioPlayer } from "./audio-player";
-
-const audio = require("@/pages/shared/placeholder-data/notes/6f4c2a18-9b70-4e31-8d5a-2c19e0b7f441/audio.wav");
+import { useItemAudio } from "./item-audio";
 
 type ItemPageProps = {
   item: LibraryItem;
@@ -28,6 +27,7 @@ type ItemPageProps = {
 /** Title, description, and player: the top of every note and recording. */
 export function ItemPage({ item, bottomInset = 0, children }: ItemPageProps) {
   const description = item.description.trim();
+  const audio = useItemAudio(item);
 
   return (
     <Host style={hostStyle.screen} seedColor={color.tint}>
@@ -64,7 +64,7 @@ export function ItemPage({ item, bottomInset = 0, children }: ItemPageProps) {
               </Text>
             ) : null}
           </VStack>
-          <NoteAudioPlayer source={audio} durationMs={item.audioDurationMs} />
+          <NoteAudioPlayer {...audio} durationMs={item.audioDurationMs} />
           {children}
         </VStack>
       </ScrollView>

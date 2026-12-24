@@ -1,0 +1,47 @@
+# Signing in that takes long, fails, or is needed again.
+appId: com.adamhincu.basalt
+---
+- runFlow:
+    file: shared/start-state.yaml
+    env:
+      STATE: sign-in-waits
+      SIGNED_IN: "no"
+- tapOn: "Ask Basalt"
+- inputText: "What is still open?"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-56-sign-in-chat
+- tapOn: "Continue with Google"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${THEME}-56b-signing-in
+- runFlow:
+    file: shared/start-state.yaml
+    env:
+      STATE: sign-in-fails
+      SIGNED_IN: "no"
+- tapOn: "Ask Basalt"
+- inputText: "What is still open?"
+- tapOn: "Send"
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Couldn't Sign In"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-57-sign-in-failed
+- runFlow:
+    file: shared/start-state.yaml
+    env:
+      STATE: session-expired
+      SIGNED_IN: "no"
+- tapOn: "Ask Basalt"
+- inputText: "What is still open?"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Sign In Again"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-58-sign-in-again

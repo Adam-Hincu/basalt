@@ -252,6 +252,16 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           theme=light
           xcrun simctl ui "$UDID" appearance "$theme"
+          # Every state that shows without a tap, from `src/preview/states.json`.
+          if [[ -z "$FLOW" ]]; then
+            xcrun simctl privacy "$UDID" grant microphone com.adamhincu.basalt || true
+            for state in $(jq -r 'to_entries[] | select(.value == "screen") | .key' src/preview/states.json); do
+              xcrun simctl launch --terminate-running-process "$UDID" com.adamhincu.basalt \
+                -previewSignedIn yes -previewState "$state" > /dev/null || echo "::warning::$state did not launch"
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "$OUT/$theme-state-$state.png"
+            done
+          fi
           # Not quoted, so that it can be a pattern.
           for flow in .maestro/$FLOW*.yaml; do
             name=$(basename "$flow" .yaml)
@@ -261,7 +271,7 @@ jobs:
             # Not for a Live Activity: iOS gives its extension 10 seconds to start,
             # which a simulator that is also encoding video can miss.
             recording=
-            if [[ "$name" != 6* && "$name" != play ]]; then
+            if [[ "$name" != 6* && "$name" != 7* && "$name" != play ]]; then
               xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$theme-$name.mp4" &
               recording=$!
             fi

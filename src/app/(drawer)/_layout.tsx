@@ -1,7 +1,8 @@
 import { HeaderRecordSheet } from "@/components/record-sheet/header-record-sheet";
-import { useActiveItem } from "@/library";
+import { loadLibrary, useActiveItem } from "@/library";
 import { SidebarLayout } from "@/navigation/sidebar";
 import { StackedTabs } from "@/navigation/stacked-tabs";
+import { useLaunchPreview } from "@/preview";
 import { useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef } from "react";
@@ -23,16 +24,24 @@ export default function DrawerLayout() {
   const router = useRouter();
   const active = useActiveItem();
   const activeId = active?.id;
-  const isRecording = active?.kind === "recording";
+  const kind = active?.kind;
 
   // Only once another item is picked: the app starts on a note, where the router
   // starts too, and navigating while it still mounts throws.
-  const shownId = useRef(activeId);
+  const shown = useRef({ id: activeId, kind });
   useEffect(() => {
-    if (shownId.current === activeId) return;
-    shownId.current = activeId;
-    router.navigate(isRecording ? "/recording" : "/");
-  }, [activeId, isRecording, router]);
+    const before = shown.current;
+    if (before.id === activeId && before.kind === kind) return;
+    shown.current = { id: activeId, kind };
+    if (kind === "recording") router.navigate("/recording");
+    // Its notes have just been generated: they are what to look at.
+    else router.navigate(before.id === activeId ? "/note" : "/");
+  }, [activeId, kind, router]);
+
+  // Fresh from the account. Until then there is what the iPhone still has.
+  useEffect(() => void loadLibrary(), []);
+
+  useLaunchPreview();
 
   useEffect(() => SplashScreen.hide(), []);
 

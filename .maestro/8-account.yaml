@@ -1,0 +1,54 @@
+# Signing in from Settings, the account sheet, and signing out.
+appId: com.adamhincu.basalt
+---
+- runFlow: shared/start.yaml
+- runFlow: shared/open-sidebar.yaml
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Custom Rules"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-50-settings-signed-out
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-51-sign-in
+- tapOn: "Not Now"
+- extendedWaitUntil:
+    notVisible: "Continue with Google"
+    timeout: 15000
+- tapOn: "Sign In"
+- tapOn: "Continue with Apple"
+- extendedWaitUntil:
+    visible: "Alex Morgan"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-52-settings-signed-in
+- tapOn: "Alex Morgan"
+- extendedWaitUntil:
+    visible: "Sign Out"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-53-account
+- tapOn: "Delete Account"
+- extendedWaitUntil:
+    visible: "Delete Account\\?"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-54-delete-account
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- tapOn: "Sign Out"
+- extendedWaitUntil:
+    visible: "Sign Out\\?"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${THEME}-55-sign-out
+- tapOn:
+    text: "Sign Out"
+    below: "Your notes stay in your account."
+- extendedWaitUntil:
+    visible: "Sign In"
+    timeout: 15000

@@ -1,10 +1,6 @@
 import { ContentUnavailable } from "@/components/ui/empty-state";
 import { useTranslation } from "@/i18n";
-import {
-  deleteItem,
-  recoverItem,
-  useLibraryItems,
-} from "@/library";
+import { useItemActions, useLibraryItems } from "@/library";
 import { Form, Section } from "@expo/ui/swift-ui";
 import { animation, Animation } from "@expo/ui/swift-ui/modifiers";
 import { useMemo } from "react";
@@ -16,6 +12,7 @@ import { TrashItem } from "./trash-item";
 export function TrashList() {
   const { t, i18n } = useTranslation();
   const items = useLibraryItems();
+  const actions = useItemActions();
   const trashed = useMemo(() => items.filter((item) => item.trashed), [items]);
   const groups = useMemo(() => groupByDate(trashed), [trashed]);
 
@@ -47,8 +44,8 @@ export function TrashList() {
             <TrashItem
               key={item.id}
               item={item}
-              onRecover={() => recoverItem(item.id)}
-              onDelete={() => deleteItem(item.id)}
+              onRecover={() => actions.recover(item)}
+              onDelete={() => actions.delete(item)}
             />
           ))}
         </Section>

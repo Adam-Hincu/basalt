@@ -1,10 +1,15 @@
 export { formatElapsed } from "./format-elapsed";
 export {
+  closeRecordSheet,
+  continueToMicrophone,
+  openSavedRecording,
+  retryRecording,
   setUpRecording,
   startRecording,
   stopRecording,
   toggleRecordingPaused,
   useRecordingSession,
+  type RecordingPhase,
   type RecordingSession,
   type RecordingSource,
 } from "./session";
