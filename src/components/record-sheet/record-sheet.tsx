@@ -3,6 +3,7 @@ import {
   continueToMicrophone,
   formatElapsed,
   openSavedRecording,
+  recordSheetClosed,
   retryRecording,
   stopRecording,
   toggleRecordingPaused,
@@ -53,6 +54,7 @@ import { Linking } from "react-native";
 import { Waveform } from "../../../modules/waveform";
 import { RecordMessage } from "./record-message";
 import { useElapsed } from "./use-elapsed";
+import { useSlowStart } from "./use-slow-start";
 
 type RecordSheetProps = {
   /** It shows while a recording started from here is on. */
@@ -82,7 +84,7 @@ function RecordControls({
 }) {
   const { t } = useTranslation();
   const { paused, interrupted } = session;
-  const starting = session.phase !== "recording";
+  const starting = useSlowStart(presented && session.phase === "starting");
   const counted = useElapsed(recorder, paused, presented);
   // Without a recorder it only shows a state, for the development tools.
   const elapsed = counted || session.seconds;
@@ -263,6 +265,7 @@ export function RecordSheet({ source, anchor, zoomScope }: RecordSheetProps) {
       onIsPresentedChange={(next) => {
         if (!next && isPresented) closeRecordSheet();
       }}
+      onDismiss={recordSheetClosed}
     >
       <VStack
         alignment="center"
