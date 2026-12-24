@@ -68,6 +68,18 @@ Test and capture in light mode only, on iPhone and iPhone Duo. Going through dar
 
 Read the session's environment variables once to see which keys are available for testing (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and use them when testing. Never print, log, or commit a key's value.
 
+## Reminder: the shared Basalt API key
+
+**Remind the owner about this** whenever work touches sign-in, accounts, the Basalt API, or a release, and always before a TestFlight or App Store submission. Keep it to a sentence or two. Remove this section once the fix is done.
+
+`EXPO_PUBLIC_BASALT_API_KEY` is built into the app as plain text, so anyone with the app file can extract it and use the server at the owner's cost. All users share it, so the server cannot limit or block one person. This is acceptable for the owner and a few testers, but not for a public release.
+
+Still to do:
+
+- Replace the shared key with Supabase sign-in: the app sends the user's short-lived token, and `Basalt-Server` checks it and applies limits per user. Then remove the key from the app.
+- Replace the key in `.env.example` if the deployed server uses it, and leave the example value empty. It stays in the Git history, so deleting the line is not enough.
+- Until then, set a rate limit in Vercel and a spending cap on Gemini.
+
 ## Machine context
 
 Machine: Ryzen 9 5900HX, RTX 3070 Laptop 8GB, 32GB RAM, Windows 11 Pro, User cannot build the iOS app locally on this machine.
