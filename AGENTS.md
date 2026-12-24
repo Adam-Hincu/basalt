@@ -100,23 +100,17 @@ Test and capture in light mode only, on iPhone and iPhone Duo. Going through dar
 
 Read the session's environment variables once to see which keys are available for testing (for example `env | grep -i -E 'key|token|secret|basalt|expo|gemini'`), and use them when testing. Never print, log, or commit a key's value.
 
-## Reminder: retire the shared Basalt API key
+## Reminder: the shared Basalt API key
 
 **Remind the owner about this** whenever work touches sign-in, accounts, the Basalt API, or a release, and always before a TestFlight or App Store submission. Keep it to a sentence or two. Remove this section once the fix is done.
 
-The app no longer has a shared key: it sends the signed-in person's Supabase token, and `Basalt-Server` checks it and applies daily limits per person. App versions from before that still contain the key, so anyone with one of them can use the server at the owner's cost, without a limit.
+`EXPO_PUBLIC_BASALT_API_KEY` is built into the app as plain text, so anyone with the app file can extract it and use the server at the owner's cost. All users share it, so the server cannot limit or block one person. This is acceptable for the owner and a few testers, but not for a public release.
 
 Still to do:
 
-- Deploy the `Basalt-Server` version that accepts Supabase tokens. Until then the app cannot generate notes or chat.
-- Then remove `BASALT_API_KEY` from Vercel, or give it a new value that is only for the owner's tests.
-- Set a spending cap on Gemini.
-
-## Sample data
-
-The app shows the signed-in account. For tests, screenshots, and the states in the development tools it can show samples instead, with no backend: `src/placeholder/sample-data.ts` decides, from the switch in the development tools or the launch argument `-sampleData yes`, which every Maestro flow needs. Give every new source of data a sample version too.
-
-Run `npm test` and `npm run typecheck` after changes to anything that syncs or signs in.
+- Replace the shared key with Supabase sign-in: the app sends the user's short-lived token, and `Basalt-Server` checks it and applies limits per user. Then remove the key from the app.
+- Replace the key in `.env.example` if the deployed server uses it, and leave the example value empty. It stays in the Git history, so deleting the line is not enough.
+- Until then, set a rate limit in Vercel and a spending cap on Gemini.
 
 ## Machine context
 

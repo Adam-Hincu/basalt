@@ -9,10 +9,8 @@ export type LibraryItem = {
   /** ISO 8601. */
   date: string;
   audioDurationMs: number;
-  /** Where the audio is on this iPhone. Only the one that recorded it has it. */
+  /** Where the audio is on this iPhone. Placeholder items have none. */
   audioUri?: string;
-  /** When its notes were generated, ISO 8601. They are kept on their own. */
-  generatedAt?: string;
   pinned: boolean;
   trashed: boolean;
 };
@@ -24,22 +22,14 @@ export type LibraryChange =
   | { type: "trash"; id: string }
   | { type: "recover"; id: string }
   | { type: "delete"; id: string }
-  | { type: "emptyTrash" }
-  | { type: "add"; id: string; item: LibraryItem }
-  /** Its notes are there. */
-  | {
-      type: "generated";
-      id: string;
-      title: string;
-      description: string;
-      generatedAt: string;
-    }
-  /** Back to a recording, to generate its notes again. */
-  | { type: "again"; id: string };
+  | { type: "emptyTrash" };
 
-/** Where notes and recordings are kept: the account, or the samples. */
+/**
+ * Where notes and recordings are kept. `library.ts` names the one in use: the
+ * account's own goes there, and nothing in the UI changes.
+ */
 export type LibrarySource = {
-  /** What this iPhone still has from last time. Null if it never had any. */
+  /** What this iPhone still has from last time. Null on the first launch. */
   saved: () => readonly LibraryItem[] | null;
   /** The latest, or null if it cannot be reached. */
   load: () => Promise<readonly LibraryItem[] | null>;

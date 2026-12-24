@@ -1,9 +1,6 @@
 export {
   generateAgain,
-  resumeGeneration,
   startGeneration,
-  stopAllGenerations,
-  stopGenerationsWithout,
   stopGeneration,
   useGeneration,
   useGenerationBadge,

@@ -5,8 +5,6 @@ export type GenerationProblem =
   | "offline"
   | "busy"
   | "noSpeech"
-  /** The day's limit is used up. */
-  | "limit"
   | "file";
 
 /** Where a recording is on its way to being a note. */
@@ -29,10 +27,13 @@ export type Generation =
 export type GenerationResult =
   /** Markdown. */
   | { ok: true; notes: string }
-  /** `stopped`: from the Live Activity. */
-  | { ok: false; problem: GenerationProblem | "stopped" };
+  | { ok: false; problem: GenerationProblem };
 
-/** What turns a recording into notes: the Basalt API, or the samples. */
+/**
+ * What turns a recording into notes. `generation.ts` names the one in use: the
+ * Basalt API's `process()` goes there, with `from-job.ts` to translate, and
+ * nothing in the UI changes.
+ */
 export type GenerationSource = (
   recording: LibraryItem,
   report: (step: GenerationStep) => void,

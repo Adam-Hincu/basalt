@@ -16,7 +16,6 @@ const problemIcons = {
   general: "exclamationmark.triangle",
   offline: "wifi.slash",
   busy: "clock",
-  limit: "clock",
   noSpeech: "waveform",
   file: "exclamationmark.triangle",
 } as const;

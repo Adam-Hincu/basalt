@@ -3,7 +3,6 @@ import "@/api/basalt-api";
 import "@/i18n";
 import { setUpRecording } from "@/api/record";
 import { openItem, saveRecording } from "@/library";
-import { startSession } from "@/session";
 import { color, navigationTheme } from "@/constants/tokens";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,7 +12,6 @@ import { useColorScheme } from "react-native";
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true });
 setUpRecording({ save: saveRecording, open: openItem });
-startSession();
 
 export const unstable_settings = {
   initialRouteName: "(drawer)",

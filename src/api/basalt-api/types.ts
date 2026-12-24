@@ -76,10 +76,6 @@ export type ProcessInput = {
   /** What the person calls it. For the Live Activity, never sent. */
   title?: string;
   byteSize: number;
-  /** BCP 47. The language of the recording without it. */
-  language?: string;
-  /** The person's own rules for their notes. */
-  instructions?: string;
 };
 
 export type CreateJobResponse = {

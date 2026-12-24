@@ -107,14 +107,7 @@ export function snapshotFromInput(
 }
 
 export function sameSource(snapshot: PersistedJob, input: ProcessInput): boolean {
-  return (
-    baseName(snapshot.fileUri) === baseName(input.fileUri) &&
-    snapshot.byteSize === input.byteSize
-  );
-}
-
-function baseName(uri: string): string | undefined {
-  return uri.split("/").at(-1);
+  return snapshot.fileUri === input.fileUri && snapshot.byteSize === input.byteSize;
 }
 
 export function touchStatus(snapshot: PersistedJob, status: JobStatus): PersistedJob {

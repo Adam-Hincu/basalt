@@ -3,8 +3,6 @@ appId: com.adamhincu.basalt
 ---
 - launchApp:
     clearState: true
-    arguments:
-      "-sampleData": "yes"
     permissions:
       microphone: unset
 - extendedWaitUntil:

@@ -1,14 +1,14 @@
-import { chat } from "@/api/basalt-api";
+import type { chat } from "@/api/basalt-api";
 import type { ChatMessage } from "@/api/basalt-api/chat-stream";
 import { loadNoteContent } from "@/note-content";
-import { usesSampleData } from "@/placeholder/sample-data";
 import { createStore, useStore } from "@/store";
 
 import { problemFromError, type ChatProblem } from "./chat-problem";
 import { PLACEHOLDER_CONVERSATIONS } from "./placeholder-conversations";
 import { placeholderChat } from "./placeholder-source";
 
-const ask: typeof chat = usesSampleData ? placeholderChat : chat;
+/** Swap this for the Basalt API's `chat` to wire the chat up. */
+const ask: typeof chat = placeholderChat;
 
 /** How often a growing answer is drawn again. */
 const DRAW_MS = 80;
@@ -34,7 +34,7 @@ type Conversations = Readonly<Record<string, readonly Exchange[]>>;
 
 /** By note. Kept until the app quits, so a chat goes on while another is open. */
 export const conversationStore = createStore<Conversations>(
-  usesSampleData ? PLACEHOLDER_CONVERSATIONS : {},
+  PLACEHOLDER_CONVERSATIONS,
 );
 
 const attempts = new Map<string, AbortController>();
@@ -160,13 +160,6 @@ export function stopAnswer(noteId: string) {
   if (isAnswering(exchangesOf(noteId).at(-1))) {
     updateLast(noteId, { state: { step: "problem", problem: "stopped" } });
   }
-}
-
-/** For when someone signs out. */
-export function forgetConversations() {
-  for (const controller of attempts.values()) controller.abort();
-  attempts.clear();
-  conversationStore.set({});
 }
 
 /** Answers again from the start, or goes on if the answer got too long. */

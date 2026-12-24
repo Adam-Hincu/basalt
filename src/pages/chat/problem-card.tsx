@@ -10,7 +10,6 @@ const icons = {
   cut: "exclamationmark.triangle",
   offline: "wifi.slash",
   busy: "clock",
-  limit: "clock",
   length: "text.append",
 } as const satisfies Record<ChatProblem, StatusCardProps["icon"]>;
 

@@ -1,5 +1,5 @@
-import { AppLanguagePage } from "@/pages/settings/pages/language";
+import { LanguageOptionsPage } from "@/pages/settings/pages/language";
 
 export default function AppLanguageScreen() {
-  return <AppLanguagePage />;
+  return <LanguageOptionsPage />;
 }

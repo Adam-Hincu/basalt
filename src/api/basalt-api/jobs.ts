@@ -12,13 +12,11 @@ import type {
 } from "./types";
 import { isJobStatus } from "./types";
 
-export function createJob(
-  options: { language?: string; instructions?: string } = {},
-): Promise<BasaltResult<CreateJobResponse>> {
+export function createJob(): Promise<BasaltResult<CreateJobResponse>> {
   return apiRequest<CreateJobResponse>({
     path: "/api/jobs",
     method: "POST",
-    body: options,
+    body: {},
     retry: false,
   }).then((result) => {
     if (!result.ok) {

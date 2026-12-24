@@ -54,7 +54,7 @@ export async function runChat(
   input: ChatInput,
   fetch: StreamFetch,
 ): Promise<BasaltResult<ChatReply>> {
-  const config = await readConfig();
+  const config = readConfig();
   if (!config.ok) {
     return config;
   }
@@ -69,7 +69,7 @@ export async function runChat(
   const request = {
     url: `${config.data.baseUrl}/api/chat`,
     headers: {
-      ...authHeaders(config.data.token),
+      ...authHeaders(config.data.apiKey),
       Accept: "text/event-stream",
       "Content-Type": "application/json",
     },

@@ -12,7 +12,6 @@ import {
   wrapText,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
-import { setSampleData, usesSampleData } from "@/placeholder/sample-data";
 import { previewNames, resetPreviews, showPreview } from "@/preview";
 import {
   Button,
@@ -21,10 +20,8 @@ import {
   ProgressView,
   Section,
   Text,
-  Toggle,
 } from "@expo/ui/swift-ui";
 import { disabled, progressViewStyle } from "@expo/ui/swift-ui/modifiers";
-import { reloadAppAsync } from "expo";
 import { getDocumentAsync } from "expo-document-picker";
 import { File } from "expo-file-system";
 import { Stack, useRouter } from "expo-router";
@@ -181,35 +178,17 @@ export function DevToolsPage() {
               </>
             ) : null}
           </Section>
-          <Section
-            footer={
-              <Text modifiers={[fontStyle("footnote"), fg.secondary]}>
-                {t("devTools.samples.description")}
-              </Text>
-            }
-          >
-            <Toggle
-              label={t("devTools.samples.toggle")}
-              isOn={usesSampleData}
-              onIsOnChange={(next) => {
-                setSampleData(next);
-                void reloadAppAsync();
-              }}
+          <Section title={t("devTools.previews.section")}>
+            <Button
+              label={t("devTools.previews.reset")}
+              onPress={() => leave(resetPreviews)}
             />
+            {previewNames.map((name) => (
+              <FormRow key={name} onPress={() => leave(() => showPreview(name))}>
+                <Text modifiers={[flexLeading]}>{name}</Text>
+              </FormRow>
+            ))}
           </Section>
-          {usesSampleData ? (
-            <Section title={t("devTools.previews.section")}>
-              <Button
-                label={t("devTools.previews.reset")}
-                onPress={() => leave(resetPreviews)}
-              />
-              {previewNames.map((name) => (
-                <FormRow key={name} onPress={() => leave(() => showPreview(name))}>
-                  <Text modifiers={[flexLeading]}>{name}</Text>
-                </FormRow>
-              ))}
-            </Section>
-          ) : null}
           {response ? (
             <Section title={t("devTools.basaltApi.response")}>
               <Text
