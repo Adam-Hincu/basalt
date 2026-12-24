@@ -4,6 +4,10 @@ import { previewJobActivity } from "@/api/basalt-api/activity";
 import type { JobActivityState } from "@/api/basalt-api/activity-state";
 import { closeRecordSheet } from "@/api/record";
 import {
+  endRecordingActivity,
+  previewRecordingActivity,
+} from "@/api/record/live-activity";
+import {
   previewRecordingSession,
   type RecordingSession,
 } from "@/api/record/session";
@@ -167,6 +171,9 @@ const previews: Record<PreviewName, () => void> = {
   "sign-in-fails": () => outcome({ signIn: "fails" }),
   "session-expired": expireSession,
 
+  "activity-recording": () => void previewRecordingActivity(83, false),
+  "activity-recording-paused": () => void previewRecordingActivity(83, true),
+  "activity-recording-long": () => void previewRecordingActivity(4354, false),
   "activity-queue": activity({ step: "queue" }),
   "activity-upload": activity({ step: "upload", progress: 0.42 }),
   "activity-generate": activity({ step: "generate", progress: 0.62 }),
@@ -178,6 +185,7 @@ const previews: Record<PreviewName, () => void> = {
 /** Everything as it is when the app starts. */
 export function resetPreviews() {
   closeRecordSheet();
+  endRecordingActivity();
   outcomes.set(everythingWorks);
   accountStore.set({ status: "signedOut" });
   resetLibrary();

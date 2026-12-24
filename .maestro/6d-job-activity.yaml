@@ -3,27 +3,27 @@
 appId: com.adamhincu.basalt
 ---
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-queue
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-upload
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-generate
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-offline
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-done
 - runFlow:
-    file: shared/job-activity.yaml
+    file: shared/activity.yaml
     env:
       STATE: activity-failed
 # The next start ends it.

@@ -73,6 +73,12 @@ export function showRecordingActivity(seconds: number, paused: boolean) {
   }
 }
 
+/** Shows one without a recording. For the development tools. */
+export async function previewRecordingActivity(seconds: number, paused: boolean) {
+  await prepareWidgetImages();
+  showRecordingActivity(seconds, paused);
+}
+
 /**
  * Also ends one left by a recording that the app was closed during. Nothing
  * waits for it: iOS can take long, and the next recording needs its own.

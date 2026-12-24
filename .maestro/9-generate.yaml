@@ -22,6 +22,16 @@ appId: com.adamhincu.basalt
     visible: "Stop"
     timeout: 15000
 - takeScreenshot: ${THEME}-71-uploading
+# Stopping, in a state that waits: a slow simulator takes longer for a tap than
+# the placeholder takes for the notes.
+- runFlow:
+    file: shared/start-state.yaml
+    env:
+      STATE: generation-generating
+      SIGNED_IN: "yes"
+- extendedWaitUntil:
+    visible: "Generating Notes"
+    timeout: 15000
 - tapOn: "Stop"
 - extendedWaitUntil:
     visible: "Stop Generating Notes\\?"
@@ -36,10 +46,7 @@ appId: com.adamhincu.basalt
     point: 50%, 41%
 # Its notes open by themselves.
 - extendedWaitUntil:
-    visible: "Generating Notes"
-    timeout: 30000
-- extendedWaitUntil:
-    notVisible: "Generating Notes"
-    timeout: 30000
+    notVisible: "Generate Notes|Generating Notes"
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: ${THEME}-74-notes-ready

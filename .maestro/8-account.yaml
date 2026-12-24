@@ -48,7 +48,8 @@ appId: com.adamhincu.basalt
 - takeScreenshot: ${THEME}-55-sign-out
 - tapOn:
     text: "Sign Out"
-    below: "Your notes stay in your account."
+    # The sheet behind the question has one too.
+    rightOf: "Cancel"
 - extendedWaitUntil:
     visible: "Sign In"
     timeout: 15000

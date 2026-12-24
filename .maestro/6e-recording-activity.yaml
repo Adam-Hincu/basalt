@@ -1,0 +1,18 @@
+# The Live Activity of a recording, without one: recording slows down a simulator
+# so much that iOS can give up on showing it.
+appId: com.adamhincu.basalt
+---
+- runFlow:
+    file: shared/activity.yaml
+    env:
+      STATE: activity-recording
+- runFlow:
+    file: shared/activity.yaml
+    env:
+      STATE: activity-recording-paused
+- runFlow:
+    file: shared/activity.yaml
+    env:
+      STATE: activity-recording-long
+# The next start ends it.
+- runFlow: shared/start-again.yaml

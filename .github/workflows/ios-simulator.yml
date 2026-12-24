@@ -258,7 +258,9 @@ jobs:
             for state in $(jq -r 'to_entries[] | select(.value == "screen") | .key' src/preview/states.json); do
               xcrun simctl launch --terminate-running-process "$UDID" com.adamhincu.basalt \
                 -previewSignedIn yes -previewState "$state" > /dev/null || echo "::warning::$state did not launch"
-              sleep 6
+              sleep 10
+              xcrun simctl spawn "$UDID" launchctl list | grep -q "com.adamhincu.basalt\[" \
+                || echo "::warning::$state is not running any more"
               xcrun simctl io "$UDID" screenshot "$OUT/$theme-state-$state.png"
             done
           fi
@@ -284,7 +286,7 @@ jobs:
             if [[ "$name" == 6* ]]; then
               xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \
                 'subsystem CONTAINS "activitykit" OR subsystem CONTAINS "appintents" OR process IN {"liveactivitiesd", "chronod", "ExpoWidgetsTarget", "linkd"} OR (process == "Basalt" AND (messageType == error OR messageType == fault))' \
-                | grep -i "basalt\|error" | tail -n 4000 > "$OUT/$theme-$name.txt" || true
+                | grep -i "basalt\|expowidgets\|error" | tail -n 4000 > "$OUT/$theme-$name.txt" || true
             fi
             if [[ "$name" == play ]]; then
               xcrun simctl spawn "$UDID" log show --start "$started" --style compact --predicate \

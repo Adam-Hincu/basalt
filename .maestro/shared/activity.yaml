@@ -1,4 +1,4 @@
-# The Live Activity of a job in one of `src/preview/states.json`, given as
+# The Live Activity in one of `src/preview/states.json`, given as
 # STATE: in the Dynamic Island, held open there, and on the Lock Screen.
 appId: com.adamhincu.basalt
 ---

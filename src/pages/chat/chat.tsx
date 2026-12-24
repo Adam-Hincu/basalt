@@ -61,7 +61,7 @@ import {
   shapes,
   useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -218,6 +218,7 @@ export function ChatPage({ noteId }: ChatPageProps) {
   const signInText = useSignInText("chat");
   const [typing, setTyping] = useState(false);
   const position = useNativeState<string | null>(null);
+  const opened = useRef(false);
 
   // On the UI thread, and over to React only when the answer changes.
   const [awayFromEnd, setAwayFromEnd] = useState(false);
@@ -263,12 +264,18 @@ export function ChatPage({ noteId }: ChatPageProps) {
     promptInput.height +
     chat.inputBlurRise;
 
-  // Once the new exchange is laid out, so there is something to scroll to.
+  // Once the new exchange is laid out, so there is something to scroll to. A
+  // chat opens there without moving. Besides, an animation runs a moment later,
+  // and crashes if the chat was left by then and took `position` with it.
   useEffect(() => {
     if (latest === undefined) return;
-    const frameId = requestAnimationFrame(() => scrollTo(latest));
+    const frameId = requestAnimationFrame(() => {
+      if (opened.current) scrollTo(latest);
+      else position.set(latest);
+      opened.current = true;
+    });
     return () => cancelAnimationFrame(frameId);
-  }, [latest, scrollTo]);
+  }, [latest, position, scrollTo]);
 
   const send = (prompt: string, clear: () => void) =>
     gate.run(() => {
