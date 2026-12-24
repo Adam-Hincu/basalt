@@ -760,7 +760,7 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
       : background(fillColor, shape === "circle" ? shapes.circle() : capsule);
   }
 
-  /** The main button of a sheet: solid glass in the brand color. */
+  /** The main button of a sheet or page: solid glass in the brand color. */
   export const prominentButton = buttonStyle(
     supportsLiquidGlass ? "glassProminent" : "borderedProminent",
   );

@@ -30,6 +30,8 @@ If you need color documentation at any point, always refer to the official Expo 
 
 Every button with a fill (a solid button) must be Liquid Glass in that color, never a flat fill. This includes Continue with Google, Continue with Apple, Generate Notes, Try Again, Sign Out, Delete Account, and round buttons such as stop. Use `solidGlass(shape, color)` or `prominentButton` from `src/constants/tokens.ts`, or a component built on them: `WideButton`, `PillButton`, `ProminentButton`. Never put `background` behind a button. Before iOS 26, which has no Liquid Glass, these fall back to the plain color by themselves.
 
+The main button of a page or sheet, such as Generate Notes, is a `ProminentButton`: solid in the brand color, on every iOS version.
+
 Exceptions: buttons without a fill (text such as Not Now, plain icons, list rows, toolbar buttons), a button faded because another one is busy, and Live Activities.
 
 ## Loading spinners

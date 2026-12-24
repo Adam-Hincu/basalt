@@ -1,8 +1,8 @@
 import {
-  ProminentButton,
   QuietButton,
   SheetMessage,
 } from "@/components/ui/message-sheet";
+import { ProminentButton } from "@/components/ui/prominent-button";
 import { messageSheet, waveform } from "@/constants/tokens";
 import { Spacer, VStack } from "@expo/ui/swift-ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";

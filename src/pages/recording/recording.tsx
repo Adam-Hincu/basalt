@@ -3,8 +3,7 @@ import {
   useSignInGate,
   useSignInText,
 } from "@/components/sign-in";
-import { WideButton } from "@/components/ui/wide-button";
-import { color, messageSheet } from "@/constants/tokens";
+import { ProminentButton } from "@/components/ui/prominent-button";
 import {
   startGeneration,
   stopGeneration,
@@ -14,40 +13,12 @@ import {
 import { useTranslation } from "@/i18n";
 import type { LibraryItem } from "@/library";
 import { ItemPage } from "@/pages/note/components/item-page";
-import { Image } from "@expo/ui/swift-ui";
-import type { ComponentProps } from "react";
 import { Alert } from "react-native";
 
 import { GenerationCard } from "./generation-card";
 
 /** Trying again would end the same way. */
 const final: readonly GenerationProblem[] = ["noSpeech", "file"];
-
-function BigButton({
-  label,
-  systemName,
-  onPress,
-}: {
-  label: string;
-  systemName: ComponentProps<typeof Image>["systemName"];
-  onPress: () => void;
-}) {
-  return (
-    <WideButton
-      label={label}
-      icon={
-        <Image
-          systemName={systemName}
-          size={messageSheet.logo}
-          color={color.tint}
-        />
-      }
-      fill={color.secondaryGroupedBackground}
-      labelColor={color.tint}
-      onPress={onPress}
-    />
-  );
-}
 
 /** A recording without notes yet: the player, and a way to generate them. */
 export function RecordingPage({ item }: { item: LibraryItem }) {
@@ -78,17 +49,17 @@ export function RecordingPage({ item }: { item: LibraryItem }) {
         {generation ? (
           <GenerationCard generation={generation} onStop={confirmStop} />
         ) : (
-          <BigButton
+          <ProminentButton
             label={t("note.generateNotes")}
-            systemName="brain"
+            systemImage="brain"
             onPress={generate}
           />
         )}
         {generation?.step === "failed" &&
         !final.includes(generation.problem) ? (
-          <BigButton
+          <ProminentButton
             label={t("actions.tryAgain")}
-            systemName="arrow.clockwise"
+            systemImage="arrow.clockwise"
             onPress={generate}
           />
         ) : null}

@@ -1,12 +1,9 @@
 import {
-  brandTint,
-  buttonBorder,
   capsule,
   color,
   fg,
   fontStyle,
   messageSheet,
-  prominentButton,
   wrapText,
 } from "@/constants/tokens";
 import { Button, Image, Text, VStack } from "@expo/ui/swift-ui";
@@ -15,7 +12,6 @@ import {
   accessibilityHidden,
   buttonStyle,
   contentShape,
-  controlSize,
   frame,
   multilineTextAlignment,
 } from "@expo/ui/swift-ui/modifiers";
@@ -73,36 +69,6 @@ export function SheetMessage({
         ) : null}
       </VStack>
     </VStack>
-  );
-}
-
-/** The one main button, filled with the tint. */
-export function ProminentButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Button
-      onPress={onPress}
-      modifiers={[
-        prominentButton,
-        controlSize("large"),
-        buttonBorder.capsule,
-        brandTint,
-      ]}
-    >
-      <Text
-        modifiers={[
-          fontStyle("body", { weight: "medium" }),
-          frame({ maxWidth: Infinity }),
-        ]}
-      >
-        {label}
-      </Text>
-    </Button>
   );
 }
 
