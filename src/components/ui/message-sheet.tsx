@@ -3,34 +3,25 @@ import {
   buttonBorder,
   capsule,
   color,
-  dimmed,
   fg,
   fontStyle,
   messageSheet,
   prominentButton,
   wrapText,
 } from "@/constants/tokens";
-import { Button, HStack, Image, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, Image, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityElement,
   accessibilityHidden,
-  accessibilityLabel,
-  background,
   buttonStyle,
   contentShape,
   controlSize,
-  disabled,
-  foregroundStyle,
   frame,
   multilineTextAlignment,
-  opacity,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ComponentProps, ReactNode } from "react";
-
-import { Spinner } from "./spinner";
+import type { ComponentProps } from "react";
 
 type SystemImage = ComponentProps<typeof Image>["systemName"];
-type FillColor = (typeof color)["label"];
 
 /** Icon, title, and description: what a small sheet is about. */
 export function SheetMessage({
@@ -82,64 +73,6 @@ export function SheetMessage({
         ) : null}
       </VStack>
     </VStack>
-  );
-}
-
-/** Full-width capsule in a color of its own. */
-export function WideButton({
-  label,
-  logo,
-  fill,
-  labelColor,
-  busy = false,
-  isDisabled = false,
-  onPress,
-}: {
-  label: string;
-  logo?: ReactNode;
-  fill: FillColor;
-  labelColor: FillColor;
-  /** A spinner takes the place of the label. */
-  busy?: boolean;
-  /** Faded, while another button is busy. */
-  isDisabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Button
-      onPress={onPress}
-      modifiers={[
-        buttonStyle("plain"),
-        accessibilityLabel(label),
-        disabled(busy || isDisabled),
-      ]}
-    >
-      <HStack
-        spacing={messageSheet.buttonGap}
-        modifiers={[
-          frame({ maxWidth: Infinity, minHeight: messageSheet.button }),
-          background(fill, capsule),
-          contentShape(capsule),
-          opacity(isDisabled ? dimmed : 1),
-        ]}
-      >
-        {busy ? (
-          <Spinner label={label} />
-        ) : (
-          <>
-            {logo}
-            <Text
-              modifiers={[
-                fontStyle("body", { weight: "medium" }),
-                foregroundStyle({ type: "color", color: labelColor }),
-              ]}
-            >
-              {label}
-            </Text>
-          </>
-        )}
-      </HStack>
-    </Button>
   );
 }
 

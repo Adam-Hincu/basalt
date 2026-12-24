@@ -1,7 +1,13 @@
-import { capsule, color, fg, fontStyle, pillButton } from "@/constants/tokens";
+import {
+  capsule,
+  color,
+  fg,
+  fontStyle,
+  pillButton,
+  solidGlass,
+} from "@/constants/tokens";
 import { Button, Text } from "@expo/ui/swift-ui";
 import {
-  background,
   buttonStyle,
   contentShape,
   fixedSize,
@@ -27,7 +33,7 @@ export function PillButton({ label, onPress }: PillButtonProps) {
           fixedSize(),
           padding({ horizontal: pillButton.padding }),
           frame({ minHeight: pillButton.height }),
-          background(color.tertiaryFill, capsule),
+          solidGlass("capsule", color.tertiaryFill),
           contentShape(capsule),
         ]}
       >

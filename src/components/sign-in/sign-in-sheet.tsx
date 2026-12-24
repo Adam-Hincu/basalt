@@ -1,10 +1,7 @@
 import { signIn, type SignInProvider } from "@/account";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import {
-  QuietButton,
-  SheetMessage,
-  WideButton,
-} from "@/components/ui/message-sheet";
+import { QuietButton, SheetMessage } from "@/components/ui/message-sheet";
+import { WideButton } from "@/components/ui/wide-button";
 import { color, hostStyle, messageSheet } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
 import { Host, Image, VStack } from "@expo/ui/swift-ui";
@@ -106,7 +103,7 @@ export function SignInSheet({
           <VStack spacing={messageSheet.buttonGap}>
             <WideButton
               label={t("signIn.google")}
-              logo={
+              icon={
                 googleUri ? (
                   <Image
                     uiImage={googleUri}
@@ -129,7 +126,7 @@ export function SignInSheet({
             />
             <WideButton
               label={t("signIn.apple")}
-              logo={
+              icon={
                 <Image
                   systemName="apple.logo"
                   size={messageSheet.logo}

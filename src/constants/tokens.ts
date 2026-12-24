@@ -744,12 +744,23 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
         );
   }
 
-  /** Large button with a label: Liquid Glass, or bordered before iOS 26. */
-  export const glassButton = buttonStyle(
-    supportsLiquidGlass ? "glass" : "bordered",
-  );
+  /**
+   * Behind every button with a fill: Liquid Glass in that color, or the plain
+   * color before iOS 26. Never use `background` for one.
+   */
+  export function solidGlass(
+    shape: "circle" | "capsule",
+    fillColor: (typeof color)["fill"],
+  ) {
+    return supportsLiquidGlass
+      ? glassEffect({
+          glass: { variant: "regular", interactive: true, tint: fillColor },
+          shape,
+        })
+      : background(fillColor, shape === "circle" ? shapes.circle() : capsule);
+  }
 
-  /** The main button of a sheet: filled with the tint. */
+  /** The main button of a sheet: solid glass in the brand color. */
   export const prominentButton = buttonStyle(
     supportsLiquidGlass ? "glassProminent" : "borderedProminent",
   );

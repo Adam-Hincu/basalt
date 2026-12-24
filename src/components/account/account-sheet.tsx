@@ -6,7 +6,7 @@ import {
 } from "@/account";
 import { Avatar } from "@/components/ui/avatar";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { WideButton } from "@/components/ui/message-sheet";
+import { WideButton } from "@/components/ui/wide-button";
 import {
   avatar,
   color,

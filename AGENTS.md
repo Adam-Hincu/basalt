@@ -26,6 +26,12 @@ If you need documentation at any point, always refer to the official Expo UI Swi
 
 If you need color documentation at any point, always refer to the official Expo Router Color documentation: https://docs.expo.dev/versions/v58.0.0/sdk/router/color/
 
+## Buttons
+
+Every button with a fill (a solid button) must be Liquid Glass in that color, never a flat fill. This includes Continue with Google, Continue with Apple, Generate Notes, Try Again, Sign Out, Delete Account, and round buttons such as stop. Use `solidGlass(shape, color)` or `prominentButton` from `src/constants/tokens.ts`, or a component built on them: `WideButton`, `PillButton`, `ProminentButton`. Never put `background` behind a button. Before iOS 26, which has no Liquid Glass, these fall back to the plain color by themselves.
+
+Exceptions: buttons without a fill (text such as Not Now, plain icons, list rows, toolbar buttons), a button faded because another one is busy, and Live Activities.
+
 ## Loading spinners
 
 Loading spinners must always be the default system spinner: Expo UI's `ProgressView` with `progressViewStyle("circular")`, in its default color. Never give a spinner the branding color or any other color, including neutral tokens such as `color.label` or `color.secondaryLabel`. Do not put `tint`, `foregroundStyle`, or any other color modifier on it, and do not let it inherit a tint from a parent view. Never build a custom spinner.

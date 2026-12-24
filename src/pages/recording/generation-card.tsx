@@ -1,12 +1,11 @@
 import { StatusCard, type StatusCardProps } from "@/components/ui/status-card";
-import { color, statusCard } from "@/constants/tokens";
+import { color, solidGlass, statusCard } from "@/constants/tokens";
 import type { Generation } from "@/generation";
 import { useTranslation } from "@/i18n";
 import { findItem } from "@/library";
 import { Button, Image } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
-  background,
   buttonStyle,
   contentShape,
   frame,
@@ -94,7 +93,7 @@ export function GenerationCard({
             color={color.label}
             modifiers={[
               frame({ width: statusCard.control, height: statusCard.control }),
-              background(color.tertiaryFill, shapes.circle()),
+              solidGlass("circle", color.tertiaryFill),
               contentShape(shapes.circle()),
             ]}
           />

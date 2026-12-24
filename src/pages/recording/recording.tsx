@@ -3,7 +3,8 @@ import {
   useSignInGate,
   useSignInText,
 } from "@/components/sign-in";
-import { brandTint, buttonBorder, glassButton } from "@/constants/tokens";
+import { WideButton } from "@/components/ui/wide-button";
+import { color, messageSheet } from "@/constants/tokens";
 import {
   startGeneration,
   stopGeneration,
@@ -13,8 +14,7 @@ import {
 import { useTranslation } from "@/i18n";
 import type { LibraryItem } from "@/library";
 import { ItemPage } from "@/pages/note/components/item-page";
-import { Button, Label } from "@expo/ui/swift-ui";
-import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { Image } from "@expo/ui/swift-ui";
 import type { ComponentProps } from "react";
 import { Alert } from "react-native";
 
@@ -25,29 +25,27 @@ const final: readonly GenerationProblem[] = ["noSpeech", "file"];
 
 function BigButton({
   label,
-  systemImage,
+  systemName,
   onPress,
 }: {
   label: string;
-  systemImage: ComponentProps<typeof Label>["systemImage"];
+  systemName: ComponentProps<typeof Image>["systemName"];
   onPress: () => void;
 }) {
   return (
-    <Button
+    <WideButton
+      label={label}
+      icon={
+        <Image
+          systemName={systemName}
+          size={messageSheet.logo}
+          color={color.tint}
+        />
+      }
+      fill={color.secondaryGroupedBackground}
+      labelColor={color.tint}
       onPress={onPress}
-      modifiers={[
-        glassButton,
-        controlSize("large"),
-        brandTint,
-        buttonBorder.automatic,
-      ]}
-    >
-      <Label
-        title={label}
-        systemImage={systemImage}
-        modifiers={[frame({ maxWidth: Infinity, alignment: "center" })]}
-      />
-    </Button>
+    />
   );
 }
 
@@ -82,7 +80,7 @@ export function RecordingPage({ item }: { item: LibraryItem }) {
         ) : (
           <BigButton
             label={t("note.generateNotes")}
-            systemImage="brain"
+            systemName="brain"
             onPress={generate}
           />
         )}
@@ -90,7 +88,7 @@ export function RecordingPage({ item }: { item: LibraryItem }) {
         !final.includes(generation.problem) ? (
           <BigButton
             label={t("actions.tryAgain")}
-            systemImage="arrow.clockwise"
+            systemName="arrow.clockwise"
             onPress={generate}
           />
         ) : null}

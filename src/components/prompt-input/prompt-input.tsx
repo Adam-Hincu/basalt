@@ -4,6 +4,7 @@ import {
   glassSurface,
   promptInput,
   promptInputSurface,
+  solidGlass,
   space,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
@@ -22,7 +23,6 @@ import {
   accessibilityLabel,
   animation,
   Animation,
-  background,
   buttonStyle,
   contentShape,
   disabled,
@@ -182,7 +182,7 @@ export function PromptInput({
               color={color.background}
               modifiers={[
                 controlFrame,
-                background(color.label, shapes.circle()),
+                solidGlass("circle", color.label),
                 contentShape(shapes.circle()),
               ]}
             />
