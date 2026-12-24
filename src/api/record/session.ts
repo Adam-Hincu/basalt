@@ -57,8 +57,6 @@ export type RecordingTarget = {
 const WATCH_MS = 500;
 /** Shorter than this was a slip of the finger. */
 const MIN_SECONDS = 1;
-/** Goes on without the sheet if it never says that it closed. */
-const CLOSE_TIMEOUT_MS = 1500;
 
 const idle: RecordingSession = {
   source: null,
@@ -77,8 +75,6 @@ let run = 0;
 let opening = false;
 let pausedByUs = false;
 let watch: ReturnType<typeof setInterval> | undefined;
-/** Ends the wait for the sheet to be gone. */
-let onSheetClosed: (() => void) | undefined;
 const listeners = new Set<() => void>();
 
 function setSession(next: Partial<RecordingSession>) {
@@ -184,25 +180,6 @@ export function retryRecording() {
   if (session.phase === "failed") void capture(run);
 }
 
-/** The sheet has finished closing. */
-export function recordSheetClosed() {
-  onSheetClosed?.();
-}
-
-/**
- * Resolves once the sheet has shrunk back into its button. Opening a page while
- * it still does makes the animation stutter.
- */
-function sheetClosed() {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, CLOSE_TIMEOUT_MS);
-    onSheetClosed = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-  });
-}
-
 /**
  * Closes the sheet. A recording that is on ends, and opens on the main screen.
  * The recorder runs start and stop in order, so stopping mid-start is fine.
@@ -215,12 +192,7 @@ export function closeRecordSheet() {
   setSession({ source: null });
   stopWatching();
   if (phase === "recording") {
-    const closed = sheetClosed();
-    void save().then(async (saved) => {
-      if (!saved) return;
-      await closed;
-      target?.open(saved.id);
-    });
+    void save().then((saved) => saved && target?.open(saved.id));
   } else if (phase === "starting") {
     void stop();
   }
@@ -231,9 +203,8 @@ export const stopRecording = closeRecordSheet;
 /** After it broke off: closes the sheet, and shows what was saved. */
 export function openSavedRecording() {
   const id = savedId;
-  const closed = sheetClosed();
   closeRecordSheet();
-  if (id) void closed.then(() => target?.open(id));
+  if (id) target?.open(id);
 }
 
 export async function toggleRecordingPaused() {

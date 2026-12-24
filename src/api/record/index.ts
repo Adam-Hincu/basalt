@@ -3,7 +3,6 @@ export {
   closeRecordSheet,
   continueToMicrophone,
   openSavedRecording,
-  recordSheetClosed,
   retryRecording,
   setUpRecording,
   startRecording,
