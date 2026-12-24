@@ -18,15 +18,29 @@
 - Backend and AI routing: Vercel. The separate `Basalt-Server` repo is a Next.js API hosted there. The app sends AI requests to that API, which routes them to the model provider; never call a model provider's generation API or put provider keys in the app. Large media files are the exception to routing: the app uploads them directly to the upload URL the server returns.
 - Accounts and database: Supabase. Use it for sign-in, user accounts, and stored data; do not add another auth provider or database.
 
-## Database: keep a full copy in `supabase/`
+## Database: `supabase/` is the source, always
 
-**The `supabase/` folder in the root of this repository always holds a copy of the entire database.** Anyone must be able to rebuild the Basalt project in Supabase from it alone.
+**The `supabase/` folder in the root of this repository is the source of the database. The Supabase project only ever holds what is in this folder.** This rule is strict and has no exceptions: not for small changes, not for quick fixes, not for experiments. Anyone must be able to rebuild the entire database from the folder alone.
 
-- **What goes in it:** every table, column, index, constraint, function, trigger, view, extension, grant, row level security policy, and storage bucket, as SQL in `supabase/migrations/`; Edge Functions in `supabase/functions/`; settings in `supabase/config.toml`; and rows the app itself needs in `supabase/seed.sql`.
-- **Change both together.** Write each change as a new migration file, apply that same SQL to Supabase, and commit the file in the same piece of work. Name the file with the version Supabase records for it (`<version>_<name>.sql`). Never edit a migration that has been applied; add another one.
-- **Never change the database only in the dashboard or with loose SQL.** If you find a difference between the database and the folder, tell the owner and bring the folder up to date before doing anything else.
-- **Before you finish**, compare the migrations in Supabase with the files in `supabase/migrations/`: the two lists must match.
-- **Never commit people's data or secrets:** no user rows, notes, recordings, emails, passwords, or service keys.
+What it mirrors, all of it:
+
+- `supabase/migrations/`: every SQL statement that changes the database. Tables, columns, indexes, constraints, functions, triggers, views, types, extensions, grants, row level security policies, storage buckets, scheduled jobs, and changes to existing rows.
+- `supabase/functions/`: every Edge Function.
+- `supabase/config.toml`: the project's settings, such as sign-in providers and redirect URLs.
+- `supabase/seed.sql`: rows the app itself needs, once there are any.
+
+How to make any change, in this order:
+
+1. **Write the file first**, as a new migration. Never edit or delete a migration that has been applied; add another one.
+2. **Apply exactly that SQL** with `apply_migration`. Use `execute_sql` only to read, never to change anything.
+3. **Name the file with the version Supabase recorded**: `<version>_<name>.sql`.
+4. **Check that they match**: the migrations listed in Supabase and the files in `supabase/migrations/` must be the same list, with the same SQL.
+5. **Commit and push right away**, before starting on anything else.
+
+- **Never change anything only in the dashboard.** If a setting can only be changed there, write it in `supabase/config.toml` in the same piece of work.
+- **Before any database work**, compare the project with the folder. If they differ, stop, tell the owner, and bring the folder up to date first.
+- **Work is not finished while the two differ.** If you cannot make them match, say so clearly.
+- **Never commit people's data or secrets:** no user rows, notes, recordings, emails, passwords, or service keys. The mirror is of the database's structure, code, and settings. Secrets go in as `env(NAME)`.
 
 ## iOS design
 

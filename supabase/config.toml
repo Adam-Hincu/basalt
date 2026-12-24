@@ -1,0 +1,6 @@
+# Settings of the "Basalt" project in Supabase (eu-west-1). This folder is the
+# source of the database: see "Database" in AGENTS.md.
+project_id = "efedwutdeelddrclsyfr"
+
+[db]
+major_version = 17
