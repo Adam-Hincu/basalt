@@ -18,6 +18,16 @@
 - Backend and AI routing: Vercel. The separate `Basalt-Server` repo is a Next.js API hosted there. The app sends AI requests to that API, which routes them to the model provider; never call a model provider's generation API or put provider keys in the app. Large media files are the exception to routing: the app uploads them directly to the upload URL the server returns.
 - Accounts and database: Supabase. Use it for sign-in, user accounts, and stored data; do not add another auth provider or database.
 
+## Database: keep a full copy in `supabase/`
+
+**The `supabase/` folder in the root of this repository always holds a copy of the entire database.** Anyone must be able to rebuild the Basalt project in Supabase from it alone.
+
+- **What goes in it:** every table, column, index, constraint, function, trigger, view, extension, grant, row level security policy, and storage bucket, as SQL in `supabase/migrations/`; Edge Functions in `supabase/functions/`; settings in `supabase/config.toml`; and rows the app itself needs in `supabase/seed.sql`.
+- **Change both together.** Write each change as a new migration file, apply that same SQL to Supabase, and commit the file in the same piece of work. Name the file with the version Supabase records for it (`<version>_<name>.sql`). Never edit a migration that has been applied; add another one.
+- **Never change the database only in the dashboard or with loose SQL.** If you find a difference between the database and the folder, tell the owner and bring the folder up to date before doing anything else.
+- **Before you finish**, compare the migrations in Supabase with the files in `supabase/migrations/`: the two lists must match.
+- **Never commit people's data or secrets:** no user rows, notes, recordings, emails, passwords, or service keys.
+
 ## iOS design
 
 You are a professional iOS designer and we are building a native iOS-only app, not cross-platform, with no Android or Web support. The goal is to deliver the most native iOS UI/UX possible. Through Expo UI, we have access to selected SwiftUI components, and only Expo UI may be used, no other UI libraries, custom implementations, or workarounds. Always prefer native SwiftUI components through Expo UI whenever they can replace a custom-built alternative. Icons, typography, spacing, separators, buttons, and all other UI elements should come from SwiftUI via Expo UI whenever available. Use native components consistently, thoughtfully, and with restraint to create a clean, balanced, and unmistakably iOS experience.
