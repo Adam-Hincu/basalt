@@ -2,8 +2,11 @@ import { requireNativeView } from "expo";
 import type { ReactNode } from "react";
 
 export type ZoomTransitionScopeProps = {
-  /** Shared by the scope and both zoom modifiers. Generate it with `useId`. */
-  id: string;
+  /**
+   * Shared with both zoom modifiers. Generate it with `useId`. Not called `id`:
+   * Expo turns that into `nativeID`, and the sheet then slides up instead.
+   */
+  scope: string;
   children: ReactNode;
 };
 

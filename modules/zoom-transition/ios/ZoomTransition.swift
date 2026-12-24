@@ -20,7 +20,8 @@ final class ZoomTransitionRegistry {
 }
 
 final class ZoomTransitionScopeProps: ExpoSwiftUI.ViewProps {
-  @Field var id: String = ""
+  /// Not `id`: Expo turns that into `nativeID`, so it never gets here.
+  @Field var scope: String = ""
 }
 
 /// Owns the namespace that ties a button to the sheet it opens.
@@ -36,7 +37,7 @@ struct ZoomTransitionScopeView: ExpoSwiftUI.View {
     // Registered while rendering, so the children find it straight away. Never
     // removed: a screen pushed on top makes this one disappear, and the button
     // still needs its namespace when it comes back.
-    ZoomTransitionRegistry.shared.set(namespace, for: props.id)
+    ZoomTransitionRegistry.shared.set(namespace, for: props.scope)
 
     return Children()
   }

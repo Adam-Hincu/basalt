@@ -26,7 +26,7 @@ export function RecordButton() {
   const zoomScope = useId();
 
   return (
-    <ZoomTransitionScope id={zoomScope}>
+    <ZoomTransitionScope scope={zoomScope}>
       <RecordSheet
         source="sidebar"
         zoomScope={zoomScope}
