@@ -130,7 +130,7 @@ async function readJson(response: Response): Promise<BasaltResult<unknown>> {
   }
 }
 
-function fromHttp(status: number, body: unknown): BasaltError {
+export function fromHttp(status: number, body: unknown): BasaltError {
   const remote = readError(body);
   if (remote) {
     return {
@@ -179,11 +179,11 @@ function retryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }
 
-function backoff(attempt: number): number {
+export function backoff(attempt: number): number {
   return Math.min(8_000, 400 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 200);
 }
 
-function sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });

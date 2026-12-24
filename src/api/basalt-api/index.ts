@@ -2,6 +2,8 @@ import { startRecovery } from "./recover";
 
 startRecovery();
 
+export { chat } from "./chat";
+export type { ChatInput, ChatMessage, ChatReply, ChatUsage } from "./chat-stream";
 export { process } from "./process";
 export { stop } from "./stop";
 export type {
