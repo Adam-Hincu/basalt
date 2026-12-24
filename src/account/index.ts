@@ -1,7 +1,10 @@
 export {
+  accountStore,
+  currentOwner,
   deleteAccount,
   expireSession,
   isSignedIn,
+  onLeaving,
   signIn,
   signOut,
   useAccount,

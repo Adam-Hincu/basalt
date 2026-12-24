@@ -16,6 +16,9 @@ const tabs = [
   { name: "recording", href: "/recording" },
 ] as const;
 
+/** The router has to be there before it can go anywhere. */
+const START_MS = 500;
+
 /**
  * Main screen: the item picked in the sidebar behind it. A note opens on its
  * chat; a recording has a screen of its own.
@@ -37,6 +40,14 @@ export default function DrawerLayout() {
     // Its notes have just been generated: they are what to look at.
     else router.navigate(before.id === activeId ? "/note" : "/");
   }, [activeId, kind, router]);
+
+  // The router starts on a note. With recordings only, it has to go there first.
+  const startKind = useRef(kind);
+  useEffect(() => {
+    if (startKind.current !== "recording") return;
+    const timeout = setTimeout(() => router.navigate("/recording"), START_MS);
+    return () => clearTimeout(timeout);
+  }, [router]);
 
   // Fresh from the account. Until then there is what the iPhone still has.
   useEffect(() => void loadLibrary(), []);

@@ -22,6 +22,7 @@ describe("problemFromError", () => {
     assert.equal(problemFromError({ code: "NETWORK" }), "offline");
     assert.equal(problemFromError({ code: "QUOTA_EXHAUSTED" }), "busy");
     assert.equal(problemFromError({ code: "UNSUPPORTED_MEDIA" }), "file");
+    assert.equal(problemFromError({ code: "DAILY_LIMIT" }), "limit");
     assert.equal(problemFromError({ code: "SOMETHING_ELSE" }), "general");
   });
 });

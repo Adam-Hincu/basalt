@@ -51,23 +51,30 @@ const EXTENSION_TO_MIME: Record<string, string> = {
   "3gp": "video/3gpp",
 };
 
+const DEFAULT_BASE_URL = "https://basalt-server.vercel.app";
+
 export type BasaltConfig = {
   baseUrl: string;
-  apiKey: string;
+  /** Of the person who is signed in. It lasts an hour, so read it every time. */
+  token: string;
 };
 
-export function readConfig(): BasaltResult<BasaltConfig> {
-  const baseUrl = normalizeBaseUrl(env("EXPO_PUBLIC_BASALT_BASE_URL"));
-  const apiKey = env("EXPO_PUBLIC_BASALT_API_KEY");
+export type TokenSource = () => Promise<BasaltResult<string>>;
 
-  if (!baseUrl) {
-    return fail(error("CONFIG", "EXPO_PUBLIC_BASALT_BASE_URL is not set"));
-  }
-  if (!apiKey) {
-    return fail(error("CONFIG", "EXPO_PUBLIC_BASALT_API_KEY is not set"));
-  }
+let tokenSource: TokenSource = async () =>
+  fail(error("UNAUTHORIZED", "Nobody is signed in"));
 
-  return ok({ baseUrl, apiKey });
+export function setTokenSource(next: TokenSource) {
+  tokenSource = next;
+}
+
+export async function readConfig(): Promise<BasaltResult<BasaltConfig>> {
+  // By its full name: that is how Expo finds it to put its value in the app.
+  const baseUrl = normalizeBaseUrl(
+    process.env.EXPO_PUBLIC_BASALT_BASE_URL?.trim() || DEFAULT_BASE_URL,
+  );
+  const token = await tokenSource();
+  return token.ok ? ok({ baseUrl, token: token.data }) : token;
 }
 
 export function normalizeMimeType(mimeType: string): string {
@@ -95,10 +102,9 @@ export function preferredMimeType(mimeType: string, fileName?: string): string {
   return normalized;
 }
 
-export function authHeaders(apiKey: string): Record<string, string> {
+export function authHeaders(token: string): Record<string, string> {
   return {
-    Authorization: `Bearer ${apiKey}`,
-    "x-api-key": apiKey,
+    Authorization: `Bearer ${token}`,
     Accept: "application/json",
   };
 }
@@ -118,11 +124,6 @@ function isGenericMime(mimeType: string): boolean {
     mimeType === "application/binary" ||
     mimeType === "binary/octet-stream"
   );
-}
-
-function env(name: string): string {
-  const value = process.env[name];
-  return typeof value === "string" ? value.trim() : "";
 }
 
 function normalizeBaseUrl(value: string): string {

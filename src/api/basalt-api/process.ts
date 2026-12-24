@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 
 import { beginWork, bindJob, isCancelled, isHalted, isJobHalted } from "./cancel-state";
-import { isAllowedMimeType, MAX_BYTES, preferredMimeType, readConfig } from "./config";
+import { isAllowedMimeType, MAX_BYTES, preferredMimeType } from "./config";
 import { error, fail, failedJob, fromUnknown, invalid, ok } from "./error";
 import {
   cancelJob,
@@ -55,19 +55,6 @@ export function dropActive(): void {
   queue = Promise.resolve();
 }
 
-/** Resume a stored in-flight job after launch or foreground. */
-export function resumePersisted(): Promise<BasaltResult<Job> | null> {
-  const next = queue.then(() => runResume(), () => runResume());
-  queue = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next.then(
-    (result) => result,
-    (cause) => fail(fromUnknown(cause)),
-  );
-}
-
 async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
   const checked = validateInput(input);
   if (!checked.ok) {
@@ -100,30 +87,12 @@ async function runProcess(input: ProcessInput): Promise<BasaltResult<Job>> {
       );
     }
     bindJob(stored.data.jobId, beginWork());
-    return track(stored.data, () => advance(stored.data as PersistedJob));
+    // The app moves with every update, and the file with it.
+    const snapshot = { ...stored.data, fileUri: checked.data.fileUri };
+    return track(snapshot, () => advance(snapshot));
   }
 
   return track(checked.data, () => createAndAdvance(checked.data, beginWork()));
-}
-
-async function runResume(): Promise<BasaltResult<Job> | null> {
-  if (isCancelled()) {
-    return null;
-  }
-  if (active) {
-    return active.promise;
-  }
-
-  const stored = loadPersisted();
-  if (!stored.ok) {
-    return stored;
-  }
-  if (!stored.data || isTerminalStatus(stored.data.status)) {
-    return null;
-  }
-
-  bindJob(stored.data.jobId, beginWork());
-  return track(stored.data, () => advance(stored.data as PersistedJob));
 }
 
 function track(
@@ -145,7 +114,10 @@ function track(
 }
 
 async function createAndAdvance(input: ProcessInput, token: number): Promise<BasaltResult<Job>> {
-  const created = await createJob();
+  const created = await createJob({
+    language: input.language,
+    instructions: input.instructions,
+  });
   if (!created.ok) {
     return created;
   }
@@ -423,10 +395,6 @@ function persist(snapshot: PersistedJob): BasaltResult<PersistedJob> {
 }
 
 function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
-  const config = readConfig();
-  if (!config.ok) {
-    return config;
-  }
   if (typeof input.fileUri !== "string" || input.fileUri.trim().length === 0) {
     return invalid("fileUri is required");
   }
@@ -470,12 +438,7 @@ function validateInput(input: ProcessInput): BasaltResult<ProcessInput> {
     return fail(fromUnknown(cause, "Could not read the source file"));
   }
 
-  return ok({
-    fileUri: input.fileUri,
-    mimeType,
-    fileName: input.fileName,
-    byteSize: input.byteSize,
-  });
+  return ok({ ...input, mimeType });
 }
 
 async function sealFailure(snapshot: PersistedJob, cause: BasaltError): Promise<BasaltResult<never>> {

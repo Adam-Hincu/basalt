@@ -1,5 +1,6 @@
 export {
   forgetNoteContent,
+  forgetOldNotes,
   loadNoteContent,
   saveNoteContent,
   useNoteContent,

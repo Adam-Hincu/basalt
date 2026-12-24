@@ -16,6 +16,7 @@ const codes: Record<Exclude<ChatProblem, "length">, string> = {
   cut: "NETWORK",
   offline: "NETWORK",
   busy: "QUOTA_EXHAUSTED",
+  limit: "DAILY_LIMIT",
 };
 
 /** Canned answers that arrive bit by bit, like the real ones. */
@@ -32,7 +33,7 @@ export async function placeholderChat({
 
   await wait(outcome === "waits" ? 60 * 60 * 1000 : THINK_MS, signal);
   if (signal?.aborted) return fail("CANCELLED");
-  if (outcome === "offline" || outcome === "busy" || outcome === "failed") {
+  if (outcome === "offline" || outcome === "busy" || outcome === "limit" || outcome === "failed") {
     return fail(codes[outcome]);
   }
 

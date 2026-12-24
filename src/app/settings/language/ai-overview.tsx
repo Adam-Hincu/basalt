@@ -1,5 +1,5 @@
-import { LanguageOptionsPage } from "@/pages/settings/pages/language";
+import { NoteLanguagePage } from "@/pages/settings/pages/language";
 
 export default function AiOverviewLanguageScreen() {
-  return <LanguageOptionsPage />;
+  return <NoteLanguagePage />;
 }

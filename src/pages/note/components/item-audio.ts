@@ -1,5 +1,6 @@
 import type { LibraryItem } from "@/library";
 import { outcomes } from "@/placeholder/outcomes";
+import { usesSampleData } from "@/placeholder/sample-data";
 import { useStore } from "@/store";
 import type { AudioSource } from "expo-audio";
 import { File } from "expo-file-system";
@@ -15,8 +16,8 @@ export type ItemAudio = {
 };
 
 function sourceOf(uri: string | undefined): AudioSource | null {
-  // Placeholder items share a sample.
-  if (!uri) return sample;
+  // The samples share one. Others were recorded on another iPhone.
+  if (!uri) return usesSampleData ? sample : null;
   try {
     return new File(uri).exists ? { uri } : null;
   } catch {

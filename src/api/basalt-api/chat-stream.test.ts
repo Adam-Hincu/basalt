@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { setTokenSource } from "./config";
 import { runChat, type ChatInput, type StreamFetch } from "./chat-stream";
 
 const DONE = {
@@ -17,7 +18,7 @@ let texts: string[] = [];
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_BASALT_BASE_URL = "https://basalt.test/";
-  process.env.EXPO_PUBLIC_BASALT_API_KEY = "key";
+  setTokenSource(async () => ({ ok: true, data: "token" }));
   bodies = [];
   texts = [];
 });
@@ -97,13 +98,16 @@ describe("chat", () => {
     ]);
   });
 
-  it("refuses bad input and missing settings without a request", async () => {
+  it("refuses bad input, and anyone signed out, without a request", async () => {
     assert.equal(await code(ask([], { note: " " })), "INVALID_INPUT");
     assert.equal(await code(ask([], { messages: [] })), "INVALID_INPUT");
     assert.equal(await code(ask([], { messages: [{ role: "user", text: " " }] })), "INVALID_INPUT");
     assert.equal(await code(ask([], { messages: [{ role: "assistant", text: "x" }] })), "INVALID_INPUT");
-    process.env.EXPO_PUBLIC_BASALT_BASE_URL = "";
-    assert.equal(await code(ask([])), "CONFIG");
+    setTokenSource(async () => ({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "x", retryable: false },
+    }));
+    assert.equal(await code(ask([])), "UNAUTHORIZED");
     assert.equal(bodies.length, 0);
   });
 

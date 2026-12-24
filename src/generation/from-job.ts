@@ -37,11 +37,12 @@ const problems: Record<string, GenerationProblem> = {
   MODEL_UNAVAILABLE: "busy",
   HTTP_429: "busy",
   HTTP_503: "busy",
+  AUTH_UNAVAILABLE: "busy",
+  DAILY_LIMIT: "limit",
   FILE_INVALID: "file",
   FILE_FAILED: "file",
   UNSUPPORTED_MEDIA: "file",
   HTTP_413: "file",
-  /** The server does not send this one yet. */
   NO_SPEECH: "noSpeech",
 };
 

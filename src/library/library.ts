@@ -1,10 +1,14 @@
+import { usesSampleData } from "@/placeholder/sample-data";
 import { createStore, useStore } from "@/store";
 
+import { accountLibrarySource } from "./account-source";
 import { placeholderLibrarySource } from "./placeholder-source";
+import { applyChange, newestFirst } from "./sync";
 import type { LibraryChange, LibraryItem, LibrarySource } from "./types";
 
-/** Swap this for the account's own to wire the library up. */
-const source: LibrarySource = placeholderLibrarySource;
+const source: LibrarySource = usesSampleData
+  ? placeholderLibrarySource
+  : accountLibrarySource;
 
 export type LibraryStatus =
   /** The first time, with nothing to show yet. */
@@ -43,18 +47,16 @@ function set(next: Partial<Library>) {
   libraryStore.set({ ...libraryStore.get(), ...next });
 }
 
-function update(id: string, change: Partial<LibraryItem>) {
-  set({
-    items: libraryStore
-      .get()
-      .items.map((item) => (item.id === id ? { ...item, ...change } : item)),
-  });
-}
+let loading = 0;
 
 /** Asks for the latest. Without a connection, what is there stays. */
 export async function loadLibrary() {
-  if (libraryStore.get().items.length === 0) set({ status: "loading" });
+  const id = ++loading;
+  const { items: known, status } = libraryStore.get();
+  // An empty library that is up to date already says so while it looks again.
+  if (known.length === 0 && status !== "ready") set({ status: "loading" });
   const items = await source.load();
+  if (id !== loading) return;
   const { items: shown, activeId } = libraryStore.get();
   if (!items) {
     set({ status: shown.length > 0 ? "offline" : "failed" });
@@ -71,6 +73,18 @@ export async function loadLibrary() {
 /** The library again as it was when the app started. For the development tools. */
 export function resetLibrary() {
   libraryStore.set(initialLibrary());
+}
+
+/** Another account's library. What is open stays open if it is there too. */
+export function showLibrary(items: readonly LibraryItem[] | null) {
+  loading += 1;
+  const { activeId } = libraryStore.get();
+  const stillThere = items?.some((item) => item.id === activeId && !item.trashed);
+  set({
+    status: items ? "ready" : "loading",
+    items: items ?? [],
+    activeId: stillThere ? activeId : newest(items ?? []),
+  });
 }
 
 export const useLibraryStatus = () => useStore(libraryStore, (state) => state.status);
@@ -96,9 +110,10 @@ export function openItem(id: string) {
  * Shows a change at once, and takes it back if it does not get through. Resolves
  * to whether it did.
  */
-async function change(what: LibraryChange, apply: () => void) {
+async function change(what: LibraryChange, activeId?: () => string | null) {
   const before = libraryStore.get();
-  apply();
+  set({ items: applyChange(before.items, what) });
+  if (activeId) set({ activeId: activeId() });
   if (await source.change(what)) return true;
 
   // Only the items it was about: others may have changed since.
@@ -109,73 +124,55 @@ async function change(what: LibraryChange, apply: () => void) {
   const ids = new Set(restored.map((item) => item.id));
   set({
     items: [...now.items.filter((item) => !ids.has(item.id)), ...restored].sort(
-      (a, b) => Date.parse(b.date) - Date.parse(a.date),
+      newestFirst,
     ),
   });
   return false;
 }
 
 export const setPinned = (id: string, pinned: boolean) =>
-  change({ type: "pin", id, pinned }, () => update(id, { pinned }));
+  change({ type: "pin", id, pinned });
 
 export const renameItem = (id: string, title: string) =>
-  change({ type: "rename", id, title }, () => update(id, { title }));
+  change({ type: "rename", id, title });
 
 /** The newest note takes its place if it was on the main screen. */
 export const trashItem = (id: string) =>
   change({ type: "trash", id }, () => {
-    update(id, { trashed: true, pinned: false });
     const { items, activeId } = libraryStore.get();
-    if (activeId === id) set({ activeId: newest(items) });
+    return activeId === id ? newest(items) : activeId;
   });
 
 export const recoverItem = (id: string) =>
-  change({ type: "recover", id }, () => {
-    update(id, { trashed: false });
-    set({ activeId: libraryStore.get().activeId ?? id });
-  });
+  change({ type: "recover", id }, () => libraryStore.get().activeId ?? id);
 
-export const deleteItem = (id: string) =>
-  change({ type: "delete", id }, () =>
-    set({ items: libraryStore.get().items.filter((item) => item.id !== id) }),
-  );
+export const deleteItem = (id: string) => change({ type: "delete", id });
 
-export const emptyTrash = () =>
-  change({ type: "emptyTrash" }, () =>
-    set({ items: libraryStore.get().items.filter((item) => !item.trashed) }),
-  );
+export const emptyTrash = () => change({ type: "emptyTrash" });
 
-/** Puts a new recording at the top. Returns its id. */
-export function addRecording(recording: {
-  title: string;
-  audioUri: string;
-  audioDurationMs: number;
-}) {
-  const now = new Date();
-  const id = `recording-${now.getTime()}`;
-  const { items, activeId } = libraryStore.get();
-  set({
-    // A first recording is something to show, whatever the library was doing.
-    status: items.length > 0 ? libraryStore.get().status : "ready",
-    items: [
-      {
-        ...recording,
-        id,
-        kind: "recording",
-        description: "",
-        date: now.toISOString(),
-        pinned: false,
-        trashed: false,
-      },
-      ...items,
-    ],
-    activeId: activeId ?? id,
-  });
-  return id;
+/** Puts a new recording at the top. */
+export function addRecording(
+  recording: Pick<LibraryItem, "id" | "title" | "audioUri" | "audioDurationMs">,
+) {
+  const item: LibraryItem = {
+    ...recording,
+    kind: "recording",
+    description: "",
+    date: new Date().toISOString(),
+    pinned: false,
+    trashed: false,
+  };
+  const { status, items, activeId } = libraryStore.get();
+  // A first recording is something to show, whatever the library was doing.
+  set({ status: items.length > 0 ? status : "ready" });
+  void change({ type: "add", id: item.id, item }, () => activeId ?? item.id);
 }
 
 /** Its notes are there: from now on it is a note. */
-export const becomeNote = (id: string) => update(id, { kind: "note" });
+export const becomeNote = (
+  id: string,
+  notes: { title: string; description: string; generatedAt: string },
+) => void change({ type: "generated", id, ...notes });
 
 /** Back to a recording, to generate its notes again. */
-export const becomeRecording = (id: string) => update(id, { kind: "recording" });
+export const becomeRecording = (id: string) => void change({ type: "again", id });

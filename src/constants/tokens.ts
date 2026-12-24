@@ -237,6 +237,9 @@ import { Platform, type ColorSchemeName, type ViewStyle } from "react-native";
     tooltipFontSize: 15,
   } as const;
 
+/** Lines of the text field in Settings, Custom Rules. */
+export const customRulesField = { min: 5, max: 20 } as const;
+
   /**
    * Prompt input: a one-line capsule at rest that opens to a taller field.
    * Only used by `src/components/prompt-input`.

@@ -7,8 +7,11 @@ import {
   hostStyle,
 } from "@/constants/tokens";
 import { useTranslation } from "@/i18n";
+import { setPreferences, usePreference } from "@/preferences";
+import { languageName, noteLanguages } from "@/preferences/languages";
 import { Form, Host, Image, Section, Text } from "@expo/ui/swift-ui";
 import { Stack, useRouter, type Href } from "expo-router";
+import type { ReactNode } from "react";
 
 function LanguageLink({
   title,
@@ -40,6 +43,7 @@ function LanguageLink({
 
 export function LanguagePage() {
   const { t } = useTranslation();
+  const noteLanguage = usePreference("language");
 
   return (
     <>
@@ -62,7 +66,10 @@ export function LanguagePage() {
           >
             <LanguageLink
               title={t("settings.language.aiOverview")}
-              value={t("settings.language.english")}
+              value={
+                languageName(noteLanguage) ??
+                t("settings.language.sameAsRecording")
+              }
               href="/settings/language/ai-overview"
             />
           </Section>
@@ -72,29 +79,81 @@ export function LanguagePage() {
   );
 }
 
-/** Apple Settings–style language list. Selection is a no-op for now. */
-export function LanguageOptionsPage() {
-  const { t } = useTranslation();
-
+function Page({ children }: { children: ReactNode }) {
   return (
     <>
       <Stack.Header style={{ backgroundColor: "transparent" }} />
       <Host style={hostStyle.screen} seedColor={color.tint} collapsable={false}>
-        <Form>
-          <Section>
-            <FormRow onPress={() => {}}>
-              <Text modifiers={[flexLeading]}>
-                {t("settings.language.english")}
-              </Text>
-              <Image
-                systemName="checkmark"
-                color={color.tint}
-                modifiers={[fontStyle("body")]}
-              />
-            </FormRow>
-          </Section>
-        </Form>
+        <Form>{children}</Form>
       </Host>
     </>
+  );
+}
+
+function LanguageOption({
+  title,
+  selected,
+  onPress,
+}: {
+  title: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <FormRow onPress={onPress}>
+      <Text modifiers={[flexLeading]}>{title}</Text>
+      {selected ? (
+        <Image
+          systemName="checkmark"
+          color={color.tint}
+          modifiers={[fontStyle("body")]}
+        />
+      ) : null}
+    </FormRow>
+  );
+}
+
+/** Of the app itself. There is only one so far. */
+export function AppLanguagePage() {
+  const { t } = useTranslation();
+
+  return (
+    <Page>
+      <Section>
+        <LanguageOption
+          selected
+          title={t("settings.language.english")}
+          onPress={() => {}}
+        />
+      </Section>
+    </Page>
+  );
+}
+
+/** Of the notes that Basalt generates. */
+export function NoteLanguagePage() {
+  const { t } = useTranslation();
+  const chosen = usePreference("language");
+
+  return (
+    <Page>
+      <Section>
+        <LanguageOption
+          title={t("settings.language.sameAsRecording")}
+          selected={chosen === null}
+          onPress={() => setPreferences({ language: null })}
+        />
+      </Section>
+      <Section>
+        {noteLanguages.map(({ code, name }) => (
+          <LanguageOption
+            key={code}
+            title={name}
+            selected={chosen === code}
+            onPress={() => setPreferences({ language: code })}
+          />
+        ))}
+      </Section>
+    </Page>
   );
 }

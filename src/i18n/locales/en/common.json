@@ -29,6 +29,10 @@
       "percent": "{{percent}}%",
       "response": "Response"
     },
+    "samples": {
+      "toggle": "Sample Data",
+      "description": "Shows samples instead of your account, and lets you go through every state. The app starts again."
+    },
     "previews": {
       "section": "States",
       "reset": "Everything as Usual"
@@ -131,7 +135,9 @@
   "settings": {
     "title": "Settings",
     "customRules": {
-      "title": "Custom Rules"
+      "title": "Custom Rules",
+      "placeholder": "Keep it short, and list every date.",
+      "description": "Basalt follows these rules whenever it generates notes."
     },
     "account": {
       "title": "Basalt Account",
@@ -156,7 +162,8 @@
       "app": "App",
       "aiOverview": "AI Overview",
       "aiOverviewDescription": "This language is used for AI-generated overviews of your notes.",
-      "english": "English"
+      "english": "English",
+      "sameAsRecording": "Same as Recording"
     },
     "theme": {
       "title": "Theme",
@@ -208,6 +215,7 @@
       "cut": "Response cut off",
       "offline": "You are offline",
       "busy": "Basalt is busy",
+      "limit": "Daily limit reached",
       "length": "Response too long"
     }
   },
@@ -288,6 +296,10 @@
       "busy": {
         "title": "Basalt Is Busy",
         "description": "Too many recordings right now. Try again in a few minutes."
+      },
+      "limit": {
+        "title": "Daily Limit Reached",
+        "description": "You can generate more notes tomorrow. Your recording is safe."
       },
       "noSpeech": {
         "title": "No Speech Found",

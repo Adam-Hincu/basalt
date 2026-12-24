@@ -1,4 +1,4 @@
-import { API_TIMEOUT_MS, RETRY_LIMIT, authHeaders, readConfig } from "./config";
+import { API_TIMEOUT_MS, RETRY_LIMIT, authHeaders, readConfig, type BasaltConfig } from "./config";
 import { setOnline } from "./connection";
 import { error, fail, isBasaltError, ok } from "./error";
 import type { BasaltError, BasaltResult } from "./types";
@@ -25,17 +25,15 @@ const FORBIDDEN_BODY_KEYS = new Set([
 ]);
 
 export async function apiRequest<T>(options: RequestOptions): Promise<BasaltResult<T>> {
-  const config = readConfig();
-  if (!config.ok) {
-    return config;
-  }
-
   const method = options.method ?? "GET";
   const attempts = options.retry === false ? 1 : RETRY_LIMIT;
   let last = error("NETWORK", "Request failed", true);
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const result = await send<T>(config.data.baseUrl, config.data.apiKey, method, options);
+    const config = await readConfig();
+    const result = config.ok
+      ? await send<T>(config.data, method, options)
+      : config;
     if (result.ok) {
       return result;
     }
@@ -50,8 +48,7 @@ export async function apiRequest<T>(options: RequestOptions): Promise<BasaltResu
 }
 
 async function send<T>(
-  baseUrl: string,
-  apiKey: string,
+  { baseUrl, token }: BasaltConfig,
   method: Method,
   options: RequestOptions,
 ): Promise<BasaltResult<T>> {
@@ -63,7 +60,7 @@ async function send<T>(
     const init: RequestInit = {
       method,
       headers: {
-        ...authHeaders(apiKey),
+        ...authHeaders(token),
         ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       signal: controller.signal,
